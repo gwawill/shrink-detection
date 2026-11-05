@@ -1,7 +1,4 @@
-"""Simulate honest, day-by-day stock events for every warehouse and product.
-
-"Honest" means no shrink: nothing goes missing. The only difference between the book stock (what
-the system believes) and the true stock is small counting noise. Shrink is planted later, in T04.
+"""Simulate day-by-day stock events for every warehouse and product.
 
 For each warehouse and product we track two numbers:
 - true stock: what is really on the shelf.
@@ -9,6 +6,10 @@ For each warehouse and product we track two numbers:
   counted number after each count, the way a real business corrects its books.
 
 Reorders are decided from the book stock, because a real system cannot see the true stock.
+
+With `plant_shrink` off, the world is honest: the only difference between book and true stock is
+small counting noise. With it on, the four scenarios from `scenarios.py` are mixed in, and a log
+of exactly what they did is kept for the answer key.
 """
 
 from collections import defaultdict
@@ -19,6 +20,16 @@ import numpy as np
 import pandas as pd
 
 from shrink.generator.config import GeneratorConfig
+from shrink.generator.scenarios import (
+    BAD_RECEIPT_CHANCE,
+    EXTRA_TRANSFER_CHANCE,
+    FRAUD_ADJUSTMENTS_PER_DAY,
+    THEFT_NIGHTLY_CHANCE,
+    ShrinkLog,
+    ShrinkPlan,
+    build_answer_key,
+    make_plan,
+)
 from shrink.generator.world import World
 
 EVENT_TYPES = (
@@ -69,6 +80,8 @@ EVENT_COLUMNS = [
     "dock_id",
     "transfer_id",
 ]
+# Extra columns used only while building the answer key, then dropped.
+_INTERNAL_COLUMNS = ["scenario_id", "_row"]
 
 
 @dataclass
@@ -90,6 +103,9 @@ class _Planned:
     qty: int = 0
     transfer_id: str | None = None
     opening: bool = False
+    employee: str | None = None  # forced employee; otherwise one is picked from the shift
+    destination: int | None = None  # forced transfer destination
+    scenario: str | None = None
 
 
 def daily_demand(prices: np.ndarray) -> np.ndarray:
@@ -99,19 +115,25 @@ def daily_demand(prices: np.ndarray) -> np.ndarray:
 
 def simulate_events(
     cfg: GeneratorConfig, world: World, rng: np.random.Generator
-) -> tuple[pd.DataFrame, SimulationStats]:
+) -> tuple[pd.DataFrame, SimulationStats, dict | None]:
+    """Return the events, run statistics, and the answer key (None when no shrink is planted)."""
     warehouses = world.warehouses["warehouse_id"].tolist()
     products = world.products["product_id"].tolist()
     n_w, n_p = len(warehouses), len(products)
     if cfg.spot_counts_per_warehouse > n_p:
         raise ValueError("spot_counts_per_warehouse cannot be more than n_products.")
 
-    demand = daily_demand(world.products["unit_price"].to_numpy())
+    prices = world.products["unit_price"].to_numpy()
+    demand = daily_demand(prices)
     # 60 percent of demand is store sales, 40 percent is bulk shipments.
     sale_events_per_day = demand * 0.6 / 1.5  # each sale is 1.5 units on average
     shipment_mean_qty = np.maximum(demand * 0.4 / cfg.shipment_rate, 1.0)
     order_up_to = np.ceil(demand * 21).astype(int) + 5  # about three weeks of stock
     reorder_point = np.ceil(demand * 7).astype(int) + 2  # reorder below about one week
+
+    shrink: ShrinkPlan | None = make_plan(cfg, world) if cfg.plant_shrink else None
+    log = ShrinkLog()
+    fraud_weights = prices / prices.sum()  # the fraudster favours expensive products
 
     staff = _staff_by_warehouse_and_shift(world)
     docks = {
@@ -126,18 +148,20 @@ def simulate_events(
 
     # Things scheduled for a future day, keyed by (day, warehouse index, product index).
     incoming_orders: dict[tuple[int, int, int], list[int]] = defaultdict(list)
-    incoming_transfers: dict[tuple[int, int, int], list[tuple[int, str]]] = defaultdict(list)
+    incoming_transfers: dict[tuple[int, int, int], list[tuple]] = defaultdict(list)
     due_returns: dict[tuple[int, int, int], list[int]] = defaultdict(list)
 
     stats = SimulationStats()
     rows: list[tuple] = []
     transfer_counter = 0
 
-    def record(day_start, item, w, p, kind, qty, transfer_id=None):
+    def record(day_start, item, w, p, kind, qty, transfer_id=None, dock=None, scenario=None):
+        """Write one event row and return its row number."""
         event_time = day_start + timedelta(minutes=item.minute, seconds=item.second)
         shift_staff = staff[w][item.shift]
-        employee = shift_staff[int(rng.integers(len(shift_staff)))]
-        dock = docks[warehouses[w]][int(rng.integers(len(docks[warehouses[w]])))]
+        employee = item.employee or shift_staff[int(rng.integers(len(shift_staff)))]
+        if kind in DOCK_EVENTS and dock is None:
+            dock = _pick(rng, docks[warehouses[w]])
         rows.append(
             (
                 event_time,
@@ -149,8 +173,11 @@ def simulate_events(
                 item.shift,
                 dock if kind in DOCK_EVENTS else None,
                 transfer_id,
+                scenario or item.scenario,
+                len(rows),
             )
         )
+        return len(rows) - 1
 
     for d in range(cfg.days):
         day_start = datetime.combine(cfg.start_date, time()) + timedelta(days=d)
@@ -171,34 +198,74 @@ def simulate_events(
             for _ in warehouses
         ]
 
+        # The day's planted shrink: which products get stolen, faked or leaked today.
+        theft_today: set[int] = set()
+        fraud_today: dict[int, int] = defaultdict(int)
+        extra_transfer_product: int | None = None
+        if shrink and shrink.theft_window.contains(d):
+            hits = rng.random(len(shrink.theft_products)) < THEFT_NIGHTLY_CHANCE
+            theft_today = {p for p, hit in zip(shrink.theft_products, hits, strict=True) if hit}
+        if shrink and shrink.fraud_window.contains(d):
+            for p in rng.choice(
+                n_p, size=int(rng.poisson(FRAUD_ADJUSTMENTS_PER_DAY)), p=fraud_weights
+            ):
+                fraud_today[int(p)] += 1
+        if shrink and shrink.leak_window.contains(d) and rng.random() < EXTRA_TRANSFER_CHANCE:
+            extra_transfer_product = int(rng.integers(n_p))
+
         for w in range(n_w):
             for p in range(n_p):
-                plan: list[_Planned] = []
+                todo: list[_Planned] = []
                 if d == 0:
-                    _add(plan, rng, "counted", "night", OPENING_COUNT_MINUTE, opening=True)
+                    _add(todo, rng, "counted", "night", OPENING_COUNT_MINUTE, opening=True)
                 if full_count_today:
-                    _add(plan, rng, "counted", "night", FULL_COUNT_MINUTE)
+                    _add(todo, rng, "counted", "night", FULL_COUNT_MINUTE)
                 for qty in incoming_orders.pop((d, w, p), []):
-                    _add(plan, rng, "received", "day", qty=qty)
-                for qty, transfer_id in incoming_transfers.pop((d, w, p), []):
-                    _add(plan, rng, "transferred_in", "day", qty=qty, transfer_id=transfer_id)
+                    _add(todo, rng, "received", "day", qty=qty)
+                for qty, transfer_id, scenario in incoming_transfers.pop((d, w, p), []):
+                    _add(
+                        todo,
+                        rng,
+                        "transferred_in",
+                        "day",
+                        qty=qty,
+                        transfer_id=transfer_id,
+                        scenario=scenario,
+                    )
                 for qty in due_returns.pop((d, w, p), []):
-                    _add(plan, rng, "returned", qty=qty)
+                    _add(todo, rng, "returned", qty=qty)
                 for _ in range(int(sales_today[w, p])):
-                    _add(plan, rng, "sold", qty=1 + int(rng.poisson(0.5)))
+                    _add(todo, rng, "sold", qty=1 + int(rng.poisson(0.5)))
                 if ship_today[w, p]:
                     shift = "day" if rng.random() < 0.6 else "evening"
-                    _add(plan, rng, "shipped", shift, qty=int(ship_qty[w, p]))
+                    _add(todo, rng, "shipped", shift, qty=int(ship_qty[w, p]))
                 if transfer_today[w, p]:
-                    _add(plan, rng, "transferred_out", "day")
+                    _add(todo, rng, "transferred_out", "day")
                 if damage_today[w, p]:
-                    _add(plan, rng, "adjusted", qty=int(rng.integers(1, 3)))
+                    _add(todo, rng, "adjusted", qty=int(rng.integers(1, 3)))
                 if p in spot_today[w]:
-                    _add(plan, rng, "counted")
+                    _add(todo, rng, "counted")
 
-                plan.sort(key=lambda item: (item.minute, item.second, item.seq))
+                if shrink:
+                    if w == shrink.theft_warehouse and p in theft_today:
+                        _add(todo, rng, "theft", "night", qty=1 + int(rng.random() < 0.3))
+                    if w == shrink.fraud_warehouse:
+                        for _ in range(fraud_today.get(p, 0)):
+                            _add(
+                                todo,
+                                rng,
+                                "fraud_adjusted",
+                                shrink.fraud_shift,
+                                qty=int(rng.integers(1, 4)),
+                                employee=shrink.fraud_employee,
+                                scenario="S2",
+                            )
+                    if w == shrink.leak_from and p == extra_transfer_product:
+                        _add(todo, rng, "transferred_out", "day", destination=shrink.leak_to)
 
-                for item in plan:
+                todo.sort(key=lambda item: (item.minute, item.second, item.seq))
+
+                for item in todo:
                     true = true_stock[w][p]
 
                     if item.kind == "counted":
@@ -211,11 +278,39 @@ def simulate_events(
                         book_stock[w][p] = counted
                         record(day_start, item, w, p, "counted", counted)
 
-                    elif item.kind in ("received", "transferred_in", "returned"):
+                    elif item.kind == "received":
+                        dock = _pick(rng, docks[warehouses[w]])
+                        arrived, scenario = item.qty, None
+                        if (
+                            shrink
+                            and w == shrink.dock_warehouse
+                            and dock == shrink.bad_dock
+                            and shrink.dock_window.contains(d)
+                            and item.qty >= 2
+                            and rng.random() < BAD_RECEIPT_CHANCE
+                        ):
+                            # S4: the books say item.qty arrived, but fewer really did.
+                            short = max(1, round(item.qty * rng.uniform(0.02, 0.05)))
+                            arrived, scenario = item.qty - short, "S4"
+                        true_stock[w][p] += arrived
+                        book_stock[w][p] += item.qty
+                        on_order[w][p] -= item.qty
+                        row = record(
+                            day_start,
+                            item,
+                            w,
+                            p,
+                            "received",
+                            item.qty,
+                            dock=dock,
+                            scenario=scenario,
+                        )
+                        if scenario:
+                            log.short_receipts[row] = arrived
+
+                    elif item.kind in ("transferred_in", "returned"):
                         true_stock[w][p] += item.qty
                         book_stock[w][p] += item.qty
-                        if item.kind == "received":
-                            on_order[w][p] -= item.qty
                         record(day_start, item, w, p, item.kind, item.qty, item.transfer_id)
 
                     elif item.kind in ("sold", "shipped"):
@@ -234,16 +329,46 @@ def simulate_events(
                         if true < 5:
                             continue
                         qty = max(1, int(true * rng.uniform(0.1, 0.3)))
-                        other = int(rng.integers(n_w - 1))
-                        destination = other if other < w else other + 1
+                        if item.destination is not None:
+                            destination = item.destination
+                        else:
+                            other = int(rng.integers(n_w - 1))
+                            destination = other if other < w else other + 1
                         transfer_counter += 1
                         transfer_id = f"TR{transfer_counter:06d}"
+                        lag = int(rng.integers(1, 4))
+                        arrives = d + lag < cfg.days
+
+                        # S3: transfers on the leaky route lose some units on the way.
+                        arrived, scenario = qty, None
+                        if (
+                            shrink
+                            and arrives
+                            and w == shrink.leak_from
+                            and destination == shrink.leak_to
+                            and shrink.leak_window.contains(d)
+                            and qty >= 2
+                        ):
+                            leak = max(1, round(qty * rng.uniform(0.1, 0.3)))
+                            arrived, scenario = qty - leak, "S3"
+                            log.leaks[transfer_id] = (p, qty, arrived)
+
                         true_stock[w][p] -= qty
                         book_stock[w][p] -= qty
-                        record(day_start, item, w, p, "transferred_out", qty, transfer_id)
-                        lag = int(rng.integers(1, 4))
-                        if d + lag < cfg.days:
-                            incoming_transfers[(d + lag, destination, p)].append((qty, transfer_id))
+                        record(
+                            day_start,
+                            item,
+                            w,
+                            p,
+                            "transferred_out",
+                            qty,
+                            transfer_id,
+                            scenario=scenario,
+                        )
+                        if arrives:
+                            incoming_transfers[(d + lag, destination, p)].append(
+                                (arrived, transfer_id, scenario)
+                            )
 
                     elif item.kind == "adjusted":
                         # An honest write-off: damaged items are thrown away and recorded.
@@ -254,6 +379,24 @@ def simulate_events(
                         book_stock[w][p] -= qty
                         record(day_start, item, w, p, "adjusted", -qty)
 
+                    elif item.kind == "fraud_adjusted":
+                        # S2: the employee takes the items and writes them off as damaged.
+                        qty = min(item.qty, true)
+                        if qty == 0:
+                            continue
+                        true_stock[w][p] -= qty
+                        book_stock[w][p] -= qty
+                        record(day_start, item, w, p, "adjusted", -qty)
+
+                    elif item.kind == "theft":
+                        # S1: items vanish from the shelf. Nothing is recorded.
+                        qty = min(item.qty, true)
+                        if qty == 0:
+                            continue
+                        true_stock[w][p] -= qty
+                        when = day_start + timedelta(minutes=item.minute, seconds=item.second)
+                        log.thefts.append((when, p, qty))
+
                 # End of day: reorder from the supplier if the book stock is running low.
                 position = book_stock[w][p] + on_order[w][p]
                 if position <= reorder_point[p]:
@@ -263,15 +406,24 @@ def simulate_events(
                     if d + lag < cfg.days:
                         incoming_orders[(d + lag, w, p)].append(qty)
 
-    events = pd.DataFrame(rows, columns=EVENT_COLUMNS[1:])
+    events = pd.DataFrame(rows, columns=EVENT_COLUMNS[1:] + _INTERNAL_COLUMNS)
     # A stable sort keeps same-second events in the order they were applied.
     events = events.sort_values("event_time", kind="stable").reset_index(drop=True)
     events.insert(0, "event_id", [f"EV{i:07d}" for i in range(1, len(events) + 1)])
-    return events, stats
+
+    answer_key = None
+    if shrink:
+        row_to_event_id = dict(zip(events["_row"], events["event_id"], strict=True))
+        answer_key = build_answer_key(cfg, world, shrink, log, events, row_to_event_id)
+    return events[EVENT_COLUMNS], stats, answer_key
+
+
+def _pick(rng: np.random.Generator, options: list[str]) -> str:
+    return options[int(rng.integers(len(options)))]
 
 
 def _add(
-    plan: list[_Planned],
+    todo: list[_Planned],
     rng: np.random.Generator,
     kind: str,
     shift: str | None = None,
@@ -281,11 +433,11 @@ def _add(
     """Plan one event. With no minute given, pick a random time in the shift (or any shift)."""
     if minute is None:
         shift, minute = _random_minute(rng, shift)
-    plan.append(
+    todo.append(
         _Planned(
             minute=minute,
             second=int(rng.integers(60)),
-            seq=len(plan),
+            seq=len(todo),
             kind=kind,
             shift=shift,
             **extra,

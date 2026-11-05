@@ -12,13 +12,25 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seed", type=int, default=defaults.seed)
     parser.add_argument("--days", type=int, default=defaults.days)
     parser.add_argument("--out", type=Path, default=Path("data/generated"))
+    parser.add_argument(
+        "--honest", action="store_true", help="Do not plant any shrink (no answer key)."
+    )
     args = parser.parse_args(argv)
 
-    dataset = generate(GeneratorConfig(seed=args.seed, days=args.days))
+    dataset = generate(
+        GeneratorConfig(seed=args.seed, days=args.days, plant_shrink=not args.honest)
+    )
     paths = write_dataset(dataset, args.out)
+    tables = dataset.tables()
     for name, path in paths.items():
-        print(f"{path}  {len(dataset.tables()[name]):>8,} rows")
+        rows = f"{len(tables[name]):>8,} rows" if name in tables else ""
+        print(f"{path}  {rows}")
     print(f"Honest miscounts planted as noise: {dataset.stats.miscounts}")
+    for s in (dataset.answer_key or {}).get("scenarios", []):
+        print(
+            f"{s['scenario_id']} {s['type']:<24} {len(s['incidents']):>4} incidents  "
+            f"{s['units_lost']:>5} units  ${s['value_lost']:>10,.2f}"
+        )
 
 
 if __name__ == "__main__":

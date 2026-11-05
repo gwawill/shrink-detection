@@ -4,6 +4,7 @@ Use `generate()` to build everything in memory, and `write_dataset()` to save it
 From the command line: `uv run python -m shrink.generator --help`.
 """
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,6 +25,7 @@ class Dataset:
     world: World
     events: pd.DataFrame
     stats: SimulationStats
+    answer_key: dict | None  # None when no shrink was planted
 
     def tables(self) -> dict[str, pd.DataFrame]:
         """Every table to save, by file name (without the .parquet ending)."""
@@ -43,8 +45,8 @@ def generate(cfg: GeneratorConfig | None = None) -> Dataset:
     fake = Faker("en_US")
     fake.seed_instance(cfg.seed)
     world = build_world(cfg, rng, fake)
-    events, stats = simulate_events(cfg, world, rng)
-    return Dataset(config=cfg, world=world, events=events, stats=stats)
+    events, stats, answer_key = simulate_events(cfg, world, rng)
+    return Dataset(config=cfg, world=world, events=events, stats=stats, answer_key=answer_key)
 
 
 def write_dataset(dataset: Dataset, out_dir: Path) -> dict[str, Path]:
@@ -54,4 +56,8 @@ def write_dataset(dataset: Dataset, out_dir: Path) -> dict[str, Path]:
         path = out_dir / f"{name}.parquet"
         table.to_parquet(path, index=False)
         paths[name] = path
+    if dataset.answer_key is not None:
+        path = out_dir / "answer_key.json"
+        path.write_text(json.dumps(dataset.answer_key, indent=2) + "\n", encoding="utf-8")
+        paths["answer_key"] = path
     return paths

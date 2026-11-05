@@ -13,6 +13,9 @@ class GeneratorConfig:
     start_date: date = date(2025, 1, 1)
     days: int = 180
 
+    # Mix the four planted shrink scenarios (FR-2) into the honest events.
+    plant_shrink: bool = True
+
     # Size of the fake world.
     n_warehouses: int = 5
     n_products: int = 200

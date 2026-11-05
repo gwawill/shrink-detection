@@ -3,33 +3,22 @@
 import hashlib
 from dataclasses import replace
 
-import pandas as pd
 import pytest
+from replay import count_gaps
 
 from shrink.generator import GeneratorConfig, generate, write_dataset
-from shrink.generator.events import EVENT_TYPES, STOCK_SIGN
+from shrink.generator.events import EVENT_TYPES
 
-# Small enough to be fast, long enough to include two full counts (days 30 and 60).
-SMALL = GeneratorConfig(seed=7, days=65, n_warehouses=3, n_products=15, spot_counts_per_warehouse=3)
-
-
-def count_gaps(events: pd.DataFrame) -> list[int]:
-    """Replay events in order and return expected-minus-counted at every count after the first.
-
-    This is a simple test-only version of the expected-stock rule. The real, shared version is
-    built in T08.
-    """
-    book: dict[tuple[str, str], int] = {}
-    gaps = []
-    for row in events.sort_values("event_id").itertuples(index=False):
-        key = (row.warehouse_id, row.product_id)
-        if row.event_type == "counted":
-            if key in book:
-                gaps.append(book[key] - row.quantity)
-            book[key] = row.quantity
-        else:
-            book[key] += STOCK_SIGN[row.event_type] * row.quantity
-    return gaps
+# An honest world (no planted shrink). Small enough to be fast, long enough to include two full
+# counts (days 30 and 60).
+SMALL = GeneratorConfig(
+    seed=7,
+    days=65,
+    n_warehouses=3,
+    n_products=15,
+    spot_counts_per_warehouse=3,
+    plant_shrink=False,
+)
 
 
 def file_hashes(paths: dict) -> dict[str, str]:
