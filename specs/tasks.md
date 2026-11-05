@@ -12,8 +12,8 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
 
 ### T01 — Python project skeleton
 - **Builds:** `pyproject.toml`, the `src/shrink/` package, `tests/`, `.env.example`, and the
-  `.gitignore` entries for `data/`, `.env`, `secrets/` and the virtual environment. Sets up `uv`, pytest and
-  ruff.
+  `.gitignore` entries for `data/`, `.env`, `secrets/` and the virtual environment. Sets up `uv`,
+  pytest and ruff.
 - **Covers:** NFR-5, NFR-6
 - **You do:** install `uv` if it is not already installed.
 - **Done when:** `uv run pytest` runs one placeholder test and passes, and `uv run ruff check`
@@ -97,9 +97,23 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
 - **Done when:** precision at top 20 is clearly above the random baseline (SC-3), and the run and
   the `champion` model are visible in MLflow.
 
-## Phase 4 — Live stream
+## Phase 4 — Serving database
 
-### T12 — Aiven Kafka, the producer, and the Databricks connection test
+### T12 — Supabase tables and the publish step
+- **Builds:** SQLAlchemy models in `src/shrink/db/`, Alembic migrations that create `findings`,
+  `risk_scores`, `alerts` and `rag_chunks` (with pgvector switched on), and
+  `databricks/06_publish.py`, which copies findings and risk scores into Supabase. First tests
+  whether Databricks can reach Supabase at all; if not, builds the PC-side publish script from
+  plan section 2 instead.
+- **Covers:** FR-12 (data side), NFR-3, NFR-5
+- **You do:** create the Supabase account and a free project, and put the database connection
+  details in `.env` and in a Databricks secret scope.
+- **Done when:** `alembic upgrade head` creates the tables, and after a publish run the row counts
+  in Supabase match `gold_shrink_findings` and `gold_risk_scores` in Databricks.
+
+## Phase 5 — Live stream
+
+### T13 — Aiven Kafka, the producer, and the Databricks connection test
 - **Builds:** a setup guide for the Aiven Kafka service and topic, connection settings in `.env`
   and `secrets/`, a producer that sends fake live events to the topic, and a small Databricks
   test that reads a few events from Aiven. Confirms the free plan's limits.
@@ -110,24 +124,25 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
   know for sure whether Databricks can read the topic (this decides the direct path or the
   fallback).
 
-### T13 — Live scoring consumer and streaming into Bronze
-- **Builds:** a consumer that downloads the `champion` model once, scores each event, and stores
-  alerts above a threshold. Extends Bronze to load live events, either straight from Aiven or
-  through the file fallback, depending on the result of T12.
-- **Covers:** FR-4, FR-10, plan section 2, points 2 and 3
-- **Done when:** an event gets a score in under five seconds (SC-4), and events sent by the
-  producer show up in Bronze after the Bronze step runs.
+### T14 — Live scoring consumer and streaming into Bronze
+- **Builds:** a consumer that downloads the `champion` model once, scores each event, and writes
+  alerts above a threshold into the Supabase `alerts` table. Extends Bronze to load live events,
+  either straight from Aiven or through the file fallback, depending on the result of T13.
+- **Covers:** FR-4, FR-10, plan section 2, points 2, 3 and 4
+- **Done when:** an event gets a score in under five seconds (SC-4), high-risk events appear in
+  `alerts`, and events sent by the producer show up in Bronze after the Bronze step runs.
 
-## Phase 5 — Questions in plain English
+## Phase 6 — Questions in plain English
 
-### T14 — Incident notes and the search index
+### T15 — Incident notes and the search index
 - **Builds:** the generator for fake incident notes and procedure documents (some about the
-  planted scenarios, some noise), plus building the ChromaDB index with local embeddings.
+  planted scenarios, some noise), plus the index builder that turns notes and finding summaries
+  into embeddings and stores them in `rag_chunks`.
 - **Covers:** FR-3, FR-11 (finding part)
-- **Done when:** a search for each planted scenario returns a related note among the top three
-  results.
+- **Done when:** a pgvector search for each planted scenario returns a related note among the top
+  three results.
 
-### T15 — Answers with the Claude API
+### T16 — Answers with the Claude API
 - **Builds:** the answer step: find material, call Claude with the "answer only from sources"
   instruction, and return the answer with its sources. Picks the Claude model.
 - **Covers:** FR-11, NFR-3
@@ -135,23 +150,24 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
 - **Done when:** five test questions about the planted scenarios get the right cause with at
   least one real source each (SC-5).
 
-## Phase 6 — API and dashboard
+## Phase 7 — API and dashboard
 
-### T16 — FastAPI backend
-- **Builds:** endpoints for findings, risk scores, alerts and questions, reading Gold through the
-  SQL connector with a short local cache.
+### T17 — FastAPI backend
+- **Builds:** endpoints for findings, risk scores, alerts and questions, all reading from
+  Supabase through SQLAlchemy.
 - **Covers:** FR-12
 - **Done when:** each endpoint returns correct data in tests, and the automatic docs page at
   `/docs` works.
 
-### T17 — React dashboard
+### T18 — React dashboard
 - **Builds:** pages for top risks, findings with the reason, live alerts, and a question box.
 - **Covers:** FR-13
 - **You do:** install Node.js if it is not already installed.
 - **Done when:** the dashboard shows real data from the API, and a question asked in the box gets
   an answer.
 
-### T18 — End-to-end demo
-- **Builds:** a README walkthrough from a clean checkout to a working dashboard.
+### T19 — End-to-end demo
+- **Builds:** a README walkthrough from a clean checkout to a working dashboard, including how to
+  wake a paused Supabase project.
 - **Covers:** SC-6
 - **Done when:** following the README step by step, start to finish, works without extra fixes.

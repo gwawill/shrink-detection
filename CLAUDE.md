@@ -53,6 +53,10 @@ no containers. Kubernetes is out of scope, because it only makes sense with cont
 
 Chosen: Kafka is hosted on Aiven (a cloud service that runs Kafka for us), not installed locally.
 
+Chosen: Supabase (hosted Postgres) is the serving database. It holds the finished results the API
+and dashboard read, the live alerts, and the RAG search index (using pgvector). Databricks stays
+in charge of the pipeline and model training.
+
 Chosen: the data pipeline (Bronze, Silver and Gold, using PySpark and Delta Lake) runs on
 Databricks Free Edition, in the cloud. Until real data exists, we will generate realistic fake
 data, because there is no real Nike data and there never will be.

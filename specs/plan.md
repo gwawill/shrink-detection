@@ -7,13 +7,15 @@ and how data moves between them. Requirement IDs (`FR-…`, `NFR-…`) point bac
 
 ## 1. The big picture
 
-The work is split across three places.
+The work is split across four places.
 
 - **Your Windows PC** runs everything that needs to be interactive: the data generator, the
   Kafka producer, live scoring, question answering, the API and the dashboard.
 - **Aiven** (in the cloud) hosts Kafka, the live stream of stock events.
 - **Databricks Free Edition** (in the cloud) runs the heavy data work: Bronze, Silver and Gold,
   detection, and model training.
+- **Supabase** (in the cloud) is the serving database: the always-on Postgres database that the
+  API and dashboard read from. It holds finished results, live alerts and the RAG search index.
 
 ```
  YOUR WINDOWS PC                                    CLOUD
@@ -25,18 +27,19 @@ The work is split across three places.
  Live consumer ◄─────────read events────────────────────┘                   ▼
    │ scores each event with                        Bronze ─► Silver ─► Gold (Delta tables)
    │ a local copy of the model ◄────download────   MLflow `champion` model
-   ▼                                               Detection + risk model training
- alerts                                                                     │
- FastAPI ◄──────────────────query Gold──────────────────────────────────────┘
+   │                                               Detection + risk model training
+   │                                                                        │
+   │                                                          publish results
+   │                                                                        ▼
+   └────────────────write alerts──────────────────►  Supabase Postgres
+                                                     results, alerts, pgvector index
+ FastAPI ◄──────────────────read───────────────────────────┘
    ▲   ▲
-   │   └── RAG: local search index + Claude API
+   │   └── RAG: search in Supabase + Claude API
  React dashboard
 ```
 
-## 2. How the PC and the cloud connect
-
-Because Kafka lives on Aiven, both your PC and Databricks can reach it over the internet. The
-connections are:
+## 2. How the PC and the clouds connect
 
 1. **History files go up.** The generator writes history files, and a Python script uploads them
    into a Databricks Volume (a folder of files inside Databricks). Bronze loads them from there.
@@ -47,14 +50,19 @@ connections are:
 3. **The model comes down.** The live consumer downloads the approved model from Databricks MLflow
    once at start-up, then scores every event locally. This is fast and needs no cloud call per
    event (SC-4).
-4. **Results come down.** The API reads Gold tables and findings using Databricks' SQL connector.
-   It keeps a short-lived local copy so the dashboard stays fast and stays within Free Edition's
-   limits.
+4. **Results are published to Supabase.** After detection and training, a publish step copies
+   the small finished tables (findings and risk scores) from Databricks into Supabase. The live
+   consumer writes its alerts straight into Supabase. The API only ever reads Supabase, so the
+   dashboard is fast and never has to wake up Databricks.
 
-**Fallback.** Free Edition may limit which internet addresses its compute can reach. If
-Databricks cannot connect to Aiven (we test this in T12), the live consumer also saves events in
-small batches and the upload script sends them to the Volume, so Bronze loads them as files
-instead.
+**Fallbacks.** Free Edition may limit which internet addresses its compute can reach. We test
+this early, before building on it.
+
+- If Databricks cannot reach **Aiven** (tested in T13), the live consumer also saves events in
+  small batches and the upload script sends them to the Volume, so Bronze loads them as files.
+- If Databricks cannot reach **Supabase** (tested in T12), a script on your PC does the publish
+  step instead: it reads the results from Databricks with the SQL connector and writes them to
+  Supabase.
 
 ## 3. Tools, and why each one
 
@@ -72,8 +80,10 @@ instead.
 | Live stream | Apache Kafka on Aiven (free plan) | Cloud | Hosted, so nothing to install or run on Windows |
 | Kafka from Python | `confluent-kafka` | PC | Well-supported Python client |
 | Kafka from Databricks | Spark Structured Streaming | Databricks | Built into Spark; reads Kafka topics |
-| Reading Gold from PC | `databricks-sql-connector` | PC | Runs SQL against Databricks |
-| Search index for RAG | ChromaDB | PC | Local, pip install, no server needed |
+| Serving database | Supabase Postgres (free plan) | Cloud | Always on, fast reads, standard SQL |
+| Database from Python | SQLAlchemy + `psycopg` | PC | Standard Python way to use SQL databases |
+| Schema changes | Alembic | PC | Keeps the Supabase tables versioned in git |
+| Search index for RAG | pgvector (inside Supabase) | Cloud | Search by meaning in the same database |
 | Embeddings | `sentence-transformers` (small model) | PC | Free, runs offline |
 | Language model | Claude API | Cloud API | Writes the answers from found sources |
 | API | FastAPI | PC | Simple, typed, auto-generated docs page |
@@ -90,8 +100,14 @@ Short meanings for the less obvious ones:
 - **Isolation Forest** finds odd rows by seeing how few random cuts it takes to separate a row
   from the rest. Odd rows separate quickly.
 - **LightGBM** builds many small decision trees, each one fixing the mistakes of the ones before.
+- **SQLAlchemy** lets Python code talk to a SQL database using Python objects instead of
+  hand-written SQL strings everywhere.
+- **Alembic** records each change to the database tables as a small script, so the tables can be
+  rebuilt the same way on any machine.
 - **Embeddings** turn a piece of text into a list of numbers, so that texts with similar meaning
   end up with similar numbers. That is what makes "search by meaning" possible.
+- **pgvector** adds a column type to Postgres for storing embeddings, plus a fast "find the
+  nearest ones" search.
 
 ## 4. Data design
 
@@ -106,9 +122,9 @@ Short meanings for the less obvious ones:
 - An answer key file, `answer_key.json`, lists each planted scenario: type, warehouse, products,
   dates, employee, shift or dock, and the units lost.
 
-### Tables
+### Databricks tables
 
-All tables live in one Databricks catalog and schema, for example `shrink_poc.main`.
+All Databricks tables live in one catalog and schema, for example `shrink_poc.main`.
 
 | Layer | Table | One row is… |
 |---|---|---|
@@ -119,6 +135,17 @@ All tables live in one Databricks catalog and schema, for example `shrink_poc.ma
 | Gold | `gold_daily_position` | one warehouse + product + day: expected, counted, gap in units and money |
 | Gold | `gold_shrink_findings` | one flagged problem (FR-7 and FR-8): where, when, pattern, size |
 | Gold | `gold_risk_scores` | one warehouse + product: risk score for the next period, model version |
+
+### Supabase tables
+
+Supabase holds only small, finished data that the app reads. Big history stays in Databricks.
+
+| Table | One row is… | Written by |
+|---|---|---|
+| `findings` | one copy of a Gold finding | publish step |
+| `risk_scores` | one copy of a Gold risk score | publish step |
+| `alerts` | one high-risk live event, with its score and time | live consumer |
+| `rag_chunks` | one piece of text, its source, and its embedding | RAG index builder |
 
 ### How the expected stock works (FR-7)
 
@@ -150,10 +177,12 @@ to the counted number, the same way a real business corrects its books after a c
 
 ## 6. Question answering design (FR-11)
 
-1. **Index.** Incident notes, procedure documents and a short text summary of each Gold finding
-   are split into chunks, turned into embeddings, and stored in ChromaDB on your PC.
-2. **Find.** A question is turned into an embedding, and the closest chunks are pulled out. If
-   the question names a warehouse or product, matching rows from Gold are added too.
+1. **Index.** Incident notes, procedure documents and a short text summary of each finding are
+   split into chunks, turned into embeddings on your PC, and stored in the `rag_chunks` table in
+   Supabase.
+2. **Find.** A question is turned into an embedding, and pgvector returns the closest chunks. If
+   the question names a warehouse or product, matching rows from `findings` and `risk_scores` are
+   added too.
 3. **Answer.** The question plus the found material goes to the Claude API with an instruction:
    answer only from this material, cite the sources, and say "I don't know" if it is not there.
 
@@ -165,19 +194,23 @@ ShrinkDetection/
 ├── specs/                   spec.md, plan.md, tasks.md
 ├── pyproject.toml           Python project settings and packages
 ├── .env.example             names of the secrets needed, with no real values
+├── secrets/                 Aiven certificate files (gitignored)
 ├── src/shrink/
 │   ├── generator/           fake world, events, notes, answer key
 │   ├── shared/              expected-stock logic shared by tests and pipeline
 │   ├── upload/              sends files to the Databricks Volume
+│   ├── db/                  SQLAlchemy models and the Supabase connection
 │   ├── streaming/           Kafka producer and consumer, live scoring
 │   ├── rag/                 build index, find, answer
 │   └── api/                 FastAPI app
+├── migrations/              Alembic scripts for the Supabase tables
 ├── databricks/              notebooks and jobs that run in Databricks
 │   ├── 01_bronze.py
 │   ├── 02_silver.py
 │   ├── 03_gold.py
 │   ├── 04_detection.py
-│   └── 05_risk_model.py
+│   ├── 05_risk_model.py
+│   └── 06_publish.py
 ├── dashboard/               React + Vite app
 ├── tests/                   pytest tests
 └── data/                    generated files (gitignored)
@@ -188,13 +221,15 @@ ShrinkDetection/
 - **Free Edition limits.** Free Edition only has serverless compute and has usage quotas. We keep
   the data small (thousands of rows per day, not millions) and confirm the exact limits in task
   T03. If a feature we planned on is missing, we stop and decide together.
+- **Databricks reaching Aiven and Supabase.** Free Edition may block outgoing connections to some
+  addresses. T12 and T13 test this first, and section 2 lists a fallback for each.
 - **Aiven free plan limits.** The free Kafka plan has caps on things like topics, throughput and
-  how long messages are kept. We confirm them in T12 and keep the live event rate low.
-- **Databricks reaching Aiven.** Free Edition may block outgoing connections to some addresses.
-  T12 tests this first; if it is blocked we use the file-upload fallback from section 2.
-- **Kafka secrets.** Aiven needs connection details and certificate files. They live in `.env`
-  and a gitignored `secrets/` folder on your PC, and in a Databricks secret scope (Databricks'
-  safe place for passwords) on the cloud side (NFR-5).
+  how long messages are kept. We confirm them in T13 and keep the live event rate low.
+- **Supabase free plan pausing.** Free Supabase projects pause after about a week without use.
+  Before a demo, check the project is awake in the Supabase dashboard. The README will say how.
+- **Secrets.** Aiven needs connection details and certificate files, and Supabase needs a
+  database password. They live in `.env` and a gitignored `secrets/` folder on your PC, and in a
+  Databricks secret scope (Databricks' safe place for passwords) on the cloud side (NFR-5).
 - **Language model cost.** We use a small, cheap Claude model for answers and keep the found
   material short (NFR-3).
 - **Testing Spark code locally.** We do not run Spark on your PC, because Spark on Windows is
@@ -206,7 +241,9 @@ ShrinkDetection/
 
 These are decided in the task that needs them, not now:
 
-- The exact Claude model for answers (decided in T15, from the current price list).
 - Whether code goes to Databricks with the CLI's sync command or through a Git folder linked to
   GitHub (decided in T03).
-- Whether Bronze reads Aiven directly or uses the file fallback (decided in T12, by testing).
+- Whether Databricks publishes to Supabase directly or the PC script does it (decided in T12, by
+  testing).
+- Whether Bronze reads Aiven directly or uses the file fallback (decided in T13, by testing).
+- The exact Claude model for answers (decided in T16, from the current price list).
