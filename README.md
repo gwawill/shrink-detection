@@ -13,7 +13,11 @@ You need [uv](https://docs.astral.sh/uv/) installed. Then, from the project fold
 uv sync                          # creates .venv and installs the exact locked packages
 uv run pytest                    # runs the tests
 uv run python -m shrink.generator  # writes the fake data into data/generated/
+uv run python -m shrink.upload     # sends new or changed files to the Databricks Volume
 ```
+
+The upload needs the Databricks setup below (it reads the login from `.env`). Add `--dry-run` to
+see what it would send without sending anything.
 
 ## Databricks Free Edition setup
 
