@@ -72,7 +72,8 @@ this early, before building on it.
 | Local packages | `uv` | PC | Fast installer that also manages the virtual environment |
 | Fake data | Python + Faker + NumPy | PC | Simple, seeded, re-runnable (NFR-4) |
 | Pipeline | PySpark + Delta Lake | Databricks | Required by NFR-2 |
-| Moving code to Databricks | Databricks CLI | PC | Official tool; plain install, no Docker |
+| Moving code to Databricks | Databricks Git folder (linked to GitHub) | Databricks | Push, then pull; brings `src/shrink/` along |
+| Reaching Databricks from PC | `databricks-sdk` | PC | Official Python library; installs with uv |
 | Detection rules | PySpark | Databricks | Runs right next to the Gold tables |
 | Unusual patterns | scikit-learn Isolation Forest + rules | Databricks | Easy to explain; no labels needed |
 | Risk model | LightGBM | Databricks | Strong on table data, fast, small |
@@ -124,7 +125,9 @@ Short meanings for the less obvious ones:
 
 ### Databricks tables
 
-All Databricks tables live in one catalog and schema, for example `shrink_poc.main`.
+All Databricks tables live in the schema `workspace.shrink_poc`. Free Edition does not allow new
+catalogs, so we use its built-in `workspace` catalog. Raw files land in the Volume
+`/Volumes/workspace/shrink_poc/raw`.
 
 | Layer | Table | One row is… |
 |---|---|---|
@@ -241,8 +244,6 @@ ShrinkDetection/
 
 These are decided in the task that needs them, not now:
 
-- Whether code goes to Databricks with the CLI's sync command or through a Git folder linked to
-  GitHub (decided in T03).
 - Whether Databricks publishes to Supabase directly or the PC script does it (decided in T12, by
   testing).
 - Whether Bronze reads Aiven directly or uses the file fallback (decided in T13, by testing).

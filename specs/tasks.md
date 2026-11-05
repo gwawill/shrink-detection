@@ -27,14 +27,14 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
   stock equals counted stock (within the noise) when no shrink is planted (SC-1).
 
 ### T03 — Databricks Free Edition setup
-- **Builds:** a short setup guide in `README.md`, the Databricks CLI configuration (token kept in
-  `.env`), and the catalog, schema and Volume. Confirms Free Edition's real limits and settles how
-  code gets to Databricks.
+- **Builds:** a click-by-click setup guide in `README.md`, the `databricks-sdk` Python library
+  for reaching Databricks from the PC (token kept in the gitignored `.env`),
+  and a Git folder linked to the GitHub repo. Confirms Free Edition's real limits.
 - **Covers:** NFR-2, NFR-5
-- **You do:** create the Free Edition account and a personal access token, and install the
-  Databricks CLI.
-- **Done when:** `databricks current-user me` works from your PC, and the Volume exists and is
-  empty.
+- **You do:** create the Free Edition account and a personal access token, fill in `.env`,
+  then create the catalog, schema and Volume and the Git folder by hand in the UI.
+- **Done when:** the README's connection check prints your email, and a check from the PC shows
+  the Volume exists and is empty.
 
 ### T04 — Planted shrink and answer key
 - **Builds:** the four planted scenarios from FR-2, mixed into the honest events, and
