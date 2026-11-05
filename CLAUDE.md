@@ -46,7 +46,15 @@ shrink         = expected stock - counted stock
 ```
 
 The tech stack has not been chosen yet. We will pick each tool when we reach the step that needs
-it, and record the choice in this file. Until real data exists, we will generate realistic fake
+it, and record the choice in this file.
+
+Hard constraint: I cannot use Docker. Every tool must install and run directly on Windows, with
+no containers. Kubernetes is out of scope, because it only makes sense with containers.
+
+Chosen: Kafka is hosted on Aiven (a cloud service that runs Kafka for us), not installed locally.
+
+Chosen: the data pipeline (Bronze, Silver and Gold, using PySpark and Delta Lake) runs on
+Databricks Free Edition, in the cloud. Until real data exists, we will generate realistic fake
 data, because there is no real Nike data and there never will be.
 
 ## How to explain things to me
