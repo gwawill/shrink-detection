@@ -3,7 +3,12 @@ name = "shrink"
 version = "0.1.0"
 description = "Proof of concept for detecting and predicting inventory shrink"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "faker>=40.44.0",
+    "numpy>=2.5.4",
+    "pandas>=3.1.1",
+    "pyarrow>=26.0.1",
+]
 
 [dependency-groups]
 dev = [
