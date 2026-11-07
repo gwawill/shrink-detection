@@ -76,3 +76,61 @@ def check_gaps(position: pd.DataFrame, losses: pd.DataFrame) -> dict[str, bool]:
             (planted.loc[planted["expected"] > NOISE_TOLERANCE, "total_gap"] > 0).all()
         ),
     }
+
+
+def visible_losses(position: pd.DataFrame, losses: pd.DataFrame) -> pd.Series:
+    """Units lost per (warehouse, product) before that product's last count, i.e. the losses a
+    count could have seen. Products with nothing visible are left out."""
+    pair = ["warehouse_id", "product_id"]
+    last_count = position.groupby(pair)["last_count_at"].max().rename("last_count_at")
+    joined = losses.join(last_count, on=pair)
+    visible = joined[joined["time"] < joined["last_count_at"]]
+    per_pair = visible.groupby(pair)["units"].sum()
+    return per_pair[per_pair > 0]
+
+
+def score_findings(
+    findings: pd.DataFrame, position: pd.DataFrame, losses: pd.DataFrame, answer_key: dict
+) -> tuple[pd.DataFrame, dict]:
+    """Score gap findings against the answer key (the T09 "done when" report).
+
+    Returns a scoreboard with one row per gap-visible scenario (S1 and S4), and a summary with
+    the number of findings and false alarms (findings where nothing was planted).
+    """
+    truth = visible_losses(position, losses)
+    flagged = set(zip(findings["warehouse_id"], findings["product_id"], strict=True))
+    scenario_of = {}
+    for s in answer_key["scenarios"]:
+        if s["scenario_id"] in ("S1", "S4"):
+            for incident in s["incidents"]:
+                scenario_of[(s["warehouse_id"], incident["product_id"])] = s
+
+    rows = []
+    for scenario_id in ("S1", "S4"):
+        pairs = [p for p in truth.index if scenario_of[p]["scenario_id"] == scenario_id]
+        found = [p for p in pairs if p in flagged]
+        planted_units = int(sum(truth[p] for p in pairs))
+        caught_units = int(sum(truth[p] for p in found))
+        scenario = next(s for s in answer_key["scenarios"] if s["scenario_id"] == scenario_id)
+        rows.append(
+            {
+                "scenario_id": scenario_id,
+                "type": scenario["type"],
+                "warehouse_id": scenario["warehouse_id"],
+                "products_hit": len(pairs),
+                "products_found": len(found),
+                "units_lost": planted_units,
+                "units_in_findings": caught_units,
+                "share_of_units_found": round(caught_units / planted_units, 3)
+                if planted_units
+                else 0.0,
+            }
+        )
+
+    false_alarms = len(flagged - set(truth.index))
+    summary = {
+        "findings": len(flagged),
+        "false_alarms": false_alarms,
+        "false_alarm_share": round(false_alarms / len(flagged), 3) if flagged else 0.0,
+    }
+    return pd.DataFrame(rows), summary

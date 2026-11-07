@@ -4,11 +4,12 @@ from dataclasses import replace
 
 import pandas as pd
 import pytest
+from positions import positions_for
 from replay import gaps_by_pair
 
 from shrink.generator import GeneratorConfig, generate
 from shrink.pipeline.answer_check import NOISE_TOLERANCE, check_gaps, planted_losses
-from shrink.shared.position import POSITION_COLUMNS, business_day, daily_position
+from shrink.shared.position import POSITION_COLUMNS, daily_position
 
 
 def make_events(rows):
@@ -79,16 +80,6 @@ def test_two_counts_in_one_day_add_their_gaps():
 # ---- Whole generated datasets ------------------------------------------------------------
 
 SHRINK = GeneratorConfig(seed=11, days=90, n_products=20, spot_counts_per_warehouse=4)
-
-
-def positions_for(dataset) -> pd.DataFrame:
-    events = dataset.events.merge(dataset.world.products[["product_id", "unit_price"]])
-    through = business_day(events["event_time"].max())
-    parts = [
-        daily_position(group, through)
-        for _, group in events.groupby(["warehouse_id", "product_id"])
-    ]
-    return pd.concat(parts, ignore_index=True)
 
 
 def test_night_shift_after_midnight_belongs_to_the_day_it_started():
