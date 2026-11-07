@@ -19,7 +19,7 @@
 
 # COMMAND ----------
 
-# MAGIC %pip install sqlalchemy==2.1.8 "psycopg[binary]==3.3.8" pgvector==0.5.1 --quiet
+# MAGIC %pip install sqlalchemy==2.1.8 "psycopg[binary]==3.2.13" pgvector==0.5.1 --quiet
 
 # COMMAND ----------
 
