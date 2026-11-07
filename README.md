@@ -97,3 +97,49 @@ so Databricks notebooks can reuse the tested Python code in `src/shrink/`.
 
 After each push, open the Git folder, click the branch name at the top, and click **Pull**
 before running anything.
+
+## Supabase setup
+
+Supabase is the always-on Postgres database the API and dashboard read from. This is a one-time
+setup.
+
+### 1. Create the project
+
+1. Sign up at <https://supabase.com> and click **New project**.
+2. Name it `shrink-poc`, choose a **database password** (save it somewhere safe), pick the region
+   closest to you, keep the **Free** plan, and click **Create new project**. It takes a minute or
+   two to start.
+
+### 2. Copy the connection string into `.env`
+
+1. In the project, click **Connect** at the top.
+2. Choose **Session pooler** (not "Direct connection": the direct one needs IPv6, which many home
+   networks do not have). Copy the URI. It looks like
+   `postgresql://postgres.abcdefgh:[YOUR-PASSWORD]@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`.
+3. Paste it into `.env` as `SUPABASE_DB_URL=...` and replace `[YOUR-PASSWORD]` (including the
+   brackets) with your database password. If the password contains `@`, `:`, `/` or `#`, choose a
+   simpler password instead; those characters break the address.
+
+### 3. Create the tables
+
+```powershell
+uv run alembic upgrade head
+```
+
+This creates `findings`, `risk_scores`, `alerts` and `rag_chunks`, and switches on the `vector`
+extension. You can see them in Supabase under **Table Editor**.
+
+### 4. Give Databricks the address
+
+Databricks notebooks read the address from a secret, so it never appears in code:
+
+```powershell
+uv run python -m shrink.secrets SUPABASE_DB_URL supabase-db-url
+```
+
+### 5. Publish
+
+Run `06_publish` in Databricks after `04_detection` and `05_risk_model`.
+
+**Free plan note:** Supabase pauses free projects after about a week without use. If the
+database stops answering, open the project in the Supabase dashboard and click **Restore**.

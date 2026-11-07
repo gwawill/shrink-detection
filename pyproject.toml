@@ -4,14 +4,18 @@ version = "0.1.0"
 description = "Proof of concept for detecting and predicting inventory shrink"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "databricks-sdk>=0.162.0",
     "faker>=40.44.0",
     "lightgbm>=4.7.0",
     "numpy>=2.5.4",
     "pandas>=3.1.1",
+    "pgvector>=0.5.1",
+    "psycopg[binary]>=3.3.8",
     "pyarrow>=26.0.1",
     "python-dotenv>=1.2.4",
     "scikit-learn>=1.9.1",
+    "sqlalchemy>=2.1.8",
 ]
 
 [dependency-groups]
