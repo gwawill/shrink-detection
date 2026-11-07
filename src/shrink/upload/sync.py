@@ -19,7 +19,9 @@ from pathlib import Path
 
 from databricks.sdk.errors import NotFound
 
-DEFAULT_VOLUME = "/Volumes/workspace/shrink_poc/raw"
+from shrink.pipeline.config import VOLUME_PATH
+
+DEFAULT_VOLUME = VOLUME_PATH
 MANIFEST_NAME = "_manifest.json"
 UPLOAD_SUFFIXES = {".parquet", ".json"}
 
