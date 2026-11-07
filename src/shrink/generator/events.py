@@ -32,6 +32,7 @@ from shrink.generator.scenarios import (
 )
 from shrink.generator.world import World
 from shrink.shared.events import EVENT_TYPES, STOCK_SIGN
+from shrink.shared.position import BUSINESS_DAY_STARTS_AT
 
 __all__ = ["EVENT_COLUMNS", "EVENT_TYPES", "STOCK_SIGN", "SimulationStats", "simulate_events"]
 
@@ -95,8 +96,9 @@ def daily_demand(prices: np.ndarray) -> np.ndarray:
 
 def simulate_events(
     cfg: GeneratorConfig, world: World, rng: np.random.Generator
-) -> tuple[pd.DataFrame, SimulationStats, dict | None]:
-    """Return the events, run statistics, and the answer key (None when no shrink is planted)."""
+) -> tuple[pd.DataFrame, pd.DataFrame, SimulationStats, dict | None]:
+    """Return the history events, the live events (the `live_days` after the history), run
+    statistics, and the answer key (None when no shrink is planted)."""
     warehouses = world.warehouses["warehouse_id"].tolist()
     products = world.products["product_id"].tolist()
     n_w, n_p = len(warehouses), len(products)
@@ -134,6 +136,9 @@ def simulate_events(
     stats = SimulationStats()
     rows: list[tuple] = []
     transfer_counter = 0
+    # The simulation runs past the history into the live days, so the live events continue the
+    # same stock balances. The planted scenarios stay tied to the history days.
+    horizon = cfg.days + cfg.live_days
 
     def record(day_start, item, w, p, kind, qty, transfer_id=None, dock=None, scenario=None):
         """Write one event row and return its row number."""
@@ -159,7 +164,7 @@ def simulate_events(
         )
         return len(rows) - 1
 
-    for d in range(cfg.days):
+    for d in range(horizon):
         day_start = datetime.combine(cfg.start_date, time()) + timedelta(days=d)
         full_count_today = d > 0 and d % cfg.full_count_every_days == 0
 
@@ -302,7 +307,7 @@ def simulate_events(
                         record(day_start, item, w, p, item.kind, qty)
                         if item.kind == "sold" and rng.random() < cfg.return_rate:
                             lag = int(rng.integers(1, 11))
-                            if d + lag < cfg.days:
+                            if d + lag < horizon:
                                 due_returns[(d + lag, w, p)].append(int(rng.integers(1, qty + 1)))
 
                     elif item.kind == "transferred_out":
@@ -317,7 +322,7 @@ def simulate_events(
                         transfer_counter += 1
                         transfer_id = f"TR{transfer_counter:06d}"
                         lag = int(rng.integers(1, 4))
-                        arrives = d + lag < cfg.days
+                        arrives = d + lag < horizon
 
                         # S3: transfers on the leaky route lose some units on the way.
                         arrived, scenario = qty, None
@@ -383,7 +388,7 @@ def simulate_events(
                     qty = int(order_up_to[p] - position)
                     on_order[w][p] += qty
                     lag = int(rng.integers(2, 5))
-                    if d + lag < cfg.days:
+                    if d + lag < horizon:
                         incoming_orders[(d + lag, w, p)].append(qty)
 
     events = pd.DataFrame(rows, columns=EVENT_COLUMNS[1:] + _INTERNAL_COLUMNS)
@@ -395,7 +400,16 @@ def simulate_events(
     if shrink:
         row_to_event_id = dict(zip(events["_row"], events["event_id"], strict=True))
         answer_key = build_answer_key(cfg, world, shrink, log, events, row_to_event_id)
-    return events[EVENT_COLUMNS], stats, answer_key
+
+    # History is everything before the first live business day (05:00 on day `cfg.days`).
+    live_start = (
+        datetime.combine(cfg.start_date, time()) + timedelta(days=cfg.days) + BUSINESS_DAY_STARTS_AT
+    )
+    events = events[EVENT_COLUMNS]
+    is_live = events["event_time"] >= live_start
+    history = events[~is_live].reset_index(drop=True)
+    live = events[is_live].reset_index(drop=True)
+    return history, live, stats, answer_key
 
 
 def _pick(rng: np.random.Generator, options: list[str]) -> str:

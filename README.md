@@ -143,3 +143,44 @@ Run `06_publish` in Databricks after `04_detection` and `05_risk_model`.
 
 **Free plan note:** Supabase pauses free projects after about a week without use. If the
 database stops answering, open the project in the Supabase dashboard and click **Restore**.
+
+## Aiven Kafka setup
+
+Kafka carries the live stock events. It is hosted on Aiven, so nothing is installed on Windows.
+This is a one-time setup.
+
+### 1. Prepare the Kafka service
+
+1. In the Aiven console, open your Kafka service. If **Change plan** offers a **Free** plan,
+   switch to it (the project allows free plans only).
+2. Turn on password login: **Service settings → Advanced configuration → Configure**, add
+   `kafka_authentication_methods.sasl`, set it to **on**, and save.
+3. **Topics → Create topic**: name it `stock-events` and keep the defaults.
+
+### 2. Copy the connection details
+
+1. On **Overview → Connection information**, choose **SASL**.
+2. Copy the **Service URI** (the SASL one; its port differs from the certificate one), the
+   **User** and the **Password** into `.env` as `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_USERNAME` and
+   `KAFKA_PASSWORD`. Set `KAFKA_TOPIC=stock-events`.
+3. Download the **CA certificate** and save it as `secrets/ca.pem` in the project folder. The
+   `secrets/` folder is gitignored.
+
+### 3. Give Databricks the same details
+
+```powershell
+uv run python -m shrink.secrets KAFKA_BOOTSTRAP_SERVERS kafka-bootstrap
+uv run python -m shrink.secrets KAFKA_USERNAME kafka-username
+uv run python -m shrink.secrets KAFKA_PASSWORD kafka-password
+uv run python -m shrink.secrets --from-file secrets/ca.pem kafka-ca
+```
+
+### 4. Send events and look at them
+
+```powershell
+uv run python -m shrink.streaming.produce --limit 50   # send the next 50 live events
+uv run python -m shrink.streaming.peek --max 10        # show the first 10 in the topic
+```
+
+The producer remembers where it stopped, so running it again sends the next events. Then run
+`07_kafka_check` in Databricks to confirm Databricks can read the topic too.

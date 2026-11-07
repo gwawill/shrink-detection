@@ -21,7 +21,7 @@ def main(argv: list[str] | None = None) -> None:
         GeneratorConfig(seed=args.seed, days=args.days, plant_shrink=not args.honest)
     )
     paths = write_dataset(dataset, args.out)
-    tables = dataset.tables()
+    tables = {**dataset.tables(), "live_events": dataset.live_events}
     for name, path in paths.items():
         rows = f"{len(tables[name]):>8,} rows" if name in tables else ""
         print(f"{path}  {rows}")

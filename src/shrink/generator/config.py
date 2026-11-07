@@ -13,6 +13,10 @@ class GeneratorConfig:
     start_date: date = date(2025, 1, 1)
     days: int = 180
 
+    # Extra days simulated after the history, kept apart as "live" events for the Kafka producer
+    # (T13). They continue the same stock balances, so they can flow into the pipeline later.
+    live_days: int = 7
+
     # Mix the four planted shrink scenarios (FR-2) into the honest events.
     plant_shrink: bool = True
 

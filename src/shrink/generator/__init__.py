@@ -24,8 +24,9 @@ __all__ = ["Dataset", "GeneratorConfig", "generate", "write_dataset"]
 class Dataset:
     config: GeneratorConfig
     world: World
-    events: pd.DataFrame  # the clean truth: every real event exactly once
+    events: pd.DataFrame  # the clean truth: every real history event exactly once
     delivered_events: pd.DataFrame  # what the source system "sends": with duplicates and junk
+    live_events: pd.DataFrame  # the days after the history, streamed through Kafka (T13)
     stats: SimulationStats
     answer_key: dict | None  # None when no shrink was planted
     quality_key: dict  # every duplicate and broken row in delivered_events
@@ -48,13 +49,14 @@ def generate(cfg: GeneratorConfig | None = None) -> Dataset:
     fake = Faker("en_US")
     fake.seed_instance(cfg.seed)
     world = build_world(cfg, rng, fake)
-    events, stats, answer_key = simulate_events(cfg, world, rng)
+    events, live_events, stats, answer_key = simulate_events(cfg, world, rng)
     delivered, quality_key = deliver(cfg, events)
     return Dataset(
         config=cfg,
         world=world,
         events=events,
         delivered_events=delivered,
+        live_events=live_events,
         stats=stats,
         answer_key=answer_key,
         quality_key=quality_key,
@@ -74,4 +76,10 @@ def write_dataset(dataset: Dataset, out_dir: Path) -> dict[str, Path]:
             path = out_dir / f"{name}.json"
             path.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
             paths[name] = path
+    # Live events go in a subfolder: the upload script only sends files directly in `out_dir`,
+    # so they never land in the Volume as history.
+    live_dir = out_dir / "live"
+    live_dir.mkdir(exist_ok=True)
+    paths["live_events"] = live_dir / "live_events.parquet"
+    dataset.live_events.to_parquet(paths["live_events"], index=False)
     return paths

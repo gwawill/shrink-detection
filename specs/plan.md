@@ -244,7 +244,7 @@ ShrinkDetection/
 
 These are decided in the task that needs them, not now:
 
-- Whether Databricks publishes to Supabase directly or the PC script does it (decided in T12, by
-  testing).
+- ~~Whether Databricks publishes to Supabase directly or the PC script does it~~
+  Decided in T12: Databricks reaches Supabase, so `06_publish` publishes directly.
 - Whether Bronze reads Aiven directly or uses the file fallback (decided in T13, by testing).
 - The exact Claude model for answers (decided in T16, from the current price list).

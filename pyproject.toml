@@ -5,6 +5,7 @@ description = "Proof of concept for detecting and predicting inventory shrink"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "confluent-kafka>=2.16.1",
     "databricks-sdk>=0.162.0",
     "faker>=40.44.0",
     "lightgbm>=4.7.0",
