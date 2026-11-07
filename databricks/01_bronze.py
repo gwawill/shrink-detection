@@ -39,8 +39,14 @@ print(f"Using project code from {repo_src}")
 from pyspark.sql import functions as F
 
 
+def row_count(full_name: str) -> int:
+    return spark.table(full_name).count() if spark.catalog.tableExists(full_name) else 0
+
+
 def load_bronze(name: str) -> int:
     """Load every new or replaced file for one raw table. Returns the number of rows added."""
+    target = table_name("bronze", name)
+    before = row_count(target)
     checkpoint = checkpoint_dir("bronze", name)
     stream = (
         spark.readStream.format("cloudFiles")  # cloudFiles = Auto Loader
@@ -59,10 +65,12 @@ def load_bronze(name: str) -> int:
         stream.writeStream.option("checkpointLocation", checkpoint)
         # Load everything that is waiting, then stop. (Free Edition runs streams in short bursts.)
         .trigger(availableNow=True)
-        .toTable(table_name("bronze", name))
+        .toTable(target)
     )
     query.awaitTermination()
-    return sum(progress["numInputRows"] for progress in query.recentProgress)
+    # Count the table before and after, rather than trusting the stream's progress report
+    # (on Serverless compute some of its numbers can come back empty).
+    return row_count(target) - before
 
 
 added = {name: load_bronze(name) for name in RAW_TABLES}
