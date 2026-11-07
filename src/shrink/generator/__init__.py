@@ -13,6 +13,7 @@ import pandas as pd
 from faker import Faker
 
 from shrink.generator.config import GeneratorConfig
+from shrink.generator.delivery import deliver
 from shrink.generator.events import SimulationStats, simulate_events
 from shrink.generator.world import World, build_world
 
@@ -23,9 +24,11 @@ __all__ = ["Dataset", "GeneratorConfig", "generate", "write_dataset"]
 class Dataset:
     config: GeneratorConfig
     world: World
-    events: pd.DataFrame
+    events: pd.DataFrame  # the clean truth: every real event exactly once
+    delivered_events: pd.DataFrame  # what the source system "sends": with duplicates and junk
     stats: SimulationStats
     answer_key: dict | None  # None when no shrink was planted
+    quality_key: dict  # every duplicate and broken row in delivered_events
 
     def tables(self) -> dict[str, pd.DataFrame]:
         """Every table to save, by file name (without the .parquet ending)."""
@@ -35,7 +38,7 @@ class Dataset:
             "shifts": self.world.shifts,
             "employees": self.world.employees,
             "products": self.world.products,
-            "stock_events": self.events,
+            "stock_events": self.delivered_events,
         }
 
 
@@ -46,7 +49,16 @@ def generate(cfg: GeneratorConfig | None = None) -> Dataset:
     fake.seed_instance(cfg.seed)
     world = build_world(cfg, rng, fake)
     events, stats, answer_key = simulate_events(cfg, world, rng)
-    return Dataset(config=cfg, world=world, events=events, stats=stats, answer_key=answer_key)
+    delivered, quality_key = deliver(cfg, events)
+    return Dataset(
+        config=cfg,
+        world=world,
+        events=events,
+        delivered_events=delivered,
+        stats=stats,
+        answer_key=answer_key,
+        quality_key=quality_key,
+    )
 
 
 def write_dataset(dataset: Dataset, out_dir: Path) -> dict[str, Path]:
@@ -56,8 +68,10 @@ def write_dataset(dataset: Dataset, out_dir: Path) -> dict[str, Path]:
         path = out_dir / f"{name}.parquet"
         table.to_parquet(path, index=False)
         paths[name] = path
-    if dataset.answer_key is not None:
-        path = out_dir / "answer_key.json"
-        path.write_text(json.dumps(dataset.answer_key, indent=2) + "\n", encoding="utf-8")
-        paths["answer_key"] = path
+    keys = {"answer_key": dataset.answer_key, "data_quality_key": dataset.quality_key}
+    for name, key in keys.items():
+        if key is not None:
+            path = out_dir / f"{name}.json"
+            path.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
+            paths[name] = path
     return paths

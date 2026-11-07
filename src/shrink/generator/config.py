@@ -16,6 +16,11 @@ class GeneratorConfig:
     # Mix the four planted shrink scenarios (FR-2) into the honest events.
     plant_shrink: bool = True
 
+    # Delivery problems for Silver to clean up (T07): the share of events sent twice, and how
+    # many broken rows to add for each data-quality reason.
+    duplicate_rate: float = 0.002
+    broken_rows_per_reason: int = 5
+
     # Size of the fake world.
     n_warehouses: int = 5
     n_products: int = 200

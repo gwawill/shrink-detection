@@ -26,6 +26,12 @@ def main(argv: list[str] | None = None) -> None:
         rows = f"{len(tables[name]):>8,} rows" if name in tables else ""
         print(f"{path}  {rows}")
     print(f"Honest miscounts planted as noise: {dataset.stats.miscounts}")
+    quality = dataset.quality_key
+    print(
+        f"Delivery problems for Silver: {quality['duplicate_rows']} duplicate rows, "
+        f"{len(quality['broken_rows'])} broken rows "
+        f"({quality['clean_events']:,} real events in {quality['delivered_rows']:,} rows)"
+    )
     for s in (dataset.answer_key or {}).get("scenarios", []):
         print(
             f"{s['scenario_id']} {s['type']:<24} {len(s['incidents']):>4} incidents  "

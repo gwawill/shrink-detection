@@ -37,5 +37,6 @@ select = ["E", "W", "F", "I", "B", "UP"]
 
 [tool.ruff.lint.per-file-ignores]
 # Databricks notebooks: `spark` and `display` are provided by Databricks (F821), and project
-# imports come after adding `src/` to the import path (E402).
-"databricks/*.py" = ["F821", "E402"]
+# imports come after adding `src/` to the import path (E402) and must not be re-sorted across
+# notebook cells (I001).
+"databricks/*.py" = ["F821", "E402", "I001"]

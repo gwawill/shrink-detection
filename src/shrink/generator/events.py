@@ -31,29 +31,9 @@ from shrink.generator.scenarios import (
     make_plan,
 )
 from shrink.generator.world import World
+from shrink.shared.events import EVENT_TYPES, STOCK_SIGN
 
-EVENT_TYPES = (
-    "received",
-    "shipped",
-    "transferred_out",
-    "transferred_in",
-    "sold",
-    "returned",
-    "counted",
-    "adjusted",
-)
-
-# The sign each event type has on stock. "counted" is not a movement, it is a measurement.
-# "adjusted" already carries its own sign in the quantity.
-STOCK_SIGN = {
-    "received": 1,
-    "transferred_in": 1,
-    "returned": 1,
-    "shipped": -1,
-    "transferred_out": -1,
-    "sold": -1,
-    "adjusted": 1,
-}
+__all__ = ["EVENT_COLUMNS", "EVENT_TYPES", "STOCK_SIGN", "SimulationStats", "simulate_events"]
 
 # Shift windows in minutes after midnight of an operating day. The night shift runs past
 # midnight, so its minutes go above 1440 (24 hours). Every operating day therefore runs from
