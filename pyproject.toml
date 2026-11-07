@@ -25,6 +25,8 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+# Shared test helpers (for example `replay`) can be imported from any test folder.
+pythonpath = ["tests/helpers"]
 
 [tool.ruff]
 line-length = 100
