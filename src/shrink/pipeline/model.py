@@ -1,0 +1,69 @@
+"""Train and judge the risk model (FR-9). No MLflow here, so it can be tested on the PC; the
+notebook adds the MLflow tracking around these functions."""
+
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+
+from shrink.pipeline.features import FEATURES
+
+TOP_K = 20  # the loss-prevention team can check about 20 places per period
+
+MODEL_PARAMS = {
+    "n_estimators": 200,
+    "learning_rate": 0.05,
+    "num_leaves": 15,
+    "min_child_samples": 10,
+    "class_weight": "balanced",  # shrink is rare; give the rare "yes" rows more weight
+    "random_state": 0,
+    "n_jobs": 1,  # one thread, so the same data always gives the same model
+    "verbose": -1,
+}
+
+
+def time_split(table: pd.DataFrame, test_snapshots: int = 1):
+    """Train on the earlier snapshots, test on the last one(s). Never mix them."""
+    snapshots = sorted(table["snapshot_date"].unique())
+    if len(snapshots) <= test_snapshots:
+        raise ValueError("Not enough snapshots to keep some for testing.")
+    cutoff = snapshots[-test_snapshots]
+    return table[table["snapshot_date"] < cutoff], table[table["snapshot_date"] >= cutoff]
+
+
+def train(train_rows: pd.DataFrame) -> lgb.LGBMClassifier:
+    model = lgb.LGBMClassifier(**MODEL_PARAMS)
+    model.fit(train_rows[FEATURES], train_rows["label"])
+    return model
+
+
+def precision_at_k(scores, labels, k: int = TOP_K) -> float:
+    """Of the k highest scores, the share that really were shrink."""
+    order = np.argsort(-np.asarray(scores), kind="stable")[:k]
+    return float(np.asarray(labels)[order].mean())
+
+
+def evaluate(model, test_rows: pd.DataFrame, k: int = TOP_K) -> dict:
+    """Precision at top k for each test snapshot (averaged), against picking k at random."""
+    results = []
+    for _, rows in test_rows.groupby("snapshot_date"):
+        scores = model.predict_proba(rows[FEATURES])[:, 1]
+        results.append((precision_at_k(scores, rows["label"], k), rows["label"].mean()))
+    precision, baseline = np.mean(results, axis=0)
+    return {
+        "precision_at_top_k": round(float(precision), 3),
+        "random_baseline": round(float(baseline), 3),
+        "lift": round(float(precision / baseline), 1) if baseline else float("inf"),
+        "test_rows": len(test_rows),
+        "test_positives": int(test_rows["label"].sum()),
+    }
+
+
+def risk_scores(model, rows: pd.DataFrame) -> pd.DataFrame:
+    """Score every warehouse and product, riskiest first, with a 1-based rank."""
+    scored = rows[["warehouse_id", "product_id", "snapshot_date"]].copy()
+    scored["risk_score"] = model.predict_proba(rows[FEATURES])[:, 1].round(4)
+    scored = scored.sort_values(
+        ["risk_score", "warehouse_id", "product_id"], ascending=[False, True, True]
+    )
+    scored["risk_rank"] = range(1, len(scored) + 1)
+    return scored.reset_index(drop=True)

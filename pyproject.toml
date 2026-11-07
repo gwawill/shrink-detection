@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "databricks-sdk>=0.162.0",
     "faker>=40.44.0",
+    "lightgbm>=4.7.0",
     "numpy>=2.5.4",
     "pandas>=3.1.1",
     "pyarrow>=26.0.1",
