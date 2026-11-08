@@ -1,214 +1,277 @@
 # Shrink Detection PoC
 
-A proof of concept that finds, explains and predicts inventory shrink (stock that goes missing)
-using fake warehouse data. What it must do is in [specs/spec.md](specs/spec.md), how it is
-built is in [specs/plan.md](specs/plan.md), and the build order is in
-[specs/tasks.md](specs/tasks.md).
+A proof of concept that finds, explains and predicts inventory **shrink** (stock that goes
+missing) using fake warehouse data with four known problems planted in it. It answers three
+questions:
 
-## Local setup
+1. **Where** is stock being lost? (Which warehouse and product.)
+2. **How** is it being lost? (Theft, a dishonest employee, transfers, a careless dock.)
+3. **Where will** it be lost next? (A risk score for every warehouse and product.)
 
-You need [uv](https://docs.astral.sh/uv/) installed. Then, from the project folder:
+…and lets a manager ask questions in plain English, answered only from the data, with sources.
 
-```powershell
-uv sync                          # creates .venv and installs the exact locked packages
-uv run pytest                    # runs the tests
-uv run python -m shrink.generator  # writes the fake data into data/generated/
-uv run python -m shrink.upload     # sends new or changed files to the Databricks Volume
+What it must do is in [specs/spec.md](specs/spec.md), how it is built is in
+[specs/plan.md](specs/plan.md), and the build order is in [specs/tasks.md](specs/tasks.md).
+
+```
+ YOUR PC                                  CLOUD (all free tiers)
+ Generator ── files ──────────────────►  Databricks: Bronze → Silver → Gold → detection,
+ Producer ─── live events ─► Aiven Kafka ─► Bronze      risk model (MLflow), publish
+ Live consumer ◄── events ──┘     ▲                          │
+   └── alerts ─────────────────────────────────────────►  Supabase (Postgres + pgvector)
+ FastAPI ◄──────────────── reads ──────────────────────────┘   + Llama 3.3 on Databricks
+ React dashboard ◄── API                                         for answers
 ```
 
-The upload needs the Databricks setup below (it reads the login from `.env`). Add `--dry-run` to
-see what it would send without sending anything.
+This README has four parts: **A** one-time setup, **B** running the demo from start to finish,
+**C** what to do when something goes wrong, and **D** starting over.
 
-## Databricks Free Edition setup
+---
 
-The Bronze, Silver and Gold pipeline runs on Databricks Free Edition. This is a one-time setup.
+# Part A — One-time setup
 
-### 1. Create the account
+## What you need
 
-Sign up at <https://www.databricks.com/learn/free-edition>. When it finishes, you land in your
-workspace. Copy the address from the browser bar up to and including `.com`, for example
-`https://dbc-1234abcd-5678.cloud.databricks.com`. This is your **workspace URL**.
+| Tool or account | Used for | Cost |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | Python and its packages | free |
+| [Node.js](https://nodejs.org) 20 or newer | the dashboard | free |
+| A GitHub copy of this repo | getting code into Databricks | free |
+| [Databricks Free Edition](https://www.databricks.com/learn/free-edition) | pipeline, model, Llama 3.3 | free |
+| [Supabase](https://supabase.com) | the serving database | free plan |
+| [Aiven](https://aiven.io) Kafka | the live event stream | free plan (or trial credits) |
 
-### 2. Create a personal access token
+There is no Docker anywhere: everything installs directly on Windows or runs in the cloud.
 
-A personal access token is a long password that lets tools on your PC act as you.
+## A1. The project on your PC
 
-1. In the workspace, click your profile picture (top right), then **Settings**.
-2. Open **Developer**, then next to **Access tokens** click **Manage**.
-3. Click **Generate new token**, name it `shrink-poc`, and set a lifetime (90 days is fine).
-4. Copy the token now. Databricks shows it only once.
+From the project folder:
 
-### 3. Save the login details on your PC
+```powershell
+uv sync                  # creates .venv and installs the exact locked packages
+uv run pytest            # all tests should pass
+copy .env.example .env   # all secrets go in .env, which git never commits
+```
 
-Some code in this project runs on your PC and has to log in to Databricks: the upload script
-(which sends the generated data files into the Volume) and, later, the live consumer (which
-downloads the trained model). The token is how that code proves it is acting for you. Saving it
-in a file means the scripts pick it up automatically instead of asking you every time.
+## A2. Databricks Free Edition
 
-All secrets for this project live in a file called `.env` in the project folder. It is listed in
-`.gitignore`, so git never commits it.
+### Create the account and a token
 
-1. Copy `.env.example` to a new file named `.env` in the same folder.
-2. Fill in the two Databricks lines with your own values:
+1. Sign up at <https://www.databricks.com/learn/free-edition>. Copy the browser address up to and
+   including `.com`, for example `https://dbc-1234abcd-5678.cloud.databricks.com`. This is your
+   **workspace URL**.
+2. Profile picture (top right) → **Settings** → **Developer** → next to **Access tokens** click
+   **Manage** → **Generate new token**, name it `shrink-poc`, lifetime 90 days. Copy it now:
+   Databricks shows it only once. A token is a long password that lets tools on your PC act as
+   you (the upload script, the live consumer, the question answering).
+3. Fill in `.env`:
 
    ```ini
    DATABRICKS_HOST=https://dbc-1234abcd-5678.cloud.databricks.com
    DATABRICKS_TOKEN=dapi0123456789abcdef
    ```
 
-3. Check it works. This should print your Databricks email address:
+4. Check it. This should print your Databricks email address:
 
    ```powershell
    uv run --env-file .env python -c "from databricks.sdk import WorkspaceClient; print(WorkspaceClient().current_user.me().user_name)"
    ```
 
-   `--env-file .env` tells uv to load the settings from `.env` before running the command.
+### Create the schema and Volume
 
-### 4. Create the catalog, schema and Volume
+A **schema** is a folder of tables, and a **Volume** is a folder of plain files inside a schema.
+Free Edition does not let you create your own catalog, so we use the built-in `workspace` catalog.
 
-A **catalog** is the top-level container for data, a **schema** is a folder of tables inside
-it, and a **Volume** is a folder of plain files inside a schema. Our raw upload files land in the
-Volume. They are created by hand in **Catalog Explorer**.
+1. **Catalog** (left sidebar) → open `workspace` → **Create schema** → name it `shrink_poc`.
+2. Open `shrink_poc` → **Create** → **Volume** → name it `raw`, keep **Managed volume**.
 
-Free Edition does not let you create your own catalog (it fails with "Metastore storage root URL
-does not exist"). Instead, we use the catalog it gives you, called `workspace`, and put our own
-schema inside it.
-
-1. Click **Catalog** in the left sidebar and open the `workspace` catalog.
-2. Create the schema: click **Create schema**, name it `shrink_poc`, and click **Create**.
-3. Create the Volume: open the `shrink_poc` schema, click **Create**, then **Volume**. Name it
-   `raw`, keep the type as **Managed volume**, and click **Create**.
-
-Our tables are named like `workspace.shrink_poc.bronze_stock_events`, and the Volume's path is
+Tables are then named like `workspace.shrink_poc.bronze_stock_events`, and the Volume's path is
 `/Volumes/workspace/shrink_poc/raw`.
 
-### 5. Link the GitHub repo as a Git folder
+### Link the GitHub repo as a Git folder
 
-A **Git folder** is a copy of this GitHub repo inside your Databricks workspace. Code gets to
-Databricks by pushing to GitHub and then pulling in the Git folder. The whole repo comes along,
-so Databricks notebooks can reuse the tested Python code in `src/shrink/`.
+A **Git folder** is a copy of the GitHub repo inside Databricks. Code gets there by pushing to
+GitHub and then clicking **Pull**.
 
-1. If the repo is private, link your GitHub account first: profile picture, **Settings**, then
-   **Linked accounts**, then **Add Git credential**. Choose GitHub and follow the sign-in.
-2. Click **Workspace** in the left sidebar, open your user folder, then **Create**, then
-   **Git folder**.
-3. Paste `https://github.com/niceworkerok/shrink-detection.git` (the HTTPS address, not the
-   `git@` SSH one), choose GitHub as the provider, and click **Create Git folder**.
+1. If the repo is private: profile picture → **Settings** → **Linked accounts** → **Add Git
+   credential** → GitHub, and follow the sign-in.
+2. **Workspace** → your user folder → **Create** → **Git folder** → paste
+   `https://github.com/niceworkerok/shrink-detection.git` (the HTTPS address) → **Create Git
+   folder**.
 
-After each push, open the Git folder, click the branch name at the top, and click **Pull**
-before running anything.
+## A3. Supabase
 
-## Supabase setup
+1. Sign up at <https://supabase.com> → **New project**, name `shrink-poc`, choose a database
+   password, the nearest region and the **Free** plan.
+2. **Connect** (top) → **Session pooler** (not "Direct connection", which needs IPv6) → copy the
+   URI into `.env` as `SUPABASE_DB_URL=...`, replacing `[YOUR-PASSWORD]` (and the brackets) with
+   your password. Avoid `@ : / #` in the password; they break the address.
+3. Create the tables, and give Databricks the address as a secret:
 
-Supabase is the always-on Postgres database the API and dashboard read from. This is a one-time
-setup.
+   ```powershell
+   uv run alembic upgrade head
+   uv run python -m shrink.secrets SUPABASE_DB_URL supabase-db-url
+   ```
 
-### 1. Create the project
+   `findings`, `risk_scores`, `alerts` and `rag_chunks` now appear in Supabase's **Table
+   Editor**.
 
-1. Sign up at <https://supabase.com> and click **New project**.
-2. Name it `shrink-poc`, choose a **database password** (save it somewhere safe), pick the region
-   closest to you, keep the **Free** plan, and click **Create new project**. It takes a minute or
-   two to start.
+## A4. Aiven Kafka
 
-### 2. Copy the connection string into `.env`
+1. Open your Kafka service. If **Change plan** offers a **Free** plan, switch to it.
+2. **Service settings → Advanced configuration → Configure**: add
+   `kafka_authentication_methods.sasl` and set it **on** (password login).
+3. **Topics → Create topic**: `stock-events`, default settings.
+4. **Overview → Connection information → SASL**: copy the **Service URI**, **User** and
+   **Password** into `.env` as `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_USERNAME`, `KAFKA_PASSWORD`, and
+   set `KAFKA_TOPIC=stock-events`. Download the **CA certificate** to `secrets/ca.pem`.
+5. Give Databricks the same details:
 
-1. In the project, click **Connect** at the top.
-2. Choose **Session pooler** (not "Direct connection": the direct one needs IPv6, which many home
-   networks do not have). Copy the URI. It looks like
-   `postgresql://postgres.abcdefgh:[YOUR-PASSWORD]@aws-0-eu-west-1.pooler.supabase.com:5432/postgres`.
-3. Paste it into `.env` as `SUPABASE_DB_URL=...` and replace `[YOUR-PASSWORD]` (including the
-   brackets) with your database password. If the password contains `@`, `:`, `/` or `#`, choose a
-   simpler password instead; those characters break the address.
+   ```powershell
+   uv run python -m shrink.secrets KAFKA_BOOTSTRAP_SERVERS kafka-bootstrap
+   uv run python -m shrink.secrets KAFKA_USERNAME kafka-username
+   uv run python -m shrink.secrets KAFKA_PASSWORD kafka-password
+   uv run python -m shrink.secrets --from-file secrets/ca.pem kafka-ca
+   ```
 
-### 3. Create the tables
-
-```powershell
-uv run alembic upgrade head
-```
-
-This creates `findings`, `risk_scores`, `alerts` and `rag_chunks`, and switches on the `vector`
-extension. You can see them in Supabase under **Table Editor**.
-
-### 4. Give Databricks the address
-
-Databricks notebooks read the address from a secret, so it never appears in code:
-
-```powershell
-uv run python -m shrink.secrets SUPABASE_DB_URL supabase-db-url
-```
-
-### 5. Publish
-
-Run `06_publish` in Databricks after `04_detection` and `05_risk_model`.
-
-**Free plan note:** Supabase pauses free projects after about a week without use. If the
-database stops answering, open the project in the Supabase dashboard and click **Restore**.
-
-## Aiven Kafka setup
-
-Kafka carries the live stock events. It is hosted on Aiven, so nothing is installed on Windows.
-This is a one-time setup.
-
-### 1. Prepare the Kafka service
-
-1. In the Aiven console, open your Kafka service. If **Change plan** offers a **Free** plan,
-   switch to it (the project allows free plans only).
-2. Turn on password login: **Service settings → Advanced configuration → Configure**, add
-   `kafka_authentication_methods.sasl`, set it to **on**, and save.
-3. **Topics → Create topic**: name it `stock-events` and keep the defaults.
-
-### 2. Copy the connection details
-
-1. On **Overview → Connection information**, choose **SASL**.
-2. Copy the **Service URI** (the SASL one; its port differs from the certificate one), the
-   **User** and the **Password** into `.env` as `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_USERNAME` and
-   `KAFKA_PASSWORD`. Set `KAFKA_TOPIC=stock-events`.
-3. Download the **CA certificate** and save it as `secrets/ca.pem` in the project folder. The
-   `secrets/` folder is gitignored.
-
-### 3. Give Databricks the same details
-
-```powershell
-uv run python -m shrink.secrets KAFKA_BOOTSTRAP_SERVERS kafka-bootstrap
-uv run python -m shrink.secrets KAFKA_USERNAME kafka-username
-uv run python -m shrink.secrets KAFKA_PASSWORD kafka-password
-uv run python -m shrink.secrets --from-file secrets/ca.pem kafka-ca
-```
-
-### 4. Send events and look at them
-
-```powershell
-uv run python -m shrink.streaming.produce --limit 50   # send the next 50 live events
-uv run python -m shrink.streaming.peek --max 10        # show the first 10 in the topic
-```
-
-The producer remembers where it stopped, so running it again sends the next events. Then run
-`07_kafka_check` in Databricks to confirm Databricks can read the topic too.
-
-## Run the API
-
-The API reads Supabase and answers questions; the dashboard (T18) talks to it.
-
-```powershell
-uv run uvicorn shrink.api.app:app --reload
-```
-
-Then open <http://127.0.0.1:8000/docs> for an interactive page where you can try every endpoint:
-`/summary`, `/findings`, `/risk-scores`, `/alerts` and `POST /ask`. The first question takes about
-15 seconds because it loads the search model; later ones are faster.
-
-## Run the dashboard
-
-You need [Node.js](https://nodejs.org) (version 20 or newer). Start the API first (see above),
-then in a second terminal:
+## A5. The dashboard's packages
 
 ```powershell
 cd dashboard
-npm install      # first time only
-npm run dev
+npm install
+cd ..
 ```
 
-Open <http://127.0.0.1:5173>. The dashboard shows the headline numbers, how stock is being lost,
-the top risks, live alerts (refreshed every 10 seconds), the products with losses, and a box for
-asking questions. To point it at an API somewhere else, create `dashboard/.env` with
-`VITE_API_URL=http://that-address:8000`.
+---
+
+# Part B — Run the demo, start to finish
+
+Do the steps in order. Each one says what you should see. The numbers are for the default seed
+(42); small differences in the model's numbers are normal.
+
+## B1. Generate and upload the data (PC)
+
+```powershell
+uv run python -m shrink.generator
+uv run python -m shrink.upload
+```
+
+**Expect:** about 428,900 rows in `stock_events.parquet` (428,029 real events plus 856
+duplicates and 30 broken rows, planted for Silver to clean), 17,372 live events in
+`data/generated/live/`, and the four planted scenarios: S1 night theft (451 units), S2 fake
+write-offs (314), S3 transfer leakage (204), S4 bad receiving (462). The upload sends only new or
+changed files; running it again uploads nothing.
+
+## B2. Run the pipeline (Databricks)
+
+Open the Git folder, click **Pull**, then open each notebook in `databricks/`, attach
+**Serverless** compute, and click **Run all**, in this order. Each one ends with PASS lines.
+
+| Notebook | What it does | Expect |
+|---|---|---|
+| `01_bronze` | raw files (and any live events) into Bronze tables | 6 Bronze tables; a rerun adds 0 rows |
+| `02_silver` | cleans: duplicates removed, broken rows quarantined | 4 × PASS; 428,029 events; 30 quarantined |
+| `03_gold` | daily expected vs counted stock, the gap | 4 × PASS; 180,000 rows; W3 and W5 have the gaps |
+| `04_detection` | where (gap rules) and how (patterns) | 5 × PASS; 63 findings, 0 false alarms |
+| `05_risk_model` | trains, tracks in MLflow, picks the champion, scores | 4 × PASS; top-20 precision far above random |
+| `06_publish` | copies findings and risk scores to Supabase | 2 × PASS: 63 findings, 1,000 risk scores |
+
+`05_risk_model` installs LightGBM first, which restarts Python; that is normal. It also saves the
+live scorer's starting snapshot. Always run `06_publish` after `05_risk_model`, so Supabase has
+the current champion's scores.
+
+## B3. Build the question-answering index (PC)
+
+```powershell
+uv run python -m shrink.rag.write_notes     # once: Llama 3.3 writes 27 incident notes (~2 min)
+uv run python -m shrink.rag.build_index     # notes + findings -> embeddings in Supabase
+uv run python -m shrink.rag.check_search    # 4 × PASS: a related note in the top 3 each time
+uv run python -m shrink.rag.check_answers   # 6 × PASS: right cause with sources, and one "I don't know"
+```
+
+Run `build_index` again whenever you re-publish findings. `write_notes` skips the work if the
+notes already exist (`--force` rewrites them).
+
+## B4. Stream live events (PC, two terminals)
+
+Terminal 1, the live consumer: it downloads the champion model and scores every event.
+
+```powershell
+uv run python -m shrink.streaming.consume --idle-timeout 60
+```
+
+Wait until it prints **"Joined the stream"** (about 40 seconds), then in terminal 2:
+
+```powershell
+uv run python -m shrink.streaming.produce --limit 300 --rate 5
+```
+
+**Expect:** the consumer prints an `ALERT` line for each short count or write-off at a high-risk
+product, then a summary like `Seconds from Kafka to score: median 0.6, max 4.5` (the target is
+under 5). Alerts are saved in Supabase's `alerts` table. Then run `01_bronze` in Databricks once
+more: its live part reports the new rows in `bronze_live_events`.
+
+## B5. Open the dashboard (PC, two terminals)
+
+```powershell
+uv run uvicorn shrink.api.app:app --reload          # terminal 1: the API
+```
+
+```powershell
+cd dashboard
+npm run dev                                          # terminal 2: the dashboard
+```
+
+Open <http://127.0.0.1:5173>. **Expect:** about $186,000 of explained losses across 4 patterns,
+the four pattern cards, W3 products at the top of the risks, the live alerts (refreshing every 10
+seconds), and the products with losses. Click an example question and **Ask**: the first answer
+takes about 15 seconds and lists its sources. The API's own page is <http://127.0.0.1:8000/docs>.
+
+---
+
+# Part C — When something goes wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| Supabase connections fail or time out | free projects pause after about a week unused | Supabase dashboard → your project → **Restore**; wait a minute |
+| Databricks says the token is invalid | tokens expire (we set 90 days) | make a new token (A2) and update `.env` |
+| Kafka connections fail | Aiven service powered off, or trial credits used up | power the service on in Aiven, or switch to the free plan |
+| Consumer prints `Scored 0 events` | events were sent before it joined the stream | start the consumer first and wait for "Joined the stream", then produce |
+| Notebook: `No module named shrink` | the Git folder is behind GitHub | push, then **Pull** in the Git folder |
+| Notebook: Python kernel crashes after `%pip install` | a library version clashes with Databricks' own | keep the versions pinned in the notebook (e.g. psycopg 3.2.13 in `06_publish`) |
+| `npm run dev`: port 5173 is already in use | an old dashboard server is still running | close the other terminal, or end the leftover `node.exe` in Task Manager |
+| Browser: connection refused at port 5173 | the dashboard server is not running | run `npm run dev` and open <http://127.0.0.1:5173> |
+| Dashboard: "Could not reach the API" | the API is not running | start it (B5, terminal 1) |
+| scikit-learn version warning on the PC | the model was saved with Databricks' scikit-learn | harmless; the model still loads and predicts |
+
+---
+
+# Part D — Starting over
+
+- **New data:** change the seed (`uv run python -m shrink.generator --seed 7`), upload, and run
+  B2 to B4 again. Bronze reloads replaced files and Silver keeps only the newest version.
+- **Send the live events again:** `uv run python -m shrink.streaming.produce --from-start`.
+- **Forget what Bronze has loaded:** delete the folder `/Volumes/workspace/shrink_poc/raw/_checkpoints`
+  in Catalog Explorer and drop the Bronze tables; the next `01_bronze` loads everything again.
+
+## Project layout and checks
+
+```
+src/shrink/generator   fake world, events, planted shrink, live days
+src/shrink/upload      files -> Databricks Volume
+src/shrink/pipeline    shared names, data-quality rules, detection, patterns, model
+src/shrink/shared      the expected-stock rule (used locally and in Databricks)
+src/shrink/db          Supabase tables, publish; migrations/ holds Alembic scripts
+src/shrink/streaming   Kafka producer, live scorer and consumer
+src/shrink/rag         incident notes, search index, answers with sources
+src/shrink/api         FastAPI backend
+databricks/            the notebooks 01 to 07
+dashboard/             the React dashboard
+tests/                 pytest tests
+```
+
+```powershell
+uv run pytest            # all tests
+uv run ruff check        # code problems
+uv run ruff format       # tidy formatting
+```
