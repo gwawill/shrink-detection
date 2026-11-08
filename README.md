@@ -184,3 +184,15 @@ uv run python -m shrink.streaming.peek --max 10        # show the first 10 in th
 
 The producer remembers where it stopped, so running it again sends the next events. Then run
 `07_kafka_check` in Databricks to confirm Databricks can read the topic too.
+
+## Run the API
+
+The API reads Supabase and answers questions; the dashboard (T18) talks to it.
+
+```powershell
+uv run uvicorn shrink.api.app:app --reload
+```
+
+Then open <http://127.0.0.1:8000/docs> for an interactive page where you can try every endpoint:
+`/summary`, `/findings`, `/risk-scores`, `/alerts` and `POST /ask`. The first question takes about
+15 seconds because it loads the search model; later ones are faster.

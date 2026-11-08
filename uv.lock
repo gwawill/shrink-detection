@@ -1085,6 +1085,7 @@ dependencies = [
     { name = "confluent-kafka" },
     { name = "databricks-sdk" },
     { name = "faker" },
+    { name = "fastapi" },
     { name = "fastembed" },
     { name = "lightgbm" },
     { name = "mlflow-skinny" },
@@ -1096,10 +1097,12 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "scikit-learn" },
     { name = "sqlalchemy" },
+    { name = "uvicorn" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -1110,6 +1113,7 @@ requires-dist = [
     { name = "confluent-kafka", specifier = ">=2.16.1" },
     { name = "databricks-sdk", specifier = ">=0.162.0" },
     { name = "faker", specifier = ">=40.44.0" },
+    { name = "fastapi", specifier = ">=0.162.2" },
     { name = "fastembed", specifier = ">=0.9.1" },
     { name = "lightgbm", specifier = ">=4.7.0" },
     { name = "mlflow-skinny", specifier = ">=3.18.0" },
@@ -1121,10 +1125,12 @@ requires-dist = [
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "sqlalchemy", specifier = ">=2.1.8" },
+    { name = "uvicorn", specifier = ">=0.54.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "httpx", specifier = ">=0.28.1" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.9" },
 ]
