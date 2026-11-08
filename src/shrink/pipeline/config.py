@@ -30,3 +30,12 @@ def source_dir(name: str) -> str:
 
 def checkpoint_dir(layer: str, name: str) -> str:
     return f"{CHECKPOINT_ROOT}/{layer}_{name}"
+
+
+# The risk model in Unity Catalog, and where 05_risk_model leaves the live scorer's starting
+# snapshot. `_serving` sits outside every raw table's folder, so Bronze never loads it.
+MODEL_NAME = f"{CATALOG}.{SCHEMA}.shrink_risk_model"
+SERVING_SNAPSHOT_PATH = f"{VOLUME_PATH}/_serving/latest_features.parquet"
+
+# The Kafka topic on Aiven that carries live stock events.
+KAFKA_TOPIC = "stock-events"

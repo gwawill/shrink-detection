@@ -97,3 +97,17 @@ def training_table(position: pd.DataFrame) -> pd.DataFrame:
         rows["label"] = rows["label"].fillna(0).astype(int)
         parts.append(rows)
     return pd.concat(parts, ignore_index=True)
+
+
+def serving_snapshot(position: pd.DataFrame) -> pd.DataFrame:
+    """The live scorer's starting point: features as of the last day, plus each product's book
+    stock at the end of that day. `position` needs the `expected_end_of_day` column too."""
+    last = position["date"].max()
+    snapshot = features_at(position, last)
+    book = position[position["date"] == last].set_index(["warehouse_id", "product_id"])[
+        "expected_end_of_day"
+    ]
+    snapshot["book_stock"] = (
+        snapshot.set_index(["warehouse_id", "product_id"]).index.map(book).astype("Int64")
+    )
+    return snapshot

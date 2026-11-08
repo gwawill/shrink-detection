@@ -80,6 +80,58 @@ for name, rows in added.items():
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Live events from Kafka (T14)
+# MAGIC
+# MAGIC The live stock events arrive in the Kafka topic `stock-events` on Aiven. This reads every
+# MAGIC message not loaded yet into `bronze_live_events`. Each message's JSON is unpacked into the
+# MAGIC usual event columns, and `_source_file` records where it came from
+# MAGIC (`kafka:stock-events/<partition>/<offset>`), so every message can be traced back.
+# MAGIC
+# MAGIC The live events are kept in their own table for now; Silver keeps using the history only.
+
+# COMMAND ----------
+
+from shrink.pipeline.config import KAFKA_TOPIC
+from shrink.pipeline.kafka import LIVE_EVENT_SCHEMA, SECRET_SCOPE, kafka_options
+
+live_target = table_name("bronze", "live_events")
+live_before = row_count(live_target)
+live_stream = (
+    spark.readStream.format("kafka")
+    .options(**kafka_options(lambda key: dbutils.secrets.get(SECRET_SCOPE, key)))
+    .option("startingOffsets", "earliest")  # the very first run starts at the first message
+    .load()
+    .select(
+        F.from_json(F.col("value").cast("string"), LIVE_EVENT_SCHEMA).alias("event"),
+        F.concat_ws("/", F.lit(f"kafka:{KAFKA_TOPIC}"), "partition", "offset").alias(
+            "_source_file"
+        ),
+        F.col("timestamp").alias("_source_modified_at"),
+    )
+    .select(
+        "event.*", "_source_file", "_source_modified_at", F.current_timestamp().alias("_loaded_at")
+    )
+)
+(
+    live_stream.writeStream.option("checkpointLocation", checkpoint_dir("bronze", "live_events"))
+    .trigger(availableNow=True)
+    .toTable(live_target)
+    .awaitTermination()
+)
+live_added = row_count(live_target) - live_before
+print(f"{live_target:<45} {live_added:>10,} rows added this run")
+display(
+    spark.table(live_target).agg(
+        F.count("*").alias("live_events"),
+        F.min("event_id").alias("first_event"),
+        F.max("event_id").alias("last_event"),
+        F.max("_loaded_at").alias("last_loaded_at"),
+    )
+)
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## What is in Bronze now
 # MAGIC
 # MAGIC One row per table and source file. After the first run every table has rows; after a second

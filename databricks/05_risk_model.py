@@ -42,20 +42,20 @@ import mlflow
 from mlflow.models import infer_signature
 from mlflow.tracking import MlflowClient
 
-from shrink.pipeline.config import CATALOG, SCHEMA, table_name
+from shrink.pipeline.config import MODEL_NAME, SERVING_SNAPSHOT_PATH, table_name
 from shrink.pipeline.features import (
     FEATURES,
     HORIZON_DAYS,
     LABEL_MIN_UNITS,
     SNAPSHOT_EVERY_DAYS,
     features_at,
+    serving_snapshot,
     training_table,
 )
 from shrink.pipeline.model import MODEL_PARAMS, TOP_K, evaluate, risk_scores, time_split, train
 
 spark.conf.set("spark.sql.session.timeZone", "UTC")
 mlflow.set_registry_uri("databricks-uc")  # register models in Unity Catalog
-MODEL_NAME = f"{CATALOG}.{SCHEMA}.shrink_risk_model"
 
 # COMMAND ----------
 
@@ -71,6 +71,7 @@ position = (
         "received",
         "sold",
         "unit_price",
+        "expected_end_of_day",
     )
     .toPandas()
 )
@@ -180,6 +181,21 @@ display(spark.table(table_name("gold", "risk_scores")).orderBy("risk_rank").limi
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC ## Save the live scorer's starting snapshot
+# MAGIC
+# MAGIC The live consumer on the PC (T14) starts from each product's features and book stock as
+# MAGIC of the last day, then updates them with every live event.
+
+# COMMAND ----------
+
+snapshot = serving_snapshot(position)
+os.makedirs(os.path.dirname(SERVING_SNAPSHOT_PATH), exist_ok=True)
+snapshot.to_parquet(SERVING_SNAPSHOT_PATH, index=False)
+print(f"Saved {len(snapshot)} rows to {SERVING_SNAPSHOT_PATH}")
+
+# COMMAND ----------
+
 checks = {
     f"top {TOP_K} precision {result['precision_at_top_k']:.0%} is at least 3x random "
     f"({result['random_baseline']:.1%})": result["precision_at_top_k"]
@@ -191,6 +207,7 @@ checks = {
     .distinct()
     .count()
     == len(scores),
+    "the live scorer's starting snapshot is saved": os.path.isfile(SERVING_SNAPSHOT_PATH),
 }
 for name, passed in checks.items():
     print(f"{'PASS' if passed else 'FAIL'}  {name}")
