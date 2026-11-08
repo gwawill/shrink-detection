@@ -196,3 +196,19 @@ uv run uvicorn shrink.api.app:app --reload
 Then open <http://127.0.0.1:8000/docs> for an interactive page where you can try every endpoint:
 `/summary`, `/findings`, `/risk-scores`, `/alerts` and `POST /ask`. The first question takes about
 15 seconds because it loads the search model; later ones are faster.
+
+## Run the dashboard
+
+You need [Node.js](https://nodejs.org) (version 20 or newer). Start the API first (see above),
+then in a second terminal:
+
+```powershell
+cd dashboard
+npm install      # first time only
+npm run dev
+```
+
+Open <http://localhost:5173>. The dashboard shows the headline numbers, how stock is being lost,
+the top risks, live alerts (refreshed every 10 seconds), the products with losses, and a box for
+asking questions. To point it at an API somewhere else, create `dashboard/.env` with
+`VITE_API_URL=http://that-address:8000`.

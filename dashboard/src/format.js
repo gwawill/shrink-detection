@@ -1,0 +1,41 @@
+// Small helpers for showing numbers and names the way people read them.
+
+const money = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+export const formatMoney = (value) => (value == null ? "–" : money.format(value));
+export const formatNumber = (value) => (value == null ? "–" : value.toLocaleString("en-US"));
+export const formatPercent = (value) => (value == null ? "–" : `${Math.round(value * 100)}%`);
+
+export function formatDateTime(value) {
+  if (!value) return "–";
+  return new Date(value).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// Plain-English names for the detection patterns (T10).
+export const PATTERN_LABELS = {
+  expensive_products: "Expensive products going missing",
+  employee_writeoffs: "One employee's write-offs",
+  transfer_mismatch: "Transfers arriving short",
+  one_dock: "Short deliveries at one dock",
+  unexplained: "Unexplained",
+};
+
+export const patternLabel = (pattern) => PATTERN_LABELS[pattern] ?? pattern;
+
+// Where a finding is, in one short phrase.
+export function findingPlace(finding) {
+  if (finding.employee_id) return `${finding.warehouse_id} · employee ${finding.employee_id}`;
+  if (finding.dock_id) return `${finding.warehouse_id} · dock ${finding.dock_id}`;
+  if (finding.to_warehouse_id) return `${finding.warehouse_id} → ${finding.to_warehouse_id}`;
+  if (finding.product_id) return `${finding.warehouse_id} · ${finding.product_id}`;
+  return finding.warehouse_id;
+}

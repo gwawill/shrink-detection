@@ -15,3 +15,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+
+# Dashboard (Node.js)
+dashboard/node_modules/
+dashboard/dist/
