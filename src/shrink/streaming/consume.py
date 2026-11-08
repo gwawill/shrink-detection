@@ -20,7 +20,12 @@ import statistics
 import time
 from datetime import UTC, datetime
 
-import mlflow
+# MLflow reads these when it is imported, so they must be set first: no progress bars, and no
+# advertising hint in the output.
+os.environ.setdefault("MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR", "false")
+os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
+
+import mlflow  # noqa: E402
 import pandas as pd
 from confluent_kafka import Consumer, KafkaError
 from databricks.sdk import WorkspaceClient
@@ -59,8 +64,6 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     load_dotenv()
-    os.environ.setdefault("MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR", "false")
-    os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
     started = time.monotonic()
     model, version = load_champion()
     scorer = LiveScorer(model, load_snapshot(), version)
@@ -78,11 +81,24 @@ def main(argv: list[str] | None = None) -> None:
             "enable.auto.commit": True,  # remember how far we got
         }
     )
-    consumer.subscribe([topic()])
+    # Joining the consumer group can take a while (Kafka may first wait for an earlier run's
+    # session to expire). So the "quiet for N seconds" timer only starts once Kafka has actually
+    # given us the topic's partitions.
+    joined_at: list[float] = []
+
+    def on_assign(consumer, partitions):
+        joined_at.append(time.monotonic())
+        print(f"Joined the stream after {joined_at[0] - joined_from:.0f}s; waiting for events.")
+
+    joined_from = time.monotonic()
+    consumer.subscribe([topic()], on_assign=on_assign)
     scored, alerts, latencies = 0, 0, []
-    last_message = time.monotonic()
+    last_message = None
     try:
-        while time.monotonic() - last_message < args.idle_timeout:
+        while True:
+            quiet_since = last_message or (joined_at[0] if joined_at else None)
+            if quiet_since is not None and time.monotonic() - quiet_since >= args.idle_timeout:
+                break
             if args.max_events is not None and scored >= args.max_events:
                 break
             message = consumer.poll(1.0)
