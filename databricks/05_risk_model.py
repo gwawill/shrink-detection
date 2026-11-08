@@ -75,6 +75,9 @@ position = (
     )
     .toPandas()
 )
+# Databricks attaches hidden run statistics to the pandas table (its `attrs`). pandas would try to
+# save them into Parquet files as JSON and fail, so drop them; we do not need them.
+position.attrs.clear()
 
 table = training_table(position)
 train_rows, test_rows = time_split(table)
