@@ -17,8 +17,8 @@ from pgvector.sqlalchemy import Vector
 from sqlalchemy import BigInteger, Date, DateTime, Float, Integer, String, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-# Size of one embedding (a list of this many numbers). It matches the small sentence-transformers
-# model planned for T15; changing the model means a new migration.
+# Size of one embedding (a list of this many numbers). It matches the small fastembed model
+# used for the search index (BAAI/bge-small-en-v1.5); changing the model means a new migration.
 EMBEDDING_DIMENSIONS = 384
 
 

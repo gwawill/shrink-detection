@@ -35,7 +35,7 @@ The work is split across four places.
                                                      results, alerts, pgvector index
  FastAPI ◄──────────────────read───────────────────────────┘
    ▲   ▲
-   │   └── RAG: search in Supabase + Claude API
+   │   └── RAG: search in Supabase + Llama 3.3 on Databricks
  React dashboard
 ```
 
@@ -85,8 +85,8 @@ this early, before building on it.
 | Database from Python | SQLAlchemy + `psycopg` | PC | Standard Python way to use SQL databases |
 | Schema changes | Alembic | PC | Keeps the Supabase tables versioned in git |
 | Search index for RAG | pgvector (inside Supabase) | Cloud | Search by meaning in the same database |
-| Embeddings | `sentence-transformers` (small model) | PC | Free, runs offline |
-| Language model | Claude API | Cloud API | Writes the answers from found sources |
+| Embeddings | `fastembed` with `BAAI/bge-small-en-v1.5` (384 numbers) | PC | Free, runs offline, no PyTorch download |
+| Language model | Llama 3.3 70B (`databricks-meta-llama-3-3-70b-instruct`) | Databricks | Free Edition model; same login as the rest of Databricks |
 | API | FastAPI | PC | Simple, typed, auto-generated docs page |
 | Dashboard | React + Vite | PC | Fast local dev server; Node.js only |
 | Tests and style | pytest + ruff | PC | Standard Python testing and linting |
@@ -186,7 +186,8 @@ to the counted number, the same way a real business corrects its books after a c
 2. **Find.** A question is turned into an embedding, and pgvector returns the closest chunks. If
    the question names a warehouse or product, matching rows from `findings` and `risk_scores` are
    added too.
-3. **Answer.** The question plus the found material goes to the Claude API with an instruction:
+3. **Answer.** The question plus the found material goes to Llama 3.3 on Databricks with an
+   instruction:
    answer only from this material, cite the sources, and say "I don't know" if it is not there.
 
 ## 7. Folder layout
@@ -233,8 +234,8 @@ ShrinkDetection/
 - **Secrets.** Aiven needs connection details and certificate files, and Supabase needs a
   database password. They live in `.env` and a gitignored `secrets/` folder on your PC, and in a
   Databricks secret scope (Databricks' safe place for passwords) on the cloud side (NFR-5).
-- **Language model cost.** We use a small, cheap Claude model for answers and keep the found
-  material short (NFR-3).
+- **Language model limits.** Free Edition's hosted models have usage limits. We keep the found
+  material short, and write the incident notes once and save them (NFR-3).
 - **Testing Spark code locally.** We do not run Spark on your PC, because Spark on Windows is
   fragile. Instead, the core logic lives in plain Python in `src/shrink/shared/` and is tested
   with pytest. The Databricks notebooks call the same logic or mirror it, and we check them by
@@ -247,4 +248,5 @@ These are decided in the task that needs them, not now:
 - ~~Whether Databricks publishes to Supabase directly or the PC script does it~~
   Decided in T12: Databricks reaches Supabase, so `06_publish` publishes directly.
 - Whether Bronze reads Aiven directly or uses the file fallback (decided in T13, by testing).
-- The exact Claude model for answers (decided in T16, from the current price list).
+- ~~The exact Claude model for answers~~ Decided in T15: no Claude API key is available, so
+  answers use Llama 3.3 70B hosted on Databricks Free Edition.

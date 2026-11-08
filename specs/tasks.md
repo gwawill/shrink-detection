@@ -136,17 +136,17 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
 
 ### T15 — Incident notes and the search index
 - **Builds:** the generator for fake incident notes and procedure documents (some about the
-  planted scenarios, some noise), plus the index builder that turns notes and finding summaries
+  planted scenarios, some noise), written once by Llama 3.3 on Databricks and saved, plus the
+  index builder that turns notes and finding summaries
   into embeddings and stores them in `rag_chunks`.
 - **Covers:** FR-3, FR-11 (finding part)
 - **Done when:** a pgvector search for each planted scenario returns a related note among the top
   three results.
 
-### T16 — Answers with the Claude API
-- **Builds:** the answer step: find material, call Claude with the "answer only from sources"
-  instruction, and return the answer with its sources. Picks the Claude model.
+### T16 — Answers with Llama 3.3 on Databricks
+- **Builds:** the answer step: find material, call Llama 3.3 on Databricks with the "answer only
+  from sources" instruction, and return the answer with its sources.
 - **Covers:** FR-11, NFR-3
-- **You do:** create a Claude API key and put it in `.env`.
 - **Done when:** five test questions about the planted scenarios get the right cause with at
   least one real source each (SC-5).
 

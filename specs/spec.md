@@ -95,8 +95,9 @@ on purpose, so we can check whether the system finds them.
 - **NFR-2 — Pipeline on Databricks Free Edition.** Bronze, Silver and Gold use PySpark and Delta
   Lake on Databricks Free Edition.
 - **NFR-3 — Free or near-free.** Cloud services use their free tiers (Databricks Free Edition,
-  Aiven's free Kafka plan, Supabase's free plan). The only paid service allowed is the language model API, and it must
-  cost a few dollars at most for the whole PoC.
+  Aiven's free Kafka plan, Supabase's free plan). The language model is one of the chat models
+  hosted on Databricks Free Edition, used through the same Databricks login, so it adds no
+  account or cost.
 - **NFR-4 — Re-runnable.** Running the generator with the same seed (starting number for the
   random choices) gives the same data, so results can be compared between runs.
 - **NFR-5 — No secrets in git.** API keys and tokens live in a local `.env` file that is
