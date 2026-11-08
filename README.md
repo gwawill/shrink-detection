@@ -208,7 +208,7 @@ npm install      # first time only
 npm run dev
 ```
 
-Open <http://localhost:5173>. The dashboard shows the headline numbers, how stock is being lost,
+Open <http://127.0.0.1:5173>. The dashboard shows the headline numbers, how stock is being lost,
 the top risks, live alerts (refreshed every 10 seconds), the products with losses, and a box for
 asking questions. To point it at an API somewhere else, create `dashboard/.env` with
 `VITE_API_URL=http://that-address:8000`.
