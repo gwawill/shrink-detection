@@ -3,13 +3,21 @@
 # MAGIC # 02 Silver: clean the stock events
 # MAGIC
 # MAGIC Bronze is a faithful copy, so it keeps every mistake the source system made. Silver cleans
-# MAGIC it up, in four steps:
+# MAGIC it up and merges the two places stock events come from:
+# MAGIC
+# MAGIC - `bronze_stock_events`: the history, uploaded as files.
+# MAGIC - `bronze_live_events`: the live days, read from Kafka. Live events go through exactly the
+# MAGIC   same checks, so after Silver nobody needs to know which way an event arrived.
+# MAGIC
+# MAGIC The cleaning has four steps:
 # MAGIC
 # MAGIC 1. **Newest file version only.** If a file was re-uploaded, Bronze holds both versions;
-# MAGIC    Silver uses only the newest.
+# MAGIC    Silver uses only the newest. (This applies to the history files; every Kafka message is
+# MAGIC    its own source.)
 # MAGIC 2. **Broken rows go to quarantine.** A row with a missing or nonsense value is moved to
 # MAGIC    `silver_quarantine` with a reason, instead of being silently dropped.
-# MAGIC 3. **Duplicates are removed.** An event sent twice is kept once.
+# MAGIC 3. **Duplicates are removed.** An event sent twice is kept once. This also covers live
+# MAGIC    events sent to Kafka again (for example with `produce --from-start`).
 # MAGIC 4. **Details are joined in.** Each event gets its product's name, category and price, and
 # MAGIC    its warehouse's name and city.
 # MAGIC
@@ -36,6 +44,9 @@ from shrink.pipeline.config import VOLUME_PATH, table_name
 from shrink.pipeline.quality import REASONS
 from shrink.shared.events import EVENT_TYPES
 
+# Read and write times exactly as they are (the generator's times have no time zone).
+spark.conf.set("spark.sql.session.timeZone", "UTC")
+
 
 def newest_version(bronze):
     """Keep only rows that came from the newest version of each source file."""
@@ -58,21 +69,35 @@ warehouses = (
     .select("warehouse_id", F.col("name").alias("warehouse_name"), "city")
 )
 
-# Fix the types: say exactly what each column must be, instead of trusting the file.
-events = newest_version(spark.table(table_name("bronze", "stock_events"))).select(
-    F.col("event_id").cast("string"),
-    F.col("event_time").cast("timestamp"),
-    F.col("event_type").cast("string"),
-    F.col("warehouse_id").cast("string"),
-    F.col("product_id").cast("string"),
-    F.col("quantity").cast("int"),
-    F.col("employee_id").cast("string"),
-    F.col("shift").cast("string"),
-    F.col("dock_id").cast("string"),
-    F.col("transfer_id").cast("string"),
-    "_source_file",
-    "_loaded_at",
-)
+
+def typed(bronze):
+    """Fix the types: say exactly what each column must be, instead of trusting the source."""
+    return bronze.select(
+        F.col("event_id").cast("string"),
+        F.col("event_time").cast("timestamp"),
+        F.col("event_type").cast("string"),
+        F.col("warehouse_id").cast("string"),
+        F.col("product_id").cast("string"),
+        F.col("quantity").cast("int"),
+        F.col("employee_id").cast("string"),
+        F.col("shift").cast("string"),
+        F.col("dock_id").cast("string"),
+        F.col("transfer_id").cast("string"),
+        "_source_file",
+        "_loaded_at",
+    )
+
+
+history = typed(newest_version(spark.table(table_name("bronze", "stock_events"))))
+
+# The live table exists once 01_bronze has read Kafka. Without it, Silver is history only.
+live_table = table_name("bronze", "live_events")
+live = typed(spark.table(live_table)) if spark.catalog.tableExists(live_table) else history.limit(0)
+
+# `unionByName` stacks the two tables, matching columns by name rather than by position.
+# A live row is recognisable by its source, which 01_bronze writes as "kafka:<topic>/...".
+events = history.unionByName(live)
+is_live = F.col("_source_file").startswith("kafka:")
 
 # COMMAND ----------
 
@@ -201,7 +226,9 @@ for name, df in [("stock_events", silver), ("quarantine", quarantine)]:
 # MAGIC ## Check the result against the data-quality key
 # MAGIC
 # MAGIC The generator wrote `data_quality_key.json`, which lists every duplicate and broken row it
-# MAGIC added on purpose. This cell proves Silver handled each one.
+# MAGIC added on purpose to the history. This cell proves Silver handled each one, and that every
+# MAGIC live event read from Kafka arrived in Silver exactly once, after the history ends. (If the
+# MAGIC times were read in the wrong time zone, the live events would overlap the history.)
 
 # COMMAND ----------
 
@@ -211,24 +238,40 @@ with open(f"{VOLUME_PATH}/data_quality_key/data_quality_key.json", encoding="utf
     key = json.load(handle)
 
 silver_table = spark.table(table_name("silver", "stock_events"))
+quarantine_table = spark.table(table_name("silver", "quarantine"))
+
+# The data-quality key describes the history files only; live events are planted clean.
 quarantined = {
     row["event_id"]: row["reason"]
-    for row in spark.table(table_name("silver", "quarantine"))
-    .select("event_id", "reason")
-    .collect()
+    for row in quarantine_table.where(~is_live).select("event_id", "reason").collect()
 }
 expected = {row["event_id"]: row["reason"] for row in key["broken_rows"]}
+live_quarantined = quarantine_table.where(is_live).count()
+
 silver_rows = silver_table.count()
+silver_live = silver_table.where(is_live).count()
+silver_history = silver_rows - silver_live
+live_sent = live.select("event_id").distinct().count()  # different events read from Kafka
+times = silver_table.groupBy(is_live.alias("live")).agg(
+    F.min("event_time").alias("first"), F.max("event_time").alias("last")
+)
+span = {row["live"]: row for row in times.collect()}
 missing_details = silver_table.where(
     F.col("unit_price").isNull() | F.col("warehouse_name").isNull()
 ).count()
 
+live_once = silver_live == live_sent and live_quarantined == 0
+live_after_history = True not in span or span[True]["first"] > span[False]["last"]
+
+print(f"Silver events: {silver_history:,} from history + {silver_live:,} live = {silver_rows:,}")
 checks = {
-    "every broken row is quarantined, with the right reason": quarantined == expected,
+    "every broken history row is quarantined, with the right reason": quarantined == expected,
     "no duplicate event ids in Silver": silver_rows
     == silver_table.select("event_id").distinct().count(),
-    f"Silver has exactly the {key['clean_events']:,} real events": silver_rows
+    f"Silver has exactly the {key['clean_events']:,} real history events": silver_history
     == key["clean_events"],
+    f"Silver has every live event from Kafka exactly once ({live_sent:,})": live_once,
+    "live events start after the history ends": live_after_history,
     "every Silver row has product and warehouse details": missing_details == 0,
 }
 for name, passed in checks.items():

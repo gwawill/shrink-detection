@@ -171,3 +171,27 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
   wake a paused Supabase project.
 - **Covers:** SC-6
 - **Done when:** following the README step by step, start to finish, works without extra fixes.
+
+## Phase 8 — Running without a person (added after T19)
+
+### T20 — Live events join the history in Silver
+- **Builds:** Silver reads both Bronze tables, `bronze_stock_events` (history) and
+  `bronze_live_events` (from Kafka), and merges them into one cleaned events table, with the
+  same checks, quarantine and duplicate removal for both. Gold, detection and the risk model then
+  include the live days without changes of their own.
+- **Covers:** FR-10 (live events become part of the record), NFR-4
+- **Why:** today nothing reads `bronze_live_events`, and Kafka deletes old messages, so live days
+  would never count towards expected stock, findings or retraining.
+- **Done when:** after sending live events and re-running 01 to 04, Silver's event count equals
+  history plus live events (minus known bad rows), no live event appears twice, and the SC-2
+  detection checks still pass.
+
+### T21 — Schedule the pipeline as a Databricks Job
+- **Builds:** a Databricks Job that runs `01_bronze` → `02_silver` → `03_gold` →
+  `04_detection` → `06_publish` in order on a timer, each task starting only after the one
+  before it succeeds, plus a second weekly Job for `05_risk_model`. The README explains how to
+  set both up in the UI and how to get an email when a run fails.
+- **Covers:** NFR-2, NFR-4
+- **You do:** create the Jobs in the Databricks UI by following the README.
+- **Done when:** one scheduled run finishes on its own with every task green, and new live
+  events sent before it appear in Supabase afterwards without any notebook being run by hand.

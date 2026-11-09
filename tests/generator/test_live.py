@@ -54,3 +54,16 @@ def test_live_events_are_written_outside_the_upload_folder(dataset, tmp_path):
     paths = write_dataset(dataset, tmp_path)
     assert paths["live_events"] == tmp_path / "live" / "live_events.parquet"
     assert len(pd.read_parquet(paths["live_events"])) == len(dataset.live_events)
+
+
+def test_every_live_event_passes_the_silver_checks(dataset):
+    """Silver merges live events into the history (T20) and expects none to be quarantined."""
+    from shrink.pipeline.quality import find_problem
+
+    product_ids = set(dataset.world.products["product_id"])
+    warehouse_ids = set(dataset.world.warehouses["warehouse_id"])
+    problems = [
+        find_problem(row, product_ids, warehouse_ids)
+        for row in dataset.live_events.to_dict("records")
+    ]
+    assert problems and set(problems) == {None}

@@ -156,3 +156,18 @@ def test_count_gaps_add_up_to_the_planted_losses(dataset, events, scenarios):
         last_count = max(when for when, _ in pair_gaps)
         expected = sum(units for when, units in losses.get(pair, []) if when < last_count)
         assert sum(gap for _, gap in pair_gaps) == expected, pair
+
+
+def test_planted_shrink_ends_before_the_live_days(dataset, scenarios):
+    """Gold and detection check the answer key after Silver adds the live days (T20). That only
+    works if every planted incident is in the history, never in the live events."""
+    first_live_day = (SHRINK.start_date + pd.Timedelta(days=SHRINK.days)).isoformat()
+    assert all(s["end_date"] < first_live_day for s in scenarios.values())
+    live_ids = set(dataset.live_events["event_id"])
+    planted_ids = {
+        incident["event_id"]
+        for s in scenarios.values()
+        for incident in s["incidents"]
+        if "event_id" in incident
+    }
+    assert planted_ids and not planted_ids & live_ids

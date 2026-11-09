@@ -170,8 +170,8 @@ Open the Git folder, click **Pull**, then open each notebook in `databricks/`, a
 | Notebook | What it does | Expect |
 |---|---|---|
 | `01_bronze` | raw files (and any live events) into Bronze tables | 6 Bronze tables; a rerun adds 0 rows |
-| `02_silver` | cleans: duplicates removed, broken rows quarantined | 4 × PASS; 428,029 events; 30 quarantined |
-| `03_gold` | daily expected vs counted stock, the gap | 4 × PASS; 180,000 rows; W3 and W5 have the gaps |
+| `02_silver` | cleans, and merges in the live events from Bronze | 6 × PASS; 428,029 history events plus any live ones; 30 quarantined |
+| `03_gold` | daily expected vs counted stock, the gap | 4 × PASS; 180,000 rows (1,000 more per live day); W3 and W5 have the gaps |
 | `04_detection` | where (gap rules) and how (patterns) | 5 × PASS; 63 findings, 0 false alarms |
 | `05_risk_model` | trains, tracks in MLflow, picks the champion, scores | 4 × PASS; top-20 precision far above random |
 | `06_publish` | copies findings and risk scores to Supabase | 2 × PASS: 63 findings, 1,000 risk scores |
@@ -208,8 +208,13 @@ uv run python -m shrink.streaming.produce --limit 300 --rate 5
 
 **Expect:** the consumer prints an `ALERT` line for each short count or write-off at a high-risk
 product, then a summary like `Seconds from Kafka to score: median 0.6, max 4.5` (the target is
-under 5). Alerts are saved in Supabase's `alerts` table. Then run `01_bronze` in Databricks once
-more: its live part reports the new rows in `bronze_live_events`.
+under 5). Alerts are saved in Supabase's `alerts` table.
+
+Then run `01_bronze` to `04_detection` in Databricks once more (and `05_risk_model` and
+`06_publish` if you want the new days in the risk scores). `01_bronze` reports the new rows in
+`bronze_live_events`, and `02_silver` merges them into the history: its summary line shows
+`... from history + N live`, where N is every live event sent so far. From then on the live days
+count towards expected stock, findings and the next model training, like any other day.
 
 ## B5. Open the dashboard (PC, two terminals)
 
