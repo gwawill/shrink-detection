@@ -54,6 +54,9 @@ The work is split across four places.
    the small finished tables (findings and risk scores) from Databricks into Supabase. The live
    consumer writes its alerts straight into Supabase. The API only ever reads Supabase, so the
    dashboard is fast and never has to wake up Databricks.
+5. **The pipeline runs on a timer (T21).** Two Databricks Jobs run the notebooks with nobody
+   clicking: a daily Job (Bronze to detection, then publish) and a weekly Job (retrain, then
+   publish). Building the search index stays a PC command.
 
 **Fallbacks.** Free Edition may limit which internet addresses its compute can reach. We test
 this early, before building on it.

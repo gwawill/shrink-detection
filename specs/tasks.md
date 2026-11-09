@@ -193,5 +193,18 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
   set both up in the UI and how to get an email when a run fails.
 - **Covers:** NFR-2, NFR-4
 - **You do:** create the Jobs in the Databricks UI by following the README.
-- **Done when:** one scheduled run finishes on its own with every task green, and new live
-  events sent before it appear in Supabase afterwards without any notebook being run by hand.
+- **Done when:** one scheduled run finishes on its own with every task green, its Silver task
+  counts the live events sent just before it, and Supabase's `published_at` shows that run's
+  time, without any notebook being run by hand.
+
+### T22 — Answers include the latest live alerts
+- **Builds:** when a question names a warehouse or product, the answer step also reads that
+  place's most recent rows from the Supabase `alerts` table and gives them to Llama as numbered
+  sources, next to the findings, risk scores and notes. Alerts are read at question time, so
+  they are current within seconds, while findings still refresh with the daily Job (T21).
+- **Covers:** FR-10, FR-11
+- **Why:** the live consumer writes alerts within about a second, but today's answers never look
+  at them, so a question like "what is happening at W3 right now?" ignores the newest events.
+- **Done when:** a test shows a question naming a place gets that place's newest alerts as
+  sources (and none for other places), and a real question asked after sending live events
+  cites at least one alert.

@@ -232,6 +232,70 @@ the four pattern cards, W3 products at the top of the risks, the live alerts (re
 seconds), and the products with losses. Click an example question and **Ask**: the first answer
 takes about 15 seconds and lists its sources. The API's own page is <http://127.0.0.1:8000/docs>.
 
+## B6. Run the pipeline on a schedule (Databricks Jobs)
+
+In B2 you click **Run all** on each notebook yourself. A **Databricks Job** does that for you on
+a timer: it is a saved list of notebook tasks, each starting only after the one before it
+succeeded, plus a schedule. We use two Jobs:
+
+| Job | Tasks, in order | When | Why |
+|---|---|---|---|
+| `shrink-daily` | `01_bronze` → `02_silver` → `03_gold` → `04_detection` → `06_publish` | every day, 06:00 | new events (files and Kafka) become findings in Supabase |
+| `shrink-weekly` | `05_risk_model` → `06_publish` | Sundays, 07:00 | retrain the model and refresh the risk scores |
+
+The model is trained weekly, not daily, because one extra day changes its 30-day windows very
+little, and every training run adds a model version in MLflow.
+
+A Job runs the notebooks exactly as they are in your Git folder at that moment. So after pushing
+changes, click **Pull** in the Git folder, as before.
+
+### Create the daily Job
+
+1. Left sidebar → **Jobs & Pipelines** → **Create** → **Job**.
+2. Click the name at the top and call it `shrink-daily`.
+3. Fill in the first task: **Task name** `bronze`, **Type** Notebook, **Source** Workspace,
+   **Path**: click it and pick `databricks/01_bronze` inside your Git folder. **Compute** is
+   Serverless (Free Edition's only choice). Click **Create task**.
+4. Click **+ Add task** → **Notebook** for each next notebook, and set **Depends on** to the
+   task before it. Leave **Run if dependencies** at "All succeeded":
+
+   | Task name | Path | Depends on |
+   |---|---|---|
+   | `silver` | `databricks/02_silver` | `bronze` |
+   | `gold` | `databricks/03_gold` | `silver` |
+   | `detection` | `databricks/04_detection` | `gold` |
+   | `publish` | `databricks/06_publish` | `detection` |
+
+5. In the panel on the right, **Schedules & Triggers** → **Add trigger** → **Scheduled**: every
+   day at 06:00 in your time zone. Click **Save**.
+6. In the same panel, **Job notifications** → **Add notification**: your email, ticking
+   **Failure**, so a FAIL line in any notebook reaches you as an email.
+7. Nothing to do here, just good to know: a Job runs at most one copy of itself at a time
+   (**Maximum concurrent runs** is 1 by default), so a slow run is never overlapped by the
+   next one. If you want to see it, it is usually under **Advanced settings** in the right
+   panel; Free Edition may not show it.
+
+### Create the weekly Job
+
+The same steps, called `shrink-weekly`, with two tasks: `risk_model` (`databricks/05_risk_model`)
+and then `publish` (`databricks/06_publish`, depends on `risk_model`). Schedule it weekly on
+Sunday at 07:00, after the daily Job has finished.
+
+### Check that it runs on its own
+
+1. On the PC, send some new live events: `uv run python -m shrink.streaming.produce --limit 300`.
+2. In `shrink-daily`, edit the schedule to a time about 10 minutes from now. Do not click
+   **Run now**: the point is that it starts by itself.
+3. When the time comes, the **Runs** tab shows a new run with trigger "Scheduled".
+
+**Expect:** all five tasks green. Click the `silver` task: its summary line shows 300 more live
+events than last time. In Supabase's SQL editor, `select max(published_at) from findings;`
+shows the time of this run. Then set the schedule back to 06:00.
+
+What the Jobs do **not** do: the question-answering index is built on the PC, so run
+`uv run python -m shrink.rag.build_index` after a publish if you want answers to mention the
+newest findings. The live consumer and producer also still run on the PC.
+
 ---
 
 # Part C — When something goes wrong
@@ -243,6 +307,8 @@ takes about 15 seconds and lists its sources. The API's own page is <http://127.
 | Kafka connections fail | Aiven service powered off, or trial credits used up | power the service on in Aiven, or switch to the free plan |
 | Consumer prints `Scored 0 events` | events were sent before it joined the stream | start the consumer first and wait for "Joined the stream", then produce |
 | Notebook: `No module named shrink` | the Git folder is behind GitHub | push, then **Pull** in the Git folder |
+| Job run failed (email, or a red task in **Runs**) | a notebook stopped on a FAIL line or an error | click the red task to see its output; fix, then **Repair run** reruns only the failed tasks |
+| Job runs old code | Jobs use the Git folder as it is now | push, then **Pull** in the Git folder |
 | Notebook: Python kernel crashes after `%pip install` | a library version clashes with Databricks' own | keep the versions pinned in the notebook (e.g. psycopg 3.2.13 in `06_publish`) |
 | `npm run dev`: port 5173 is already in use | an old dashboard server is still running | close the other terminal, or end the leftover `node.exe` in Task Manager |
 | Browser: connection refused at port 5173 | the dashboard server is not running | run `npm run dev` and open <http://127.0.0.1:5173> |
