@@ -9,7 +9,11 @@ export default function Panel({ title, subtitle, loading, error, children, wide 
       {error ? (
         <p className="error">Could not load: {error}</p>
       ) : loading ? (
-        <p className="muted">Loading…</p>
+        <div aria-label="Loading">
+          <div className="skeleton" />
+          <div className="skeleton" />
+          <div className="skeleton" />
+        </div>
       ) : (
         children
       )}

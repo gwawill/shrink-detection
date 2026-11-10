@@ -18,8 +18,8 @@ export default function ProductFindings() {
           <tr>
             <th>Where</th>
             <th>Why</th>
-            <th>Units</th>
-            <th>Value</th>
+            <th className="right">Units</th>
+            <th className="right">Value</th>
           </tr>
         </thead>
         <tbody>
@@ -28,9 +28,15 @@ export default function ProductFindings() {
               <td>
                 {f.warehouse_id} · {f.product_id}
               </td>
-              <td>{patternLabel(f.pattern)}</td>
-              <td>{formatNumber(f.units)}</td>
-              <td>{formatMoney(f.value)}</td>
+              <td>
+                <span className="chip" data-pattern={f.pattern}>
+                  {patternLabel(f.pattern)}
+                </span>
+              </td>
+              <td className="right">{formatNumber(f.units)}</td>
+              <td className="right">
+                <strong>{formatMoney(f.value)}</strong>
+              </td>
             </tr>
           ))}
         </tbody>

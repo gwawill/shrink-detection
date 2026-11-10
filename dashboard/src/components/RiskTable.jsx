@@ -25,12 +25,18 @@ export default function RiskTable() {
         <tbody>
           {(data ?? []).map((r) => (
             <tr key={`${r.warehouse_id}-${r.product_id}`}>
-              <td>{r.risk_rank}</td>
+              <td>
+                <span className={`rank${r.risk_rank <= 3 ? " rank-top" : ""}`}>{r.risk_rank}</span>
+              </td>
               <td>{r.warehouse_id}</td>
-              <td>{r.product_id}</td>
+              <td>
+                <strong>{r.product_id}</strong>
+              </td>
               <td>
                 <div className="bar" title={formatPercent(r.risk_score)}>
-                  <div className="bar-fill" style={{ width: formatPercent(r.risk_score) }} />
+                  <div className="bar-track">
+                    <div className="bar-fill" style={{ width: formatPercent(r.risk_score) }} />
+                  </div>
                   <span>{formatPercent(r.risk_score)}</span>
                 </div>
               </td>

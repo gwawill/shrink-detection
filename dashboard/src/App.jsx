@@ -10,22 +10,37 @@ import SummaryCards from "./components/SummaryCards";
 // question box (FR-13).
 export default function App() {
   return (
-    <main>
-      <header className="page-header">
-        <div>
-          <h1>Shrink Detection</h1>
-          <p className="muted">Where stock is lost, how, and where it will be lost next</p>
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand">
+            <div className="brand-mark" aria-hidden="true">
+              SD
+            </div>
+            <div>
+              <h1>Shrink Detection</h1>
+              <p>Where stock is lost, how, and where it will be lost next</p>
+            </div>
+          </div>
+          <div className="topbar-meta">
+            <span className="muted small">Data from {API_URL}</span>
+            <span className="live">
+              <span className="live-dot" aria-hidden="true" />
+              Live
+            </span>
+          </div>
         </div>
-        <p className="muted small">Data from {API_URL}</p>
       </header>
-      <SummaryCards />
-      <div className="grid">
-        <PatternFindings />
-        <RiskTable />
-        <AlertsTable />
-        <ProductFindings />
-        <AskBox />
-      </div>
-    </main>
+      <main>
+        <SummaryCards />
+        <div className="grid">
+          <PatternFindings />
+          <RiskTable />
+          <AlertsTable />
+          <ProductFindings />
+          <AskBox />
+        </div>
+      </main>
+    </>
   );
 }

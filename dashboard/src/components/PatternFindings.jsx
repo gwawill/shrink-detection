@@ -19,14 +19,21 @@ export default function PatternFindings() {
     >
       <div className="pattern-grid">
         {patterns.map((f) => (
-          <article className="pattern" key={f.finding_id}>
-            <h3>{patternLabel(f.pattern)}</h3>
-            <p className="place">{findingPlace(f)}</p>
+          <article className="pattern" data-pattern={f.pattern} key={f.finding_id}>
+            <span className="chip" data-pattern={f.pattern}>
+              {patternLabel(f.pattern)}
+            </span>
+            <h3 className="place">{findingPlace(f)}</h3>
             <p>{f.evidence}</p>
-            <p className="pattern-size">
-              <strong>{formatMoney(f.value)}</strong> · {formatNumber(f.units)} units ·{" "}
-              {f.first_date} to {f.last_date}
-            </p>
+            <div className="pattern-stats">
+              <span>
+                <strong>{formatMoney(f.value)}</strong> lost
+              </span>
+              <span>{formatNumber(f.units)} units</span>
+              <span>
+                {f.first_date} → {f.last_date}
+              </span>
+            </div>
           </article>
         ))}
         {patterns.length === 0 && <p className="muted">No patterns found.</p>}

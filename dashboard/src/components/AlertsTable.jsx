@@ -23,8 +23,8 @@ export default function AlertsTable() {
               <th>Raised</th>
               <th>Event</th>
               <th>Where</th>
-              <th>Qty</th>
-              <th>Risk</th>
+              <th className="right">Qty</th>
+              <th className="right">Risk</th>
             </tr>
           </thead>
           <tbody>
@@ -32,13 +32,18 @@ export default function AlertsTable() {
               <tr key={a.alert_id}>
                 <td>{formatDateTime(a.created_at)}</td>
                 <td>
-                  {a.event_type} <span className="muted">{a.event_id}</span>
+                  <span className={`pill pill-${a.event_type}`}>
+                    {a.event_type === "counted" ? "short count" : "write-off"}
+                  </span>
+                  <span className="id">{a.event_id}</span>
                 </td>
                 <td>
                   {a.warehouse_id} · {a.product_id}
                 </td>
-                <td>{a.quantity}</td>
-                <td>{formatPercent(a.risk_score)}</td>
+                <td className="right">{a.quantity}</td>
+                <td className="right">
+                  <span className="risk-pill">{formatPercent(a.risk_score)}</span>
+                </td>
               </tr>
             ))}
           </tbody>

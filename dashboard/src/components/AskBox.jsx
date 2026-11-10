@@ -50,24 +50,35 @@ export default function AskBox() {
       </form>
       <div className="examples">
         {EXAMPLES.map((example) => (
-          <button type="button" key={example} className="link" onClick={() => setQuestion(example)}>
+          <button
+            type="button"
+            key={example}
+            className="example"
+            onClick={() => setQuestion(example)}
+          >
             {example}
           </button>
         ))}
       </div>
-      {busy && <p className="muted">The first question can take about 15 seconds.</p>}
+      {busy && (
+        <p className="muted thinking">Thinking… the first question can take about 15 seconds.</p>
+      )}
       {error && <p className="error">{error}</p>}
       {answer && !busy && (
         <div className="answer">
-          <p>{answer.answer}</p>
+          <span className="answer-label">Answer</span>
+          <p className="answer-text">{answer.answer}</p>
           {cited.length > 0 && (
             <ol className="sources">
               {cited.map((s) => (
-                <li key={s.number} value={s.number}>
-                  <span className="source-id">
-                    {s.kind.replace("_", " ")} {s.source_id}
-                  </span>
-                  {s.text}
+                <li key={s.number}>
+                  <span className="source-number">{s.number}</span>
+                  <div>
+                    <span className="source-id">
+                      {s.kind.replace("_", " ")} · {s.source_id}
+                    </span>
+                    {s.text}
+                  </div>
                 </li>
               ))}
             </ol>
