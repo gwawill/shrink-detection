@@ -35,7 +35,6 @@ export default function AskBox() {
     <Panel
       title="Ask a question"
       subtitle="Answered only from the incident notes and findings, with sources"
-      wide
     >
       <form className="ask" onSubmit={submit}>
         <input

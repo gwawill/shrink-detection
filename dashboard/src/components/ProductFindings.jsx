@@ -1,46 +1,58 @@
 import { useApi } from "../api";
 import { formatMoney, formatNumber, patternLabel } from "../format";
-import Panel from "./Panel";
+import { Status } from "./Panel";
+import { ShowMore, useFirstRows } from "./ShowMore";
 
 // Where stock is lost: the products whose counts keep coming up short (T09), with the pattern
-// that explains each one (T10).
+// that explains each one (T10). Shown inside DataTabs.
 export default function ProductFindings() {
   const { data, error, loading } = useApi("/findings?level=product&limit=25");
+  const rows = useFirstRows(data);
   return (
-    <Panel
-      title="Where stock is lost"
-      subtitle="Products whose counts came up short, biggest loss first"
-      loading={loading}
-      error={error}
-    >
-      <table>
-        <thead>
-          <tr>
-            <th>Where</th>
-            <th>Why</th>
-            <th className="right">Units</th>
-            <th className="right">Value</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(data ?? []).map((f) => (
-            <tr key={f.finding_id}>
-              <td>
-                {f.warehouse_id} · {f.product_id}
-              </td>
-              <td>
-                <span className="chip" data-pattern={f.pattern}>
-                  {patternLabel(f.pattern)}
-                </span>
-              </td>
-              <td className="right">{formatNumber(f.units)}</td>
-              <td className="right">
-                <strong>{formatMoney(f.value)}</strong>
-              </td>
+    <>
+      <p className="tab-intro">
+        Products whose stock counts came up short, with the pattern that explains each one,
+        biggest loss first.
+      </p>
+      <Status loading={loading} error={error}>
+        <table>
+          <thead>
+            <tr>
+              <th>Where</th>
+              <th>Why</th>
+              <th className="right">Short counts</th>
+              <th className="right">Units</th>
+              <th className="right">Value</th>
+              <th>Period</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </Panel>
+          </thead>
+          <tbody>
+            {rows.shown.map((f) => (
+              <tr key={f.finding_id}>
+                <td>
+                  <strong>
+                    {f.warehouse_id} · {f.product_id}
+                  </strong>
+                </td>
+                <td>
+                  <span className="chip" data-pattern={f.pattern}>
+                    {patternLabel(f.pattern)}
+                  </span>
+                </td>
+                <td className="right">{formatNumber(f.events)}</td>
+                <td className="right">{formatNumber(f.units)}</td>
+                <td className="right">
+                  <strong>{formatMoney(f.value)}</strong>
+                </td>
+                <td className="muted-cell">
+                  {f.first_date} → {f.last_date}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <ShowMore {...rows} />
+      </Status>
+    </>
   );
 }

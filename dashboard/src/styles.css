@@ -288,18 +288,13 @@ main {
 
 /* ---- Panels ------------------------------------------------------------------------------- */
 
-/* Two columns on wide screens, one on narrow ones. */
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* The sections, top to bottom: question box, patterns, then the three tables. */
+.stack {
+  display: flex;
+  flex-direction: column;
   gap: 20px;
 }
 
-@media (max-width: 960px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
 .panel {
   background: var(--surface);
@@ -310,8 +305,83 @@ main {
   overflow-x: auto;
 }
 
-.panel-wide {
-  grid-column: 1 / -1;
+/* ---- Tabs (the three tables share one panel) ---------------------------------------------- */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab-active {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.tab-intro {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.col-rank {
+  width: 56px;
+}
+
+.col-bar {
+  width: 50%;
+}
+
+.muted-cell {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+.show-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.show-more button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 7px 18px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: border-color 0.15s ease;
+}
+
+.show-more button:hover {
+  border-color: var(--accent);
 }
 
 .panel-header {

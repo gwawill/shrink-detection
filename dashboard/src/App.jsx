@@ -1,13 +1,12 @@
 import { API_URL } from "./api";
-import AlertsTable from "./components/AlertsTable";
 import AskBox from "./components/AskBox";
+import DataTabs from "./components/DataTabs";
 import PatternFindings from "./components/PatternFindings";
-import ProductFindings from "./components/ProductFindings";
-import RiskTable from "./components/RiskTable";
 import SummaryCards from "./components/SummaryCards";
 
-// The whole dashboard: headline numbers, then how, where and where-next, live alerts and the
-// question box (FR-13).
+// The whole dashboard (FR-13): headline numbers, the question box near the top (it is what
+// people use most), the loss patterns, then one tabbed panel with the three tables: where
+// next, live alerts and where stock was lost.
 export default function App() {
   return (
     <>
@@ -33,12 +32,10 @@ export default function App() {
       </header>
       <main>
         <SummaryCards />
-        <div className="grid">
-          <PatternFindings />
-          <RiskTable />
-          <AlertsTable />
-          <ProductFindings />
+        <div className="stack">
           <AskBox />
+          <PatternFindings />
+          <DataTabs />
         </div>
       </main>
     </>

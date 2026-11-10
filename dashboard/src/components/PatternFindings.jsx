@@ -15,7 +15,6 @@ export default function PatternFindings() {
       subtitle="Patterns found by detection, with the evidence for each"
       loading={loading}
       error={error}
-      wide
     >
       <div className="pattern-grid">
         {patterns.map((f) => (

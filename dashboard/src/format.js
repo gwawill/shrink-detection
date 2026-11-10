@@ -31,6 +31,17 @@ export const PATTERN_LABELS = {
 
 export const patternLabel = (pattern) => PATTERN_LABELS[pattern] ?? pattern;
 
+// Shorter names for narrow table columns.
+export const PATTERN_SHORT = {
+  expensive_products: "Expensive items",
+  employee_writeoffs: "Write-offs",
+  transfer_mismatch: "Transfers",
+  one_dock: "One dock",
+  unexplained: "Unexplained",
+};
+
+export const patternShort = (pattern) => PATTERN_SHORT[pattern] ?? pattern;
+
 // Where a finding is, in one short phrase.
 export function findingPlace(finding) {
   if (finding.employee_id) return `${finding.warehouse_id} · employee ${finding.employee_id}`;
