@@ -184,13 +184,15 @@ the current champion's scores.
 
 ```powershell
 uv run python -m shrink.rag.write_notes     # once: Llama 3.3 writes 27 incident notes (~2 min)
+uv run python -m shrink.upload              # sends notes/notes.json to the Volume, for the daily Job
 uv run python -m shrink.rag.build_index     # notes + findings -> embeddings in Supabase
 uv run python -m shrink.rag.check_search    # 4 × PASS: a related note in the top 3 each time
 uv run python -m shrink.rag.check_answers   # 6 × PASS: right cause with sources, and one "I don't know"
 ```
 
-Run `build_index` again whenever you re-publish findings. `write_notes` skips the work if the
-notes already exist (`--force` rewrites them).
+Once the daily Job is set up (B6), it rebuilds the index itself every morning, so you only need
+`build_index` on the PC after publishing by hand. `write_notes` skips the work if the notes
+already exist (`--force` rewrites them); after rewriting them, run the upload again.
 
 ## B4. Stream live events (PC, two terminals)
 
@@ -240,7 +242,7 @@ succeeded, plus a schedule. We use two Jobs:
 
 | Job | Tasks, in order | When | Why |
 |---|---|---|---|
-| `shrink-daily` | `01_bronze` → `02_silver` → `03_gold` → `04_detection` → `06_publish` | every day, 06:00 | new events (files and Kafka) become findings in Supabase |
+| `shrink-daily` | `01_bronze` → `02_silver` → `03_gold` → `04_detection` → `06_publish` → `08_build_index` | every day, 06:00 | new events (files and Kafka) become findings in Supabase, and the question box's search index follows them |
 | `shrink-weekly` | `05_risk_model` → `06_publish` | Sundays, 07:00 | retrain the model and refresh the risk scores |
 
 The model is trained weekly, not daily, because one extra day changes its 30-day windows very
@@ -265,6 +267,7 @@ changes, click **Pull** in the Git folder, as before.
    | `gold` | `databricks/03_gold` | `silver` |
    | `detection` | `databricks/04_detection` | `gold` |
    | `publish` | `databricks/06_publish` | `detection` |
+   | `index` | `databricks/08_build_index` | `publish` |
 
 5. In the panel on the right, **Schedules & Triggers** → **Add trigger** → **Scheduled**: every
    day at 06:00 in your time zone. Click **Save**.
@@ -288,13 +291,14 @@ Sunday at 07:00, after the daily Job has finished.
    **Run now**: the point is that it starts by itself.
 3. When the time comes, the **Runs** tab shows a new run with trigger "Scheduled".
 
-**Expect:** all five tasks green. Click the `silver` task: its summary line shows 300 more live
+**Expect:** all six tasks green. Click the `silver` task: its summary line shows 300 more live
 events than last time. In Supabase's SQL editor, `select max(published_at) from findings;`
-shows the time of this run. Then set the schedule back to 06:00.
+shows the time of this run. The `index` task ends with 3 × PASS and a line like
+`Stored 92 chunks in rag_chunks {'finding': 63, 'incident_note': 22, 'procedure': 7}`. Then set
+the schedule back to 06:00.
 
-What the Jobs do **not** do: the question-answering index is built on the PC, so run
-`uv run python -m shrink.rag.build_index` after a publish if you want answers to mention the
-newest findings. The live consumer and producer also still run on the PC.
+What the Jobs do **not** do: write the incident notes (a one-time PC step, B3) or run the live
+consumer and producer, which also stay on the PC.
 
 ---
 
@@ -307,6 +311,7 @@ newest findings. The live consumer and producer also still run on the PC.
 | Kafka connections fail | Aiven service powered off, or trial credits used up | power the service on in Aiven, or switch to the free plan |
 | Consumer prints `Scored 0 events` | events were sent before it joined the stream | start the consumer first and wait for "Joined the stream", then produce |
 | Notebook: `No module named shrink` | the Git folder is behind GitHub | push, then **Pull** in the Git folder |
+| `08_build_index`: "No notes at …/notes/notes.json" | the notes were never uploaded | on the PC: `uv run python -m shrink.rag.write_notes`, then `uv run python -m shrink.upload` |
 | Job run failed (email, or a red task in **Runs**) | a notebook stopped on a FAIL line or an error | click the red task to see its output; fix, then **Repair run** reruns only the failed tasks |
 | Job runs old code | Jobs use the Git folder as it is now | push, then **Pull** in the Git folder |
 | Notebook: Python kernel crashes after `%pip install` | a library version clashes with Databricks' own | keep the versions pinned in the notebook (e.g. psycopg 3.2.13 in `06_publish`) |

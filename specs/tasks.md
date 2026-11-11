@@ -197,7 +197,9 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
   counts the live events sent just before it, and Supabase's `published_at` shows that run's
   time, without any notebook being run by hand.
 
-### T22 — Answers include the latest live alerts
+### T22 — Answers include the latest live alerts (dropped)
+- **Status:** dropped. The question box keeps answering from findings, risk scores and notes
+  only; live alerts stay on the dashboard's alerts tab.
 - **Builds:** when a question names a warehouse or product, the answer step also reads that
   place's most recent rows from the Supabase `alerts` table and gives them to Llama as numbered
   sources, next to the findings, risk scores and notes. Alerts are read at question time, so
@@ -210,7 +212,7 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
   cites at least one alert.
 
 ### T23 — Rebuild the search index in the daily Job
-- **Builds:** a `databricks/07_build_index` notebook that runs as the last task of
+- **Builds:** a `databricks/08_build_index` notebook that runs as the last task of
   `shrink-daily`, after `06_publish`. It installs `fastembed`, reads the saved incident notes
   from the Volume and the just-published findings from Supabase, and replaces `rag_chunks`, the
   same way `uv run python -m shrink.rag.build_index` does on the PC. The upload script also
@@ -219,7 +221,7 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
 - **Covers:** FR-11, NFR-4
 - **Why:** today the semantic search only sees new findings after someone runs `build_index`
   by hand, so answers can lag the daily Job by days.
-- **You do:** add `07_build_index` as a task in `shrink-daily`, depending on `publish`.
-- **Done when:** a scheduled run of `shrink-daily` ends with `07_build_index` green, it prints
+- **You do:** add `08_build_index` as a task in `shrink-daily`, depending on `publish`.
+- **Done when:** a scheduled run of `shrink-daily` ends with `08_build_index` green, it prints
   the stored chunk counts, and `rag_chunks` holds the same finding ids as Supabase's `findings`
   table, without running anything on the PC.

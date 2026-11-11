@@ -8,7 +8,11 @@ folder (which is what the Bronze step reads):
         stock_events/stock_events.parquet
         products/products.parquet
         answer_key/answer_key.json
+        notes/notes.json                    the incident notes, for 08_build_index (T23)
         ...
+
+Only the files directly in the generated folder are uploaded, plus the `notes/` subfolder. The
+`live/` subfolder stays on the PC: its events travel through Kafka instead.
 """
 
 import hashlib
@@ -24,6 +28,7 @@ from shrink.pipeline.config import VOLUME_PATH
 DEFAULT_VOLUME = VOLUME_PATH
 MANIFEST_NAME = "_manifest.json"
 UPLOAD_SUFFIXES = {".parquet", ".json"}
+UPLOAD_SUBFOLDERS = ("notes",)
 
 
 @dataclass
@@ -48,12 +53,16 @@ def sha256_of(path: Path) -> str:
 
 
 def local_files(source: Path) -> dict[str, Path]:
-    """Every uploadable file directly in `source`, keyed by its path in the Volume."""
+    """Every uploadable file directly in `source` or in one of UPLOAD_SUBFOLDERS, keyed by its
+    path in the Volume. A subfolder that does not exist yet (no notes written) is skipped."""
     if not source.is_dir():
         raise FileNotFoundError(f"No folder at {source}. Run the generator first.")
+    folders = [source, *(source / name for name in UPLOAD_SUBFOLDERS)]
     return {
         remote_path_for(path): path
-        for path in sorted(source.iterdir())
+        for folder in folders
+        if folder.is_dir()
+        for path in sorted(folder.iterdir())
         if path.is_file() and path.suffix in UPLOAD_SUFFIXES
     }
 

@@ -121,3 +121,18 @@ def test_dry_run_uploads_nothing(client, source):
 def test_missing_source_folder_gives_a_clear_error(client, tmp_path):
     with pytest.raises(FileNotFoundError, match="Run the generator first"):
         sync_folder(client, tmp_path / "nope", VOLUME)
+
+
+def test_notes_go_up_and_live_events_stay_on_the_pc(client, source):
+    (source / "notes").mkdir()
+    (source / "notes" / "notes.json").write_text("[]")
+    (source / "live").mkdir()
+    (source / "live" / "live_events.parquet").write_bytes(b"live")
+    plan = sync_folder(client, source, VOLUME)
+    assert "notes/notes.json" in plan.upload
+    assert not any("live" in path for path in plan.upload)
+
+
+def test_no_notes_folder_yet_is_fine(client, source):
+    plan = sync_folder(client, source, VOLUME)
+    assert not any(path.startswith("notes/") for path in plan.upload)

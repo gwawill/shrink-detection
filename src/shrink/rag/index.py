@@ -94,9 +94,24 @@ def finding_summary(row: dict) -> str:
     )
 
 
+def _plain(value):
+    """Turn pandas' table values back into plain Python ones. pandas marks an empty cell as NaN
+    or NaT, and both count as "true" in an `if`, so without this a sentence would read
+    "employee nan". Dates come back as timestamps ("2025-03-02 00:00:00"), and a whole-number
+    column with gaps comes back as floats ("54.0 units")."""
+    if value is None or value is pd.NaT or (isinstance(value, float) and value != value):
+        return None
+    if isinstance(value, pd.Timestamp):
+        return value.date()
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return value
+
+
 def finding_chunks(findings: pd.DataFrame) -> list[dict]:
     chunks = []
-    for row in findings.to_dict("records"):
+    for raw in findings.to_dict("records"):
+        row = {column: _plain(value) for column, value in raw.items()}
         chunks.append(
             {
                 "source_type": "finding",
@@ -123,3 +138,15 @@ def store_chunks(engine: Engine, chunks: list[dict], embedder: Embedder) -> int:
         if rows:
             connection.execute(insert(RagChunk), rows)
     return len(rows)
+
+
+def rebuild_index(engine: Engine, notes: list[dict], embedder: Embedder) -> dict[str, int]:
+    """The whole index build: the notes plus the findings now in Supabase, embedded and stored.
+    Returns how many chunks of each kind were stored, e.g. {"finding": 63, ...}.
+
+    Used by `uv run python -m shrink.rag.build_index` on the PC and by the 08_build_index
+    notebook in the daily Job (T23), so both build exactly the same index."""
+    findings = pd.read_sql_table("findings", engine)
+    chunks = note_chunks(notes) + finding_chunks(findings)
+    store_chunks(engine, chunks, embedder)
+    return pd.Series([c["source_type"] for c in chunks], dtype=object).value_counts().to_dict()
