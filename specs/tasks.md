@@ -208,3 +208,18 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
 - **Done when:** a test shows a question naming a place gets that place's newest alerts as
   sources (and none for other places), and a real question asked after sending live events
   cites at least one alert.
+
+### T23 — Rebuild the search index in the daily Job
+- **Builds:** a `databricks/07_build_index` notebook that runs as the last task of
+  `shrink-daily`, after `06_publish`. It installs `fastembed`, reads the saved incident notes
+  from the Volume and the just-published findings from Supabase, and replaces `rag_chunks`, the
+  same way `uv run python -m shrink.rag.build_index` does on the PC. The upload script also
+  sends `notes/notes.json` to the Volume, since today it lives only in the gitignored `data/`
+  folder. README B6 adds the new task to the daily Job.
+- **Covers:** FR-11, NFR-4
+- **Why:** today the semantic search only sees new findings after someone runs `build_index`
+  by hand, so answers can lag the daily Job by days.
+- **You do:** add `07_build_index` as a task in `shrink-daily`, depending on `publish`.
+- **Done when:** a scheduled run of `shrink-daily` ends with `07_build_index` green, it prints
+  the stored chunk counts, and `rag_chunks` holds the same finding ids as Supabase's `findings`
+  table, without running anything on the PC.
