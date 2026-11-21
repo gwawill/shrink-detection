@@ -226,6 +226,10 @@ The dashboard (FR-13) gets one new **Agents** tab, which also works for every ki
 - **NFR-11 — Watch the model budget.** Free Edition's hosted models have usage caps whose exact
   size we do not know yet. The first build step measures them, and the limits below are lowered
   if needed. Every run records its `model_calls`.
+  *Measured in T24:* 20 small calls sent back to back were all answered, none refused (median
+  0.6 s, slowest 5.5 s). So the cap is above 20 calls a minute; we did not push further. Tool
+  calling, and forcing the model to call one named tool, both work on Free Edition, so the JSON
+  fallback is not needed.
 - **NFR-12 — Fixed queries, except `run_sql`.** Every tool except `run_sql` is a fixed query
   written by us. The model fills in only the values, such as a warehouse id or a number of days.
   Values are checked before the query runs, for example `W` followed by digits, or days from 1 to
