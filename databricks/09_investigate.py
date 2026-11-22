@@ -1,0 +1,112 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # 09 Investigate: the investigator agent explains the day's top risks
+# MAGIC
+# MAGIC An **agent** is a language model working in a loop with tools: it asks for a query, reads
+# MAGIC the result, decides what to check next, and stops when it can explain the loss. This
+# MAGIC notebook runs the investigator (specs/agent.md, Part A) on up to 10 subjects:
+# MAGIC
+# MAGIC 1. the top 5 risk scores, which today come with no explanation, then
+# MAGIC 2. every finding that is not about one product (warehouse, employee, route, dock).
+# MAGIC
+# MAGIC A subject with a finished investigation from the last 7 days is skipped, so a second run
+# MAGIC on the same day starts nothing new. Each investigation saves its steps to Supabase as it
+# MAGIC goes (`agent_steps`), then its case file (`investigations`).
+# MAGIC
+# MAGIC The agent reads only Supabase, which `06_publish` has just refreshed, and the search index
+# MAGIC that `08_build_index` has just rebuilt. The model is Llama 3.3 70B on Databricks, reached
+# MAGIC with this workspace's own login.
+# MAGIC
+# MAGIC **How to run:** as the last task of `shrink-daily`, after `08_build_index`. By hand:
+# MAGIC attach **Serverless** compute and **Run all**.
+
+# COMMAND ----------
+
+# MAGIC %pip install fastembed==0.9.1 sqlalchemy==2.1.8 "psycopg[binary]==3.2.13" --quiet
+
+# COMMAND ----------
+
+# MAGIC %pip install pgvector==0.5.1 python-dotenv==1.2.4 --quiet
+
+# COMMAND ----------
+
+# Installing libraries restarts Python, so the setup comes after the install.
+import os
+import sys
+
+repo_src = os.path.abspath(os.path.join(os.getcwd(), "..", "src"))
+if repo_src not in sys.path:
+    sys.path.insert(0, repo_src)
+
+import pandas as pd
+from sqlalchemy import func, select
+
+from shrink.agent.batch import MAX_SUBJECTS, run_batch, select_subjects
+from shrink.agent.client import DatabricksToolChat
+from shrink.agent.investigate import default_embedder
+from shrink.db.connection import make_engine
+from shrink.db.models import AgentStep, Investigation
+
+engine = make_engine(dbutils.secrets.get(scope="shrink-poc", key="supabase-db-url"))
+chat = DatabricksToolChat()  # inside Databricks, the login is found automatically
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Investigate
+
+# COMMAND ----------
+
+items = run_batch(engine, chat, MAX_SUBJECTS, default_embedder)
+
+summary = pd.DataFrame(
+    [
+        {
+            "subject": f"{item.subject.type} {item.subject.id}",
+            "status": item.status,
+            "pattern": (item.result.result or {}).get("pattern") if item.result else None,
+            "confidence": (item.result.result or {}).get("confidence") if item.result else None,
+            "rounds": item.result.rounds if item.result else None,
+            "tool_calls": item.result.tool_calls if item.result else None,
+            "seconds": round(item.seconds),
+            "run_id": item.run_id,
+        }
+        for item in items
+    ]
+)
+display(summary)
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Check
+
+# COMMAND ----------
+
+run_ids = [item.run_id for item in items if item.run_id is not None]
+with engine.connect() as connection:
+    steps = dict(
+        connection.execute(
+            select(AgentStep.run_id, func.count())
+            .where(AgentStep.run_id.in_(run_ids))
+            .group_by(AgentStep.run_id)
+        ).all()
+    )
+    cases = set(
+        connection.scalars(select(Investigation.run_id).where(Investigation.run_id.in_(run_ids)))
+    )
+with_result = {item.run_id for item in items if item.result and item.result.result}
+finished = {item.subject for item in items if item.status == "finished"}
+
+checks = {
+    f"at most {MAX_SUBJECTS} investigations ({len(items)})": len(items) <= MAX_SUBJECTS,
+    "no investigation failed": all(item.status != "failed" for item in items),
+    "every investigation saved its steps": all(steps.get(run_id, 0) > 0 for run_id in run_ids),
+    f"every case file was saved ({len(with_result)})": with_result <= cases,
+    # Unfinished ones may be tried again tomorrow; finished ones must not be.
+    "a second run today would skip every finished subject": not finished
+    & set(select_subjects(engine)),
+}
+for name, passed in checks.items():
+    print(f"{'PASS' if passed else 'FAIL'}  {name}")
+assert all(checks.values()), "The investigation batch did not finish cleanly; see FAIL lines."

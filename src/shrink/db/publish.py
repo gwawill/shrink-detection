@@ -3,6 +3,9 @@
 Each publish replaces the whole table inside one transaction, so the API never sees a
 half-published mix of old and new rows. The tables are small (tens of findings, about a thousand
 risk scores), so replacing everything is simple and fast.
+
+Since T25 it can also copy the recent slice of history the investigator reads: the last 30 days
+of Gold positions and of Silver events (without sales). See specs/agent.md, section 2.4.
 """
 
 import math
@@ -10,7 +13,7 @@ import math
 import pandas as pd
 from sqlalchemy import Engine, delete, func, insert, select
 
-from shrink.db.models import Finding, RiskScore
+from shrink.db.models import Finding, RecentEvent, RecentPosition, RiskScore
 
 FINDING_FIELDS = [
     column.name for column in Finding.__table__.columns if column.name != "published_at"
@@ -18,6 +21,14 @@ FINDING_FIELDS = [
 RISK_FIELDS = [
     column.name for column in RiskScore.__table__.columns if column.name != "published_at"
 ]
+POSITION_FIELDS = [column.name for column in RecentPosition.__table__.columns]
+EVENT_FIELDS = [column.name for column in RecentEvent.__table__.columns]
+
+# "The last 30 days" counts back from the newest event in Silver, not from today: the fake
+# history ends in mid-2025, while live events arrive with today's date.
+RECENT_DAYS = 30
+# Sales are about 80% of all events and say little about shrink, so they stay in Databricks.
+RECENT_SKIPPED_EVENT_TYPES = ("sold",)
 
 
 def _records(frame: pd.DataFrame, fields: list[str]) -> list[dict]:
@@ -39,21 +50,34 @@ def _records(frame: pd.DataFrame, fields: list[str]) -> list[dict]:
     return records
 
 
-def publish(engine: Engine, findings: pd.DataFrame, risk_scores: pd.DataFrame) -> dict[str, int]:
-    """Replace the findings and risk_scores tables. Returns the row counts now in Supabase."""
+def publish(
+    engine: Engine,
+    findings: pd.DataFrame,
+    risk_scores: pd.DataFrame,
+    recent_positions: pd.DataFrame | None = None,
+    recent_events: pd.DataFrame | None = None,
+) -> dict[str, int]:
+    """Replace the published tables. Returns the row counts now in Supabase.
+
+    The recent tables are only replaced when they are given, so older callers keep working.
+    """
+    tables = [(Finding, findings, FINDING_FIELDS), (RiskScore, risk_scores, RISK_FIELDS)]
+    if recent_positions is not None:
+        tables.append((RecentPosition, recent_positions, POSITION_FIELDS))
+    if recent_events is not None:
+        tables.append((RecentEvent, recent_events, EVENT_FIELDS))
+
     with engine.begin() as connection:  # one transaction: all or nothing
-        connection.execute(delete(Finding))
-        if len(findings):
-            connection.execute(insert(Finding), _records(findings, FINDING_FIELDS))
-        connection.execute(delete(RiskScore))
-        if len(risk_scores):
-            connection.execute(insert(RiskScore), _records(risk_scores, RISK_FIELDS))
-    return published_counts(engine)
+        for model, frame, fields in tables:
+            connection.execute(delete(model))
+            if len(frame):
+                connection.execute(insert(model), _records(frame, fields))
+    return published_counts(engine, [model for model, _, _ in tables])
 
 
-def published_counts(engine: Engine) -> dict[str, int]:
+def published_counts(engine: Engine, models=(Finding, RiskScore)) -> dict[str, int]:
     with engine.connect() as connection:
         return {
-            "findings": connection.scalar(select(func.count()).select_from(Finding)),
-            "risk_scores": connection.scalar(select(func.count()).select_from(RiskScore)),
+            model.__tablename__: connection.scalar(select(func.count()).select_from(model))
+            for model in models
         }

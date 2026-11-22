@@ -118,3 +118,58 @@ def test_publishing_again_replaces_instead_of_adding(engine):
     publish(engine, findings_frame(3), scores_frame(5))
     counts = publish(engine, findings_frame(2), scores_frame(4))
     assert counts == {"findings": 2, "risk_scores": 4}
+
+
+def test_publish_also_replaces_the_recent_tables_when_given():
+    from shrink.db.models import RecentEvent, RecentPosition
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(
+        engine,
+        tables=[t.__table__ for t in (Finding, RiskScore, RecentPosition, RecentEvent)],
+    )
+    positions = pd.DataFrame(
+        {
+            "warehouse_id": "W3",
+            "product_id": "P153",
+            "date": [date(2025, 6, 29), date(2025, 6, 30)],
+            **{
+                name: 0
+                for name in (
+                    "received",
+                    "shipped",
+                    "transferred_in",
+                    "transferred_out",
+                    "sold",
+                    "returned",
+                    "adjusted",
+                )
+            },
+            "counted": pd.array([None, 40], dtype="Int64"),
+            "gap_units": pd.array([None, 3], dtype="Int64"),
+            "gap_value": [float("nan"), 720.0],
+            "expected_end_of_day": 40,
+            "unit_price": 240.0,  # extra column from Databricks: ignored
+        }
+    )
+    events = pd.DataFrame(
+        {
+            "event_id": ["E1"],
+            "event_time": [pd.Timestamp("2025-06-30 02:00")],
+            "event_type": ["received"],
+            "warehouse_id": ["W3"],
+            "product_id": ["P153"],
+            "quantity": [4],
+            "unit_price": [240.0],
+            "employee_id": ["EMP001"],
+            "shift": ["night"],
+            "dock_id": ["W3-D1"],
+            "transfer_id": [None],
+        }
+    )
+    counts = publish(engine, findings_frame(1), scores_frame(1), positions, events)
+    assert counts == {"findings": 1, "risk_scores": 1, "recent_positions": 2, "recent_events": 1}
+    counts = publish(
+        engine, findings_frame(1), scores_frame(1), positions.iloc[:1], events.iloc[:0]
+    )
+    assert counts["recent_positions"] == 1 and counts["recent_events"] == 0

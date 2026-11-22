@@ -165,7 +165,8 @@ Migration `0002` creates all four tables at once.
 | `trigger` | `batch`, `live` or `manual` |
 | `subject_type`, `subject_id` | what is being investigated: `alert`, `risk_score` or `finding`, and its id (`W3:P153` for a risk score); empty for discovery |
 | `status` | `running`, `finished`, `unfinished` (hit a limit first) or `failed` (an error stopped it) |
-| `model_calls`, `tool_calls` | how much it used |
+| `rounds`, `model_calls`, `tool_calls` | how much it used |
+| `stop_reason` | why it stopped, in plain words, such as "round limit (8)" |
 | `error` | the error text, when `failed` |
 | `started_at`, `finished_at` | when it ran |
 
@@ -184,8 +185,8 @@ Migration `0002` creates all four tables at once.
 | `created_at` | when it happened |
 
 **`investigations`**, one case file per investigation run (Parts A and C): `run_id`,
-`warehouse_id`, `product_id`, `likely_cause`, `pattern`, `confidence`, `next_action`, `evidence`
-(JSON), and `objections_answered` (Part C only).
+`warehouse_id`, `product_id`, `likely_cause`, `pattern`, `confidence`, `confidence_reason`,
+`next_action`, `evidence` (JSON), and `objections_answered` (Part C only).
 
 **`candidate_checks`**, one proposed rule per row (Part D): `check_id`, `run_id`, `name`,
 `hypothesis` (the theory in plain words), `sql`, and the backtest scores for both date windows
@@ -298,7 +299,6 @@ investigation never has to wake a Databricks cluster. Only the Llama endpoint is
 
 | Tool | What it returns | Reads |
 |---|---|---|
-| `get_subject` | the full row for the subject being investigated | `alerts`, `risk_scores` or `findings` |
 | `list_findings` | findings filtered by warehouse, product, employee, dock or pattern | `findings` |
 | `get_risk_scores` | risk scores for a warehouse or product, with their ranks | `risk_scores` |
 | `stock_gaps` | daily expected, counted and gap for one warehouse and product, last 1 to 30 days | `recent_positions` (new) |
@@ -308,6 +308,10 @@ investigation never has to wake a Databricks cluster. Only the Llama endpoint is
 
 `event_breakdown` returns totals per group, not raw events. The model never has to read hundreds
 of rows to see that most losses happen at night.
+
+There is no tool for reading the subject itself: its row is part of the task the investigator is
+given, which saves a round. Every result starts with a label such as `[step 3]`, and
+`submit_case` refuses a case whose evidence cites a step that never happened.
 
 **Two new small tables, published daily.** Supabase does not hold event-level history today. The
 big history stays in Databricks by design (plan section 4). The investigator needs a recent slice
