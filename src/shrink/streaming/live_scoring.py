@@ -36,6 +36,25 @@ class ScoredEvent:
     latency_seconds: float | None  # from Kafka receiving the message to the score being ready
 
 
+def alert_row(result: ScoredEvent, model_version: str) -> dict:
+    """The `alerts` row for a scored event. Employee, shift and dock are kept (since T26), so
+    the investigator can follow those threads from a live alert."""
+    event = result.event
+    return {
+        "event_id": event["event_id"],
+        "event_time": event["event_time"],
+        "event_type": event["event_type"],
+        "warehouse_id": event["warehouse_id"],
+        "product_id": event["product_id"],
+        "quantity": int(event["quantity"]),
+        "risk_score": result.risk_score,
+        "model_version": model_version,
+        "employee_id": event.get("employee_id"),
+        "shift": event.get("shift"),
+        "dock_id": event.get("dock_id"),
+    }
+
+
 class LiveScorer:
     def __init__(self, model, snapshot: pd.DataFrame, model_version: str):
         """`snapshot` has warehouse_id, product_id, the FEATURES and `book_stock`."""

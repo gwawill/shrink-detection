@@ -36,7 +36,7 @@ from sqlalchemy import insert
 from shrink.db.connection import make_engine
 from shrink.db.models import Alert
 from shrink.pipeline.config import MODEL_NAME, SERVING_SNAPSHOT_PATH
-from shrink.streaming.live_scoring import ALERT_THRESHOLD, LiveScorer
+from shrink.streaming.live_scoring import ALERT_THRESHOLD, LiveScorer, alert_row
 from shrink.streaming.messages import from_message
 from shrink.streaming.settings import kafka_settings, topic
 
@@ -120,19 +120,7 @@ def main(argv: list[str] | None = None) -> None:
                 alerts += 1
                 event = result.event
                 with engine.begin() as connection:
-                    connection.execute(
-                        insert(Alert),
-                        {
-                            "event_id": event["event_id"],
-                            "event_time": event["event_time"],
-                            "event_type": event["event_type"],
-                            "warehouse_id": event["warehouse_id"],
-                            "product_id": event["product_id"],
-                            "quantity": int(event["quantity"]),
-                            "risk_score": result.risk_score,
-                            "model_version": version,
-                        },
-                    )
+                    connection.execute(insert(Alert), alert_row(result, version))
                 detail = (
                     f"gap {result.gap}" if result.gap is not None else f"qty {event['quantity']}"
                 )

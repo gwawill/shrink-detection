@@ -1,6 +1,7 @@
 """Tests for the Supabase tables, migration and publish step (T12), without a real Supabase."""
 
 import io
+import re
 from datetime import date, datetime
 from pathlib import Path
 
@@ -50,6 +51,9 @@ def test_migration_creates_every_model_table_with_every_column(migration_sql):
         assert len(create) == 2, f"no CREATE TABLE for {table.name}"
         body = create[1].split(");", 1)[0]
         defined = {line.split()[0] for line in body.splitlines() if line.strip()}
+        # Columns added by a later migration (for example alerts.employee_id in 0003).
+        added = re.findall(rf"ALTER TABLE {table.name} ADD COLUMN (\w+)", migration_sql)
+        defined |= set(added)
         for column in table.columns:
             assert column.name in defined, f"{table.name}.{column.name} missing"
 

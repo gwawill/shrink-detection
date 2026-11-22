@@ -101,6 +101,10 @@ class Alert(Base):
     risk_score: Mapped[float] = mapped_column(Float)
     model_version: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Added in T26 (migration 0003), so the investigator can follow them from a live alert.
+    employee_id: Mapped[str | None] = mapped_column(String)
+    shift: Mapped[str | None] = mapped_column(String)
+    dock_id: Mapped[str | None] = mapped_column(String)
 
 
 class RagChunk(Base):
