@@ -81,6 +81,17 @@ def test_a_good_rule_passes():
         (GOOD_RULE.replace("event_type = 'returned'", "employee_id = 'EMP025'"), "ids"),
         (GOOD_RULE.replace("event_type = 'returned'", "warehouse_id = 'W4'"), "ids"),
         ("DROP TABLE gold_risk_scores", "only SELECT"),
+        # Reading the outcome it is scored against would be cheating, not discovery.
+        (
+            "SELECT warehouse_id, product_id FROM gold_shrink_findings WHERE pattern = "
+            "'unexplained' AND last_date >= :start_date AND last_date < :end_date",
+            "may not read gold_shrink_findings",
+        ),
+        (
+            "SELECT warehouse_id, product_id FROM gold_daily_position "
+            "WHERE date >= :start_date AND date < :end_date AND gap_units > 3",
+            "may not read gold_daily_position",
+        ),
     ],
 )
 def test_bad_rules_are_refused(rule, reason):
@@ -175,12 +186,44 @@ def test_a_discovery_run_saves_rules_with_both_scores(engine):
     assert [p["start_date"] for p in runner.rule_runs] == ["2025-01-01", "2025-01-01", "2025-05-01"]
 
 
-def test_an_empty_submission_is_an_honest_finish(engine):
-    chat = FakeChat([call("submit_findings", rules=[], reason="nothing held up")])
+def backtest(theory):
+    # `calls` because the tool has a value called "name", like call()'s first argument.
+    return calls(
+        (
+            "backtest_check",
+            {"name": theory, "hypothesis": theory, "rule_sql": GOOD_RULE, "reason": "test"},
+        )
+    )
+
+
+def test_an_empty_submission_after_three_theories_is_an_honest_finish(engine):
+    chat = FakeChat(
+        [
+            backtest("one"),
+            backtest("two"),
+            backtest("three"),
+            call("submit_findings", rules=[], reason="nothing held up"),
+        ]
+    )
     _, result = discover(engine, chat, FakeRunner())
     assert result.status == "finished"
     with Session(engine) as session:
         assert session.scalars(select(CandidateCheck)).all() == []
+
+
+def test_giving_up_before_three_theories_is_refused(engine):
+    chat = FakeChat(
+        [
+            backtest("one"),
+            call("submit_findings", rules=[], reason="giving up"),
+            backtest("two"),
+            backtest("three"),
+            call("submit_findings", rules=[], reason="now really nothing"),
+        ]
+    )
+    _, result = discover(engine, chat, FakeRunner())
+    assert result.status == "finished"
+    assert "test at least 3" in chat.sent[2]["messages"][-1]["content"]
 
 
 def test_a_submitted_rule_that_names_ids_is_sent_back(engine):
@@ -192,7 +235,11 @@ def test_a_submitted_rule_that_names_ids_is_sent_back(engine):
                 rules=[{"name": "x", "hypothesis": "y", "sql": bad}],
                 reason="done",
             ),
-            call("submit_findings", rules=[], reason="fixed"),
+            call(
+                "submit_findings",
+                rules=[{"name": "x", "hypothesis": "y", "sql": GOOD_RULE}],
+                reason="fixed",
+            ),
         ]
     )
     _, result = discover(engine, chat, FakeRunner())

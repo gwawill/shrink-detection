@@ -42,6 +42,11 @@ from shrink.db.models import CandidateCheck
 LIMITS = Limits(rounds=20, tool_calls=45, model_calls=25, seconds=1200)  # specs/agent.md 1.4
 MAX_BACKTESTS = 15
 MAX_RULES = 3
+MIN_THEORIES = 3  # backtests needed before an empty "nothing holds up" submission is accepted
+# A rule may only read behaviour, never the outcome it is meant to predict. Reading the findings
+# or the gaps would let a rule simply flag "places that lost stock" and score perfectly while
+# discovering nothing (a real run tried exactly that).
+RULE_TABLES = ("silver_stock_events", "bronze_products", "bronze_warehouses", "bronze_employees")
 RULE_ROW_LIMIT = 2000  # more than the 1,000 warehouse-product pairs there are
 _ID_LITERAL = re.compile(r"^\s*(P\d{3}|EMP\d{3}|W\d{1,2}(-D\d{1,2})?)\s*$", re.IGNORECASE)
 
@@ -56,20 +61,26 @@ out what those losses have in common, write a rule that flags them, and prove it
 
 Work in this order:
 1. Survey. Call describe_tables. Use run_sql to look at the unexplained findings in
-   gold_shrink_findings, and at the events behind them in silver_stock_events: which
-   warehouses, products, event types, employees, shifts and docks. Compare with places that
-   lose nothing. Aggregate with GROUP BY; you only get 50 rows back.
+   gold_shrink_findings, and at the events behind them in silver_stock_events. Aggregate with
+   GROUP BY; you only get 50 rows back. Good analysts:
+   - look at every event type, not just sales, and compare the counts of each type;
+   - compare each employee's mix of event types with their colleagues at the same warehouse;
+   - compare the places that lose stock with places that do not, on the same measures;
+   - look for events that do not fit the others around them.
 2. Theorise. Say in one sentence what you think is happening.
 3. Test. Write the theory as a rule and score it with backtest_check.
-4. Refine. Change or drop the theory based on the scores, then test again.
+4. Refine. Change or drop the theory based on the scores, then test again. If a theory scores
+   badly, go back to the survey and try a different one: test at least 3 different theories
+   before deciding that nothing holds up.
 5. Call submit_findings with your best 1 to 3 rules, or an empty list if nothing holds up.
 
 A rule is one SELECT that returns the columns warehouse_id and product_id, one row per place it
 flags. It must only use data between :start_date and :end_date, for example
   WHERE event_time >= :start_date AND event_time < :end_date
-(or date >= :start_date AND date < :end_date for gold_daily_position). It must not name
-product, employee or warehouse ids: describe the behaviour, so the rule would also catch the
-same trick somewhere else.
+A rule may only read silver_stock_events and the bronze_products, bronze_warehouses and
+bronze_employees reference tables: it must predict losses from behaviour, so it may not read
+the findings or the gaps it is scored against. It must not name product, employee or warehouse
+ids: describe the behaviour, so the rule would also catch the same trick somewhere else.
 
 backtest_check scores a rule on the development period:
 - precision: the share of flagged places that really lost stock (aim for 70% or more)
@@ -98,6 +109,14 @@ def check_rule(sql: str) -> str:
         if literal.is_string and _ID_LITERAL.match(literal.this):
             raise ValueError(
                 f"a rule must not name ids such as {literal.this!r}; describe the behaviour"
+            )
+    cte_names = {cte.alias_or_name.lower() for cte in query.find_all(exp.CTE)}
+    for table in query.find_all(exp.Table):
+        name = table.name.lower()
+        if name not in RULE_TABLES and not (not table.db and name in cte_names):
+            raise ValueError(
+                f"a rule may not read {table.name}: it must predict losses from behaviour, so "
+                f"it may only read {', '.join(RULE_TABLES)}"
             )
     return checked
 
@@ -198,6 +217,11 @@ class Explorer:
     def check_findings(self, rules) -> None:
         if not isinstance(rules, list) or len(rules) > MAX_RULES:
             raise ValueError(f"rules must be a list of 0 to {MAX_RULES} rules")
+        if not rules and self.backtests < MIN_THEORIES:
+            raise ValueError(
+                f"you have tested {self.backtests} theory(ies); test at least {MIN_THEORIES} "
+                "different theories with backtest_check before deciding nothing holds up"
+            )
         for rule in rules:
             if not isinstance(rule, dict):
                 raise ValueError("each rule needs a name, a hypothesis and its sql")
