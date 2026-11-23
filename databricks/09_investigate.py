@@ -33,7 +33,14 @@
 
 # COMMAND ----------
 
-# Installing libraries restarts Python, so the setup comes after the install.
+# Start a fresh Python, so this run imports the project's code as it is on disk now. On current
+# Databricks runtimes `%pip install` no longer restarts Python by itself, so without this a
+# second "Run all" after a Git Pull would keep using the code it loaded before the Pull.
+dbutils.library.restartPython()
+
+# COMMAND ----------
+
+# Python has just restarted, so everything is imported fresh from here on.
 import os
 import sys
 
