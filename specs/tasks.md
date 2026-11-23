@@ -225,3 +225,25 @@ starts only when you say go. Requirement IDs (`FR-…`, `NFR-…`, `SC-…`) poi
 - **Done when:** a scheduled run of `shrink-daily` ends with `08_build_index` green, it prints
   the stored chunk counts, and `rag_chunks` holds the same finding ids as Supabase's `findings`
   table, without running anything on the PC.
+
+## Phase 9 — Agentic AI (added after T23)
+
+These steps are specified in full in `specs/agent.md`, section 7, with their requirements
+(FR-14 to FR-22, NFR-7 to NFR-14) and checks (SC-7 to SC-15). They are listed here so this file
+still shows every step in order. "Agent" means a language model working in a loop with tools.
+
+| Step | What it builds |
+|---|---|
+| T24 | the agent loop with tool calling, and a fake model for tests |
+| T25 | the investigator, its tools, and its daily batch run (`09_investigate`) |
+| T26 | the live trigger: a watcher that investigates each new alert |
+| T27 | the Agents tab on the dashboard, and the `/runs` API |
+| T28 | the SQL tool: agents write their own read-only SQL |
+| T29 | the investigation team: coordinator, four specialists and a critic, with one debate round |
+| T30 | the secret fifth scenario (return fraud) and backtesting |
+| T31 | the discovery agent, which proposes and scores new rules |
+| T32 | `check_agents`, which marks every agent against the answer keys |
+
+**First marking (T32):** SC-7, SC-8, SC-12 and SC-13 pass. SC-10 fails (the investigator is
+over-confident on quiet products near a known problem), and SC-14 and SC-15 fail (discovery did
+not find the secret scenario). Any fixes for these would be new steps.

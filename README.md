@@ -367,9 +367,22 @@ consumer and producer, which also stay on the PC.
 - **Plant the secret fifth scenario (T30)** for the discovery agent:
   `uv run python -m shrink.generator --with-hidden`, then upload. Its answer key goes to
   `hidden/` locally and `_hidden/` in the Volume, where no agent tool can read it. Extra history
-  events shift the live events' ids, so restart the live stream too: in Catalog Explorer drop
-  the table `bronze_live_events` and delete `raw/_checkpoints/bronze_live_events`, run B2, then
-  send live events again with `--from-start`.
+  events shift the live events' ids, so the live stream must start over completely. Otherwise
+  the live days get duplicates or a hole, and 03's gap checks fail on the live days:
+  1. **Empty the Kafka topic.** Kafka keeps old messages even after Bronze forgets them. In the
+     Aiven console: **Topics** → `stock-events` → delete it, then **Create topic** `stock-events`
+     again with default settings.
+  2. **Clear Bronze's live copy.** In any Databricks notebook cell:
+
+     ```python
+     spark.sql("DROP TABLE IF EXISTS workspace.shrink_poc.bronze_live_events")
+     dbutils.fs.rm("/Volumes/workspace/shrink_poc/raw/_checkpoints/bronze_live_events", recurse=True)
+     ```
+
+  3. **Run B2** (or the `shrink-daily` Job). Gold now covers the history only.
+  4. **Resend the live events from the first one**, in order:
+     `uv run python -m shrink.streaming.produce --from-start --limit 2000 --rate 20`. Later
+     runs without `--from-start` carry on from there.
 - **Forget what Bronze has loaded:** delete the folder `/Volumes/workspace/shrink_poc/raw/_checkpoints`
   in Catalog Explorer and drop the Bronze tables; the next `01_bronze` loads everything again.
 
