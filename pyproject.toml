@@ -20,6 +20,7 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "scikit-learn>=1.9.1",
     "sqlalchemy>=2.1.8",
+    "sqlglot>=30.33.0",
     "uvicorn>=0.54.0",
 ]
 

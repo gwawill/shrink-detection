@@ -72,6 +72,7 @@ def run_batch(
     limit: int = MAX_SUBJECTS,
     embedder_factory: Callable[[], Any] | None = None,
     log: Callable[[str], None] = print,
+    sql_runner: Any | None = None,
 ) -> list[BatchItem]:
     """Investigate the selected subjects one after another. One failure does not stop the rest.
 
@@ -95,6 +96,7 @@ def run_batch(
             chat,
             trigger="batch",
             embedder_factory=embedder if embedder_factory else None,
+            sql_runner=sql_runner,
         )
         item.seconds = time.monotonic() - started
         pattern = (item.result.result or {}).get("pattern", "-") if item.result else "-"
@@ -118,7 +120,9 @@ def main(argv: list[str] | None = None) -> None:
         for subject in select_subjects(engine, args.limit):
             print(f"{subject.type:10} {subject.id}")
         return
-    run_batch(engine, DatabricksToolChat(), args.limit, default_embedder)
+    from shrink.agent.sql import SqlRunner
+
+    run_batch(engine, DatabricksToolChat(), args.limit, default_embedder, sql_runner=SqlRunner())
 
 
 if __name__ == "__main__":

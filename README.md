@@ -142,6 +142,43 @@ npm install
 cd ..
 ```
 
+## A6. (Optional) A read-only login for the agents' SQL tool
+
+The agents can write their own SQL (`run_sql`, T28). Every query is checked before it runs: one
+`SELECT`, allowed tables only, no files. As a second wall, queries can run as a **service
+principal** (a login for a program, not a person) that is only allowed to read those tables.
+Without this step, queries run as you, protected by the check alone.
+
+1. **Settings → Identity and access → Service principals → Manage → Add service principal**,
+   name `shrink-sql-reader`. Open it, copy its **Application ID**, and on the **Secrets** tab
+   **Generate secret**; copy the secret (it is shown once).
+2. **SQL Warehouses → Serverless Starter Warehouse → Permissions**: give `shrink-sql-reader`
+   **Can use**.
+3. In the **SQL Editor**, replace `<application-id>` and run:
+
+   ```sql
+   GRANT USE CATALOG ON CATALOG workspace TO `<application-id>`;
+   GRANT USE SCHEMA ON SCHEMA workspace.shrink_poc TO `<application-id>`;
+   GRANT SELECT ON TABLE workspace.shrink_poc.silver_stock_events TO `<application-id>`;
+   GRANT SELECT ON TABLE workspace.shrink_poc.gold_daily_position TO `<application-id>`;
+   GRANT SELECT ON TABLE workspace.shrink_poc.gold_shrink_findings TO `<application-id>`;
+   GRANT SELECT ON TABLE workspace.shrink_poc.gold_risk_scores TO `<application-id>`;
+   GRANT SELECT ON TABLE workspace.shrink_poc.bronze_products TO `<application-id>`;
+   GRANT SELECT ON TABLE workspace.shrink_poc.bronze_warehouses TO `<application-id>`;
+   GRANT SELECT ON TABLE workspace.shrink_poc.bronze_employees TO `<application-id>`;
+   ```
+
+4. Put the ID and secret in `.env` as `SQL_READER_CLIENT_ID` and `SQL_READER_CLIENT_SECRET`, and
+   give Databricks the same:
+
+   ```powershell
+   uv run python -m shrink.secrets SQL_READER_CLIENT_ID sql-reader-client-id
+   uv run python -m shrink.secrets SQL_READER_CLIENT_SECRET sql-reader-client-secret
+   ```
+
+**Check:** `uv run python -m shrink.agent.sql "Which warehouse lost the most money in May 2025?"`
+prints "running as read-only service principal" and answers W3.
+
 ---
 
 # Part B — Run the demo, start to finish

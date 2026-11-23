@@ -380,3 +380,37 @@ def test_batch_runs_each_subject_and_a_second_run_starts_none(engine):
 
 def test_batch_limit(engine):
     assert len(select_subjects(engine, limit=3)) == 3
+
+
+def test_batch_investigations_can_use_sql_and_number_its_results(engine):
+    class FakeRunner:
+        def tools(self):
+            from shrink.agent.loop import Tool, ToolOutput
+
+            return [
+                Tool(
+                    "run_sql",
+                    "Run SQL.",
+                    {"query": {"type": "string"}},
+                    required=["query"],
+                    run=lambda query: ToolOutput("lost=52000", 1, "1 row(s)"),
+                )
+            ]
+
+    chat = FakeChat(
+        [
+            call("run_sql", query="SELECT 1", reason="look back further"),
+            call("submit_case", **{**CASE, "evidence": ["W3 lost 52000 [step 1]"]}),
+        ]
+    )
+    _, result = investigate(engine, "risk_score", "W3:P000", chat, sql_runner=FakeRunner())
+    assert result.status == "finished"
+    assert "run_sql" in chat.sent[0]["tools"] and chat.sent[0]["tools"][-1] == "submit_case"
+    assert "run_sql" in chat.sent[0]["messages"][0]["content"]  # the extra instructions
+    assert chat.sent[1]["messages"][-1]["content"].startswith("[step 1] ")
+
+
+def test_without_a_runner_there_is_no_sql_tool(engine):
+    chat = FakeChat([call("submit_case", **{**CASE, "evidence": ["x [step 1]"]})] * 2)
+    investigate(engine, "risk_score", "W3:P000", chat)
+    assert "run_sql" not in chat.sent[0]["tools"]

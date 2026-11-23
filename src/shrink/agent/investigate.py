@@ -54,6 +54,13 @@ Rules:
 """
 
 
+SQL_INSTRUCTIONS = """
+You also have run_sql, for questions the other tools cannot answer, such as anything older than
+30 days, or comparing with other warehouses. Call describe_tables before your first run_sql. If
+a query fails, read the error and fix the query. Count SQL queries toward your 6 tool calls.
+"""
+
+
 def load_subject(engine: Engine, subject_type: str, subject_id: str) -> tuple[Subject, dict]:
     """The subject, and its row from Supabase. Raises LookupError if it does not exist."""
     with engine.connect() as connection:
@@ -109,13 +116,25 @@ def investigate(
     embedder_factory: Callable[[], Any] | None = None,
     limits: Limits = LIMITS,
     on_step: Callable | None = None,
+    sql_runner: Any | None = None,
 ) -> tuple[int, RunResult | None]:
     """Run one investigation and save it. Returns (run_id, result); result is None if the run
-    failed outside the loop (for example, Supabase went away)."""
+    failed outside the loop (for example, Supabase went away).
+
+    With a `sql_runner` (batch runs only, NFR-14), the agent also gets describe_tables and
+    run_sql, so it can look beyond the last 30 days."""
     subject, row = load_subject(engine, subject_type, subject_id)
     store = RunStore(engine)
     run_id = store.start_run("investigation", trigger, subject)
     tools = InvestigatorTools(engine, embedder_factory)
+    tool_list = tools.tools(search=embedder_factory is not None)
+    instructions = INSTRUCTIONS
+    if sql_runner is not None:
+        sql_tools = sql_runner.tools()
+        for tool in sql_tools:
+            tool.run = tools.numbered(tool.run)  # so SQL results get [step n] labels too
+        tool_list = tool_list[:-1] + sql_tools + tool_list[-1:]  # submit_case stays last
+        instructions += SQL_INSTRUCTIONS
 
     def save_step(step):
         store.add_step(run_id, step)
@@ -125,9 +144,9 @@ def investigate(
     try:
         result = run_agent(
             chat,
-            INSTRUCTIONS,
+            instructions,
             task_text(subject, row),
-            tools.tools(search=embedder_factory is not None),
+            tool_list,
             limits,
             agent="investigator",
             on_step=save_step,

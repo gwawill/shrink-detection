@@ -13,9 +13,10 @@
 # MAGIC on the same day starts nothing new. Each investigation saves its steps to Supabase as it
 # MAGIC goes (`agent_steps`), then its case file (`investigations`).
 # MAGIC
-# MAGIC The agent reads only Supabase, which `06_publish` has just refreshed, and the search index
-# MAGIC that `08_build_index` has just rebuilt. The model is Llama 3.3 70B on Databricks, reached
-# MAGIC with this workspace's own login.
+# MAGIC The agent reads Supabase, which `06_publish` has just refreshed, and the search index
+# MAGIC that `08_build_index` has just rebuilt. Since T28 it can also write its own read-only SQL
+# MAGIC against the full history here in Databricks (`run_sql`). The model is Llama 3.3 70B
+# MAGIC on Databricks, reached with this workspace's own login.
 # MAGIC
 # MAGIC **How to run:** as the last task of `shrink-daily`, after `08_build_index`. By hand:
 # MAGIC attach **Serverless** compute and **Run all**.
@@ -26,7 +27,7 @@
 
 # COMMAND ----------
 
-# MAGIC %pip install pgvector==0.5.1 python-dotenv==1.2.4 --quiet
+# MAGIC %pip install pgvector==0.5.1 python-dotenv==1.2.4 sqlglot==30.33.0 --quiet
 
 # COMMAND ----------
 
@@ -44,11 +45,24 @@ from sqlalchemy import func, select
 from shrink.agent.batch import MAX_SUBJECTS, run_batch, select_subjects
 from shrink.agent.client import DatabricksToolChat
 from shrink.agent.investigate import default_embedder
+from shrink.agent.sql import SqlRunner
 from shrink.db.connection import make_engine
 from shrink.db.models import AgentStep, Investigation
 
 engine = make_engine(dbutils.secrets.get(scope="shrink-poc", key="supabase-db-url"))
 chat = DatabricksToolChat()  # inside Databricks, the login is found automatically
+# The SQL tool (T28): lets the agent query the full history, not just the last 30 days. If the
+# read-only service principal is set up (README A6), its login comes from the secret scope.
+for key, name in (
+    ("sql-reader-client-id", "SQL_READER_CLIENT_ID"),
+    ("sql-reader-client-secret", "SQL_READER_CLIENT_SECRET"),
+):
+    try:
+        os.environ[name] = dbutils.secrets.get(scope="shrink-poc", key=key)
+    except Exception:
+        pass  # not set up: queries run as the Job's own login, protected by the SQL check
+sql_runner = SqlRunner()
+print("SQL tool login:", "read-only service principal" if sql_runner.read_only_login else "own")
 
 # COMMAND ----------
 
@@ -57,7 +71,7 @@ chat = DatabricksToolChat()  # inside Databricks, the login is found automatical
 
 # COMMAND ----------
 
-items = run_batch(engine, chat, MAX_SUBJECTS, default_embedder)
+items = run_batch(engine, chat, MAX_SUBJECTS, default_embedder, sql_runner=sql_runner)
 
 summary = pd.DataFrame(
     [
