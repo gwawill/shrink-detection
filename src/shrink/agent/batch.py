@@ -73,8 +73,11 @@ def run_batch(
     embedder_factory: Callable[[], Any] | None = None,
     log: Callable[[str], None] = print,
     sql_runner: Any | None = None,
+    mode: str = "single",
 ) -> list[BatchItem]:
     """Investigate the selected subjects one after another. One failure does not stop the rest.
+
+    `mode` is "single" (the investigator, Part A) or "team" (the six-agent team, Part C, FR-19).
 
     The embedder is created at most once, and shared by every investigation in the batch.
     """
@@ -85,11 +88,16 @@ def run_batch(
             shared["embedder"] = embedder_factory()
         return shared["embedder"]
 
+    if mode not in ("single", "team"):
+        raise ValueError(f"mode must be single or team, not {mode!r}")
+    from shrink.agent.team import investigate_team  # here: team.py imports this module's peers
+
+    run_one = investigate_team if mode == "team" else investigate
     items = [BatchItem(subject) for subject in select_subjects(engine, limit)]
-    log(f"{len(items)} subject(s) to investigate")
+    log(f"{len(items)} subject(s) to investigate, mode {mode}")
     for number, item in enumerate(items, start=1):
         started = time.monotonic()
-        item.run_id, item.result = investigate(
+        item.run_id, item.result = run_one(
             engine,
             item.subject.type,
             item.subject.id,
@@ -111,6 +119,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Investigate the day's top subjects.")
     parser.add_argument("--limit", type=int, default=MAX_SUBJECTS)
     parser.add_argument("--dry-run", action="store_true", help="only list the subjects")
+    parser.add_argument("--mode", choices=["single", "team"], default="single")
     args = parser.parse_args(argv)
     load_dotenv()
     from shrink.db.connection import make_engine
@@ -122,7 +131,14 @@ def main(argv: list[str] | None = None) -> None:
         return
     from shrink.agent.sql import SqlRunner
 
-    run_batch(engine, DatabricksToolChat(), args.limit, default_embedder, sql_runner=SqlRunner())
+    run_batch(
+        engine,
+        DatabricksToolChat(),
+        args.limit,
+        default_embedder,
+        sql_runner=SqlRunner(),
+        mode=args.mode,
+    )
 
 
 if __name__ == "__main__":

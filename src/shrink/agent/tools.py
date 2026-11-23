@@ -44,7 +44,14 @@ _IDS = {
     "employee_id": (re.compile(r"EMP\d{3}"), "EMP010"),
     "dock_id": (re.compile(r"W\d{1,2}-D\d{1,2}"), "W5-D2"),
 }
-_STEP_LABEL = re.compile(r"\[step (\d+)\]")
+# A citation is anything in square brackets that starts with "step": [step 3], and also the
+# forms models often write, [step 1, step 2] and [steps 1, 2].
+_CITATION = re.compile(r"\[\s*steps?\b([^\]]*)\]", re.IGNORECASE)
+
+
+def cited_steps(claim: str) -> list[int]:
+    """Every step number a claim cites, e.g. "x [step 1, step 3]" -> [1, 3]."""
+    return [int(n) for group in _CITATION.findall(claim) for n in re.findall(r"\d+", group)]
 
 
 # ---- value checks --------------------------------------------------------------------------
@@ -352,7 +359,7 @@ class InvestigatorTools:
         if not isinstance(evidence, list) or not evidence:
             raise ValueError("evidence must be a list of claims, each citing [step n]")
         for claim in evidence:
-            cited = [int(n) for n in _STEP_LABEL.findall(str(claim))]
+            cited = cited_steps(str(claim))
             if not cited:
                 raise ValueError(f"this claim cites no step: {claim!r}")
             made_up = [n for n in cited if not 1 <= n <= self.steps]

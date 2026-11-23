@@ -19,7 +19,9 @@
 # MAGIC on Databricks, reached with this workspace's own login.
 # MAGIC
 # MAGIC **How to run:** as the last task of `shrink-daily`, after `08_build_index`. By hand:
-# MAGIC attach **Serverless** compute and **Run all**.
+# MAGIC attach **Serverless** compute and **Run all**. The `mode` box at the top picks `single`
+# MAGIC (one investigator) or `team` (six agents with a debate round, about 5 times the model
+# MAGIC calls).
 
 # COMMAND ----------
 
@@ -50,6 +52,11 @@ from shrink.db.connection import make_engine
 from shrink.db.models import AgentStep, Investigation
 
 engine = make_engine(dbutils.secrets.get(scope="shrink-poc", key="supabase-db-url"))
+
+# "single" = one investigator per subject (Part A); "team" = six agents that split the work and
+# debate once (Part C, T29). A Job task can set this with a parameter named `mode`.
+dbutils.widgets.dropdown("mode", "single", ["single", "team"])
+MODE = dbutils.widgets.get("mode")
 chat = DatabricksToolChat()  # inside Databricks, the login is found automatically
 # The SQL tool (T28): lets the agent query the full history, not just the last 30 days. If the
 # read-only service principal is set up (README A6), its login comes from the secret scope.
@@ -71,8 +78,20 @@ print("SQL tool login:", "read-only service principal" if sql_runner.read_only_l
 
 # COMMAND ----------
 
-items = run_batch(engine, chat, MAX_SUBJECTS, default_embedder, sql_runner=sql_runner)
+items = run_batch(engine, chat, MAX_SUBJECTS, default_embedder, sql_runner=sql_runner, mode=MODE)
 
+# Fixed column names, so the table has a shape even with no rows: Spark cannot display a table
+# whose columns it cannot work out ("Can not infer schema from an empty dataset").
+SUMMARY_COLUMNS = [
+    "subject",
+    "status",
+    "pattern",
+    "confidence",
+    "rounds",
+    "tool_calls",
+    "seconds",
+    "run_id",
+]
 summary = pd.DataFrame(
     [
         {
@@ -86,9 +105,16 @@ summary = pd.DataFrame(
             "run_id": item.run_id,
         }
         for item in items
-    ]
+    ],
+    columns=SUMMARY_COLUMNS,
 )
-display(summary)
+if items:
+    display(summary)
+else:
+    print(
+        "Nothing to investigate today: every subject was investigated in the last "
+        "7 days. The checks below still run."
+    )
 
 # COMMAND ----------
 

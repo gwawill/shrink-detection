@@ -241,7 +241,7 @@ The dashboard (FR-13) gets one new **Agents** tab, which also works for every ki
 | investigator | 8 | 12 | 10 | 2 min |
 | each specialist | 6 | 8 | 7 | 2 min |
 | critic | 4 | 6 | 5 | 2 min |
-| coordinator | 4 | 4 | 5 | — |
+| coordinator | 6 | 6 | 7 | — |
 | whole team run | — | — | 40 | 10 min |
 | explorer | 20 | 45 | 25 | 20 min |
 

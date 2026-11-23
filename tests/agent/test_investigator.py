@@ -414,3 +414,20 @@ def test_without_a_runner_there_is_no_sql_tool(engine):
     chat = FakeChat([call("submit_case", **{**CASE, "evidence": ["x [step 1]"]})] * 2)
     investigate(engine, "risk_score", "W3:P000", chat)
     assert "run_sql" not in chat.sent[0]["tools"]
+
+
+@pytest.mark.parametrize(
+    "claim, steps",
+    [
+        ("15 units missing [step 3]", [3]),
+        ("does not fit [step 1, step 2, step 14]", [1, 2, 14]),  # written by Llama in T29
+        ("night shift [steps 1, 2]", [1, 2]),
+        ("[Step 4] and [step 5]", [4, 5]),
+        ("trust me", []),
+        ("see [stepping 9]", []),
+    ],
+)
+def test_citation_forms(claim, steps):
+    from shrink.agent.tools import cited_steps
+
+    assert cited_steps(claim) == steps
