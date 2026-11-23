@@ -73,6 +73,60 @@ class SourceOut(BaseModel):
     text: str
 
 
+class RunOut(BaseModel):
+    """One agent run, as listed on the Agents tab (specs/agent.md, section 1.3)."""
+
+    run_id: int
+    kind: str = Field(description="investigation, team_investigation or discovery")
+    trigger: str = Field(description="batch, live or manual")
+    subject_type: str | None = Field(description="alert, risk_score or finding")
+    subject_id: str | None
+    status: str = Field(description="running, finished, unfinished or failed")
+    stop_reason: str | None
+    rounds: int
+    model_calls: int
+    tool_calls: int
+    error: str | None
+    started_at: datetime
+    finished_at: datetime | None
+    # From the case file, when there is one, so the list can show them without opening a run.
+    warehouse_id: str | None = None
+    product_id: str | None = None
+    pattern: str | None = None
+    confidence: str | None = None
+
+
+class StepOut(BaseModel):
+    """One line of a run's timeline."""
+
+    step_id: int
+    run_id: int
+    agent: str
+    round: int
+    kind: str = Field(description="tool_call, result, reminder or error")
+    tool_name: str | None
+    arguments: dict | None
+    reason: str | None = Field(description="the agent's own one-sentence reason")
+    result_summary: str | None
+    result_rows: int | None
+    created_at: datetime
+
+
+class CaseOut(BaseModel):
+    likely_cause: str
+    pattern: str
+    confidence: str
+    confidence_reason: str | None
+    evidence: list[str] | None
+    next_action: str | None
+    objections_answered: str | None
+
+
+class RunDetailOut(RunOut):
+    case: CaseOut | None
+    steps: list[StepOut]
+
+
 class AskOut(BaseModel):
     question: str
     answer: str

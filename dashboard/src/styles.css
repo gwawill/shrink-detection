@@ -825,6 +825,194 @@ button {
 }
 
 /* Phone widths: tighter padding, and the top bar's address is hidden. */
+/* ---- Agents tab (T27): run list, case file and timeline ----------------------------------- */
+
+tr.clickable {
+  cursor: pointer;
+}
+
+tr.clickable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.status,
+.confidence {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.status-running {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.status-finished,
+.confidence-high {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+
+.status-unfinished,
+.confidence-medium {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.status-failed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.back {
+  margin-bottom: 14px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.back:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.run-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.run-header h3 {
+  margin: 0 0 4px;
+}
+
+.case {
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+  background: var(--surface-2);
+}
+
+.case-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.case-cause {
+  margin: 12px 0 6px;
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.case h4,
+.timeline-title {
+  margin: 16px 0 8px;
+  font-size: 0.9rem;
+}
+
+.evidence {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.next-action {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--line);
+}
+
+.timeline > li {
+  position: relative;
+  margin: 0 0 14px;
+  padding-left: 18px;
+}
+
+.step::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface);
+}
+
+.step-result::before {
+  background: var(--success);
+}
+
+.step-error::before,
+.step-reminder::before {
+  background: var(--warning);
+}
+
+.step p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.step-round {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+}
+
+.step-label {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.step-summary {
+  color: var(--muted);
+}
+
+.step details pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.78rem;
+  overflow-x: auto;
+}
+
+.timeline .thinking {
+  padding-left: 18px;
+  color: var(--muted);
+}
+
 @media (max-width: 640px) {
   .topbar-inner,
   main {

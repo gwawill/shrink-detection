@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AgentsTab from "./AgentsTab";
 import AlertsTable from "./AlertsTable";
 import ProductFindings from "./ProductFindings";
 import RiskTable from "./RiskTable";
@@ -7,9 +8,10 @@ const TABS = [
   { key: "risks", label: "Top risks, next 30 days", Table: RiskTable },
   { key: "alerts", label: "Live alerts", Table: AlertsTable },
   { key: "products", label: "Where stock is lost", Table: ProductFindings },
+  { key: "agents", label: "Agents", Table: AgentsTab },
 ];
 
-// The three tables in one full-width panel, one tab at a time, so each table has the whole
+// The tables, and the Agents tab (T27), in one full-width panel, one tab at a time, so each table has the whole
 // width and never needs a scrollbar of its own.
 export default function DataTabs() {
   const [active, setActive] = useState(TABS[0].key);

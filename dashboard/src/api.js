@@ -16,6 +16,8 @@ async function request(path, options = {}) {
   return response.json();
 }
 
+export const getJson = (path) => request(path);
+
 export function askQuestion(question) {
   return request("/ask", { method: "POST", body: JSON.stringify({ question }) });
 }

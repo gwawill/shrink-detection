@@ -1,4 +1,5 @@
-"""The FastAPI app: findings, risk scores, alerts, a summary, and question answering.
+"""The FastAPI app: findings, risk scores, alerts, a summary, question answering, and the agents'
+runs with their case files and timelines.
 
 `create_app` takes the database engine and the question answerer as arguments, so the tests can
 give it a throwaway database and a fake answerer. The real app (`app` at the bottom) creates
@@ -20,10 +21,13 @@ from shrink.api.schemas import (
     FindingOut,
     PatternTotal,
     RiskScoreOut,
+    RunDetailOut,
+    RunOut,
     SourceOut,
+    StepOut,
     SummaryOut,
 )
-from shrink.db.models import Alert, Finding, RiskScore
+from shrink.db.models import AgentRun, AgentStep, Alert, Finding, Investigation, RiskScore
 
 # Pattern-level findings first (they explain the "how"), then products by dollar value.
 LEVEL_ORDER = case(
@@ -130,6 +134,60 @@ def create_app(
             latest_alert_at=latest,
             riskiest=riskiest,
         )
+
+    # ---- agents (T27): runs, their case files and their timelines -------------------------
+
+    # A run plus a few fields of its case file, if it has one. A LEFT OUTER JOIN keeps runs
+    # that have no case file yet (still running, or unfinished without a result).
+    run_list = select(
+        AgentRun.__table__,
+        Investigation.warehouse_id,
+        Investigation.product_id,
+        Investigation.pattern,
+        Investigation.confidence,
+    ).select_from(
+        AgentRun.__table__.outerjoin(Investigation, Investigation.run_id == AgentRun.run_id)
+    )
+
+    @app.get("/runs", response_model=list[RunOut], tags=["agents"])
+    def runs(
+        kind: str | None = Query(None, description="e.g. investigation"),
+        status: str | None = Query(None, description="e.g. running, finished"),
+        limit: int = Query(50, ge=1, le=500),
+    ):
+        """Agent runs, newest first."""
+        query = run_list
+        if kind:
+            query = query.where(AgentRun.kind == kind)
+        if status:
+            query = query.where(AgentRun.status == status)
+        return rows(query.order_by(AgentRun.run_id.desc()).limit(limit))
+
+    @app.get("/runs/{run_id}", response_model=RunDetailOut, tags=["agents"])
+    def run(run_id: int):
+        """One run, with its case file (if any) and every step it has taken so far."""
+        found = rows(run_list.where(AgentRun.run_id == run_id))
+        if not found:
+            raise HTTPException(status_code=404, detail=f"No run {run_id}")
+        case_rows = rows(select(Investigation.__table__).where(Investigation.run_id == run_id))
+        return {
+            **found[0],
+            "case": case_rows[0] if case_rows else None,
+            "steps": steps_after(run_id, 0),
+        }
+
+    def steps_after(run_id: int, after: int) -> list[dict]:
+        return rows(
+            select(AgentStep.__table__)
+            .where(AgentStep.run_id == run_id, AgentStep.step_id > after)
+            .order_by(AgentStep.step_id)
+        )
+
+    @app.get("/runs/{run_id}/steps", response_model=list[StepOut], tags=["agents"])
+    def run_steps(run_id: int, after: int = Query(0, ge=0, description="last step_id you have")):
+        """Only the steps newer than `after`. The dashboard asks this every 2 seconds while a
+        run is going, so each answer is small."""
+        return steps_after(run_id, after)
 
     @app.post("/ask", response_model=AskOut, tags=["questions"])
     def ask_question(body: AskIn):

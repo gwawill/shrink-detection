@@ -1,0 +1,223 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getJson } from "../api";
+import { formatDateTime, patternLabel } from "../format";
+import { Status } from "./Panel";
+
+const POLL_MS = 2000;
+const FULL_RELOAD_EVERY = 3; // also re-read the run itself (status, case file) every 3rd poll
+
+// One run: its case file on top, the timeline of steps underneath (specs/agent.md, 1.3).
+export default function RunDetail({ runId, onBack }) {
+  const { run, steps, error, loading } = useRun(runId);
+  const running = run?.status === "running";
+
+  return (
+    <div className="run-detail">
+      <button type="button" className="back" onClick={onBack}>
+        ← All runs
+      </button>
+      <Status loading={loading} error={error}>
+        {run && (
+          <>
+            <header className="run-header">
+              <div>
+                <h3>{subjectLabel(run)}</h3>
+                <p className="muted small">
+                  Run {run.run_id} · {run.trigger} · started {formatDateTime(run.started_at)}
+                  {run.finished_at && ` · took ${seconds(run.started_at, run.finished_at)} s`}
+                </p>
+              </div>
+              <StatusPill status={run.status} />
+            </header>
+
+            {run.case ? (
+              <CaseFile caseFile={run.case} />
+            ) : (
+              <p className="muted">
+                {running ? "No case file yet: the agent is still working." : noCaseReason(run)}
+              </p>
+            )}
+
+            <h4 className="timeline-title">
+              What the agent did{" "}
+              <span className="muted small">
+                {run.rounds} round(s), {run.tool_calls} tool call(s)
+                {run.stop_reason && run.stop_reason !== "finished" && ` · stopped: ${run.stop_reason}`}
+              </span>
+            </h4>
+            <ol className="timeline">
+              {steps.map((step) => (
+                <StepLine key={step.step_id} step={step} />
+              ))}
+              {running && <li className="thinking">Still working…</li>}
+            </ol>
+          </>
+        )}
+      </Status>
+    </div>
+  );
+}
+
+// Loads the run once, then, while it is running, asks only for steps newer than the last one
+// it has, every 2 seconds ("polling"). Stops asking as soon as the run is no longer running.
+function useRun(runId) {
+  const [run, setRun] = useState(null);
+  const [steps, setSteps] = useState([]);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const lastStep = useRef(0); // a "ref" keeps a value between renders without re-rendering
+
+  const loadAll = useCallback(async () => {
+    const body = await getJson(`/runs/${runId}`);
+    setRun(body);
+    setSteps(body.steps);
+    lastStep.current = body.steps.at(-1)?.step_id ?? 0;
+    return body.status;
+  }, [runId]);
+
+  useEffect(() => {
+    let timer = null;
+    let polls = 0;
+    let stopped = false;
+
+    async function poll() {
+      try {
+        polls += 1;
+        const newer = await getJson(`/runs/${runId}/steps?after=${lastStep.current}`);
+        if (newer.length) {
+          lastStep.current = newer.at(-1).step_id;
+          setSteps((old) => [...old, ...newer]);
+        }
+        // A result step means the case file is in; otherwise check the status now and then.
+        const finishedNow = newer.some((step) => step.kind === "result");
+        if (finishedNow || polls % FULL_RELOAD_EVERY === 0) {
+          if ((await loadAll()) !== "running") return; // done: stop polling
+        }
+        if (!stopped) timer = setTimeout(poll, POLL_MS);
+      } catch (err) {
+        setError(err.message);
+      }
+    }
+
+    loadAll()
+      .then((status) => {
+        setLoading(false);
+        if (status === "running" && !stopped) timer = setTimeout(poll, POLL_MS);
+      })
+      .catch((err) => {
+        setError(err.message);
+        setLoading(false);
+      });
+
+    return () => {
+      stopped = true; // the page moved on: stop polling
+      clearTimeout(timer);
+    };
+  }, [runId, loadAll]);
+
+  return { run, steps, error, loading };
+}
+
+function CaseFile({ caseFile }) {
+  return (
+    <section className="case">
+      <div className="case-top">
+        <PatternChip pattern={caseFile.pattern} />
+        <ConfidencePill level={caseFile.confidence} />
+      </div>
+      <p className="case-cause">{caseFile.likely_cause}</p>
+      {caseFile.confidence_reason && (
+        <p className="muted small">Why this confidence: {caseFile.confidence_reason}</p>
+      )}
+      {caseFile.evidence?.length > 0 && (
+        <>
+          <h4>Evidence</h4>
+          <ul className="evidence">
+            {caseFile.evidence.map((claim) => (
+              <li key={claim}>{claim}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {caseFile.next_action && (
+        <p className="next-action">
+          <strong>Next action:</strong> {caseFile.next_action}
+        </p>
+      )}
+    </section>
+  );
+}
+
+const STEP_KIND = {
+  tool_call: "looked up",
+  result: "handed in the case",
+  reminder: "was reminded to use a tool",
+  error: "hit an error",
+};
+
+function StepLine({ step }) {
+  const label = step.result_summary?.match(/^\[step \d+\]/)?.[0];
+  const summary = label ? step.result_summary.slice(label.length).trim() : step.result_summary;
+  return (
+    <li className={`step step-${step.kind}`}>
+      <div className="step-head">
+        <span className="step-round">Round {step.round}</span>
+        <span className="muted small">{step.agent}</span>
+        {label && <span className="step-label">{label}</span>}
+      </div>
+      <p>
+        <strong>
+          {STEP_KIND[step.kind] ?? step.kind}
+          {step.tool_name && step.kind !== "result" && <code> {step.tool_name}</code>}
+        </strong>
+        {step.reason && <span className="muted"> because {lowerFirst(step.reason)}</span>}
+      </p>
+      {summary && step.kind !== "result" && <p className="step-summary">{summary}</p>}
+      {step.arguments && Object.keys(step.arguments).length > 0 && (
+        <details>
+          <summary className="small muted">Details</summary>
+          <pre>{JSON.stringify(step.arguments, null, 2)}</pre>
+          {step.result_rows != null && <p className="small muted">{step.result_rows} row(s)</p>}
+        </details>
+      )}
+    </li>
+  );
+}
+
+// ---- small pieces shared with the runs list ----------------------------------------------
+
+export function subjectLabel(run) {
+  if (run.subject_type === "risk_score") return `Risk score ${run.subject_id.replace(":", " · ")}`;
+  if (run.subject_type === "alert") return `Live alert #${run.subject_id}`;
+  if (run.subject_type === "finding") return `Finding ${run.subject_id}`;
+  return run.kind;
+}
+
+export function StatusPill({ status }) {
+  return <span className={`status status-${status}`}>{status}</span>;
+}
+
+export function ConfidencePill({ level }) {
+  return <span className={`confidence confidence-${level}`}>{level} confidence</span>;
+}
+
+export function PatternChip({ pattern }) {
+  return (
+    <span className="chip" data-pattern={pattern === "unknown" ? "unexplained" : pattern}>
+      {pattern === "unknown" ? "Unknown cause" : patternLabel(pattern)}
+    </span>
+  );
+}
+
+function noCaseReason(run) {
+  if (run.status === "failed") return `The run failed: ${run.error ?? "unknown error"}`;
+  return `No case file: ${run.stop_reason ?? "the run ended without one"}.`;
+}
+
+function seconds(from, to) {
+  return Math.round((new Date(to) - new Date(from)) / 1000);
+}
+
+function lowerFirst(text) {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}

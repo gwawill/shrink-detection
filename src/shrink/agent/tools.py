@@ -333,7 +333,8 @@ class InvestigatorTools:
             }
             for hit in hits
         ]
-        return ToolOutput(format_rows(rows, empty="No notes found."), len(rows))
+        summary = f"{len(rows)} note(s), closest: {rows[0]['source']}" if rows else "no notes"
+        return ToolOutput(format_rows(rows, empty="No notes found."), len(rows), summary)
 
     def check_case(
         self, likely_cause, pattern, confidence, confidence_reason, evidence, next_action

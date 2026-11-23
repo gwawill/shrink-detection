@@ -91,7 +91,7 @@ class RiskScore(Base):
 class Alert(Base):
     __tablename__ = "alerts"
 
-    alert_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    alert_id: Mapped[int] = mapped_column(AutoId, primary_key=True, autoincrement=True)
     event_id: Mapped[str] = mapped_column(String, index=True)
     event_time: Mapped[datetime] = mapped_column(DateTime)
     event_type: Mapped[str] = mapped_column(String)

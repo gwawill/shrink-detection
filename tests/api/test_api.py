@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, insert
 from sqlalchemy.pool import StaticPool
 
 from shrink.api.app import create_app
-from shrink.db.models import Alert, Base, Finding, RiskScore
+from shrink.db.models import AgentRun, AgentStep, Alert, Base, Finding, Investigation, RiskScore
 from shrink.rag.answer import Answer, Source
 
 
@@ -44,6 +44,7 @@ def engine():
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
     tables = [Finding.__table__, RiskScore.__table__, Alert.__table__]
+    tables += [AgentRun.__table__, AgentStep.__table__, Investigation.__table__]
     Base.metadata.create_all(engine, tables=tables)
     with engine.begin() as connection:
         connection.execute(
@@ -109,7 +110,86 @@ def engine():
                 for i in range(3)
             ],
         )
+        add_agent_runs(connection)
     return engine
+
+
+def add_agent_runs(connection):
+    """Run 1 finished with a case file; run 2 is still going and has no case file yet."""
+    connection.execute(
+        insert(AgentRun),
+        [
+            {
+                "run_id": 1,
+                "kind": "investigation",
+                "trigger": "batch",
+                "subject_type": "risk_score",
+                "subject_id": "W3:P009",
+                "status": "finished",
+                "stop_reason": "finished",
+                "rounds": 3,
+                "model_calls": 3,
+                "tool_calls": 2,
+                "started_at": datetime(2026, 11, 22, 9, 0),
+                "finished_at": datetime(2026, 11, 22, 9, 1),
+            },
+            {
+                "run_id": 2,
+                "kind": "investigation",
+                "trigger": "live",
+                "subject_type": "alert",
+                "subject_id": "3",
+                "status": "running",
+                "stop_reason": None,
+                "rounds": 1,
+                "model_calls": 1,
+                "tool_calls": 1,
+                "started_at": datetime(2026, 11, 22, 10, 0),
+                "finished_at": None,
+            },
+        ],
+    )
+    step = {
+        "kind": "tool_call",
+        "tool_name": "stock_gaps",
+        "arguments": {"warehouse_id": "W3", "product_id": "P009"},
+        "reason": "see the gaps",
+        "result_summary": "[step 1] 12 units missing over 30 days",
+        "result_rows": 4,
+        "created_at": datetime(2026, 11, 22, 9, 0, 10),
+    }
+    connection.execute(
+        insert(AgentStep),
+        [
+            {**step, "step_id": 1, "run_id": 1, "agent": "investigator", "round": 1},
+            {
+                **step,
+                "step_id": 2,
+                "run_id": 1,
+                "agent": "investigator",
+                "round": 2,
+                "kind": "result",
+                "tool_name": "submit_case",
+                "arguments": None,
+            },
+            {**step, "step_id": 3, "run_id": 2, "agent": "investigator", "round": 1},
+            {**step, "step_id": 4, "run_id": 2, "agent": "investigator", "round": 1},
+        ],
+    )
+    connection.execute(
+        insert(Investigation),
+        {
+            "run_id": 1,
+            "warehouse_id": "W3",
+            "product_id": "P009",
+            "likely_cause": "Expensive stock goes missing at night.",
+            "pattern": "expensive_products",
+            "confidence": "medium",
+            "confidence_reason": "Most losses are on the night shift.",
+            "evidence": ["12 units missing [step 1]"],
+            "next_action": "Recount P009 after the next night shift.",
+        },
+    )
 
 
 def fake_answerer(question):
@@ -196,4 +276,40 @@ def test_ask_rejects_an_empty_question(client):
 def test_docs_page_works(client):
     assert client.get("/docs").status_code == 200
     paths = client.get("/openapi.json").json()["paths"]
-    assert {"/findings", "/risk-scores", "/alerts", "/summary", "/ask"} <= set(paths)
+    assert {"/findings", "/risk-scores", "/alerts", "/summary", "/ask", "/runs"} <= set(paths)
+
+
+# ---- agents (T27) ---------------------------------------------------------------------------
+
+
+def test_runs_newest_first_with_their_case_fields(client):
+    body = client.get("/runs").json()
+    assert [r["run_id"] for r in body] == [2, 1]
+    running, finished = body
+    assert running["status"] == "running" and running["pattern"] is None  # no case file yet
+    assert (finished["pattern"], finished["confidence"], finished["product_id"]) == (
+        "expensive_products",
+        "medium",
+        "P009",
+    )
+
+
+def test_runs_can_be_filtered(client):
+    assert [r["run_id"] for r in client.get("/runs?status=finished").json()] == [1]
+    assert client.get("/runs?kind=discovery").json() == []
+
+
+def test_one_run_with_its_case_and_steps(client):
+    body = client.get("/runs/1").json()
+    assert body["case"]["evidence"] == ["12 units missing [step 1]"]
+    assert [s["step_id"] for s in body["steps"]] == [1, 2]
+    assert body["steps"][0]["arguments"] == {"warehouse_id": "W3", "product_id": "P009"}
+    running = client.get("/runs/2").json()
+    assert running["case"] is None and len(running["steps"]) == 2
+    assert client.get("/runs/99").status_code == 404
+
+
+def test_steps_after_returns_only_newer_steps(client):
+    assert [s["step_id"] for s in client.get("/runs/2/steps").json()] == [3, 4]
+    assert [s["step_id"] for s in client.get("/runs/2/steps?after=3").json()] == [4]
+    assert client.get("/runs/2/steps?after=4").json() == []
