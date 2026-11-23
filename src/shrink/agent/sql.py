@@ -27,7 +27,11 @@ from typing import Any
 
 import sqlglot
 from databricks.sdk import WorkspaceClient
-from databricks.sdk.service.sql import ExecuteStatementRequestOnWaitTimeout, StatementState
+from databricks.sdk.service.sql import (
+    ExecuteStatementRequestOnWaitTimeout,
+    StatementParameterListItem,
+    StatementState,
+)
 from dotenv import load_dotenv
 from sqlglot import exp
 
@@ -74,7 +78,7 @@ _FORBIDDEN = tuple(
 _FILE_HINTS = ("/volumes/", "dbfs:", "s3://", "abfss://", "gs://", "file:")
 
 
-def check_sql(sql: str) -> str:
+def check_sql(sql: str, add_limit: bool = True) -> str:
     """Layer 1. Return the query as it will run (with a LIMIT), or raise ValueError saying why
     it is refused. The message is written for the agent, so it can fix its query."""
     try:
@@ -109,7 +113,7 @@ def check_sql(sql: str) -> str:
                 f"table {table.name!r} is not allowed. Allowed: {', '.join(ALLOWED_TABLES)}"
             )
 
-    if query.args.get("limit") is None:
+    if add_limit and query.args.get("limit") is None:
         query = query.limit(MAX_ROWS)
     return query.sql(dialect="databricks")
 
@@ -139,8 +143,13 @@ class SqlRunner:
             return warehouse.id
         raise RuntimeError("No SQL warehouse found. Set SQL_WAREHOUSE_ID in .env.")
 
-    def query(self, sql: str, row_limit: int = MAX_ROWS) -> tuple[list[str], list[list[Any]], int]:
-        """Run SQL as-is (already checked). Returns (columns, rows, total row count)."""
+    def query(
+        self, sql: str, row_limit: int = MAX_ROWS, parameters: dict[str, str] | None = None
+    ) -> tuple[list[str], list[list[Any]], int]:
+        """Run SQL as-is (already checked). Returns (columns, rows, total row count).
+
+        `parameters` fills in placeholders such as `:start_date`. Databricks substitutes them
+        safely, as values, never by pasting text into the query."""
         response = self.client.statement_execution.execute_statement(
             statement=sql,
             warehouse_id=self.warehouse_id,
@@ -149,6 +158,11 @@ class SqlRunner:
             wait_timeout=f"{WAIT_SECONDS}s",
             on_wait_timeout=ExecuteStatementRequestOnWaitTimeout.CANCEL,  # after 50 s: give up
             row_limit=row_limit,
+            parameters=[
+                StatementParameterListItem(name=name, value=value, type="DATE")
+                for name, value in (parameters or {}).items()
+            ]
+            or None,
         )
         state = response.status.state if response.status else None
         if state != StatementState.SUCCEEDED:

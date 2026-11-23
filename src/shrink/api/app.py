@@ -27,7 +27,15 @@ from shrink.api.schemas import (
     StepOut,
     SummaryOut,
 )
-from shrink.db.models import AgentRun, AgentStep, Alert, Finding, Investigation, RiskScore
+from shrink.db.models import (
+    AgentRun,
+    AgentStep,
+    Alert,
+    CandidateCheck,
+    Finding,
+    Investigation,
+    RiskScore,
+)
 
 # Pattern-level findings first (they explain the "how"), then products by dollar value.
 LEVEL_ORDER = case(
@@ -165,15 +173,22 @@ def create_app(
 
     @app.get("/runs/{run_id}", response_model=RunDetailOut, tags=["agents"])
     def run(run_id: int):
-        """One run, with its case file (if any) and every step it has taken so far."""
+        """One run, with its case file (if any), the rules it proposed (discovery runs), and
+        every step it has taken so far."""
         found = rows(run_list.where(AgentRun.run_id == run_id))
         if not found:
             raise HTTPException(status_code=404, detail=f"No run {run_id}")
         case_rows = rows(select(Investigation.__table__).where(Investigation.run_id == run_id))
+        checks = rows(
+            select(CandidateCheck.__table__)
+            .where(CandidateCheck.run_id == run_id)
+            .order_by(CandidateCheck.check_id)
+        )
         return {
             **found[0],
             "case": case_rows[0] if case_rows else None,
             "steps": steps_after(run_id, 0),
+            "checks": checks,
         }
 
     def steps_after(run_id: int, after: int) -> list[dict]:

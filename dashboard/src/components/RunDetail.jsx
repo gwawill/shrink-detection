@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson } from "../api";
-import { formatDateTime, patternLabel } from "../format";
+import { formatDateTime, formatPercent, patternLabel } from "../format";
 import { Status } from "./Panel";
 
 const POLL_MS = 2000;
@@ -30,7 +30,9 @@ export default function RunDetail({ runId, onBack }) {
               <StatusPill status={run.status} />
             </header>
 
-            {run.case ? (
+            {run.kind === "discovery" ? (
+              <CandidateChecks checks={run.checks ?? []} running={running} />
+            ) : run.case ? (
               <CaseFile caseFile={run.case} />
             ) : (
               <p className="muted">
@@ -190,6 +192,7 @@ export function subjectLabel(run) {
   if (run.subject_type === "risk_score") return `Risk score ${run.subject_id.replace(":", " · ")}`;
   if (run.subject_type === "alert") return `Live alert #${run.subject_id}`;
   if (run.subject_type === "finding") return `Finding ${run.subject_id}`;
+  if (run.kind === "discovery") return "Discovery run";
   return run.kind;
 }
 
@@ -220,4 +223,71 @@ function seconds(from, to) {
 
 function lowerFirst(text) {
   return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+// A discovery run's result (T31): the rules it proposes, each scored on the development period
+// (which the agent tuned on) and the held-out period (which it never saw). Read-only: a person
+// reads them and decides whether a rule should join detection.
+function CandidateChecks({ checks, running }) {
+  if (checks.length === 0) {
+    return (
+      <p className="muted">
+        {running
+          ? "No rules yet: the agent is still exploring."
+          : "The agent proposed no rules: nothing held up."}
+      </p>
+    );
+  }
+  return (
+    <section className="case">
+      <h4>Proposed rules</h4>
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th className="right">Precision</th>
+            <th className="right">Explained loss</th>
+            <th className="right">Overlap</th>
+          </tr>
+        </thead>
+        <tbody>
+          {checks.map((check) => (
+            <tr key={check.check_id}>
+              <td>
+                <strong>{check.name}</strong>
+                <p className="muted small">{check.hypothesis}</p>
+                <details>
+                  <summary className="small muted">SQL</summary>
+                  <pre>{check.sql}</pre>
+                </details>
+              </td>
+              <td className="right">
+                <ScorePair dev={check.dev_precision} held={check.heldout_precision} />
+              </td>
+              <td className="right">
+                <ScorePair dev={check.dev_explained_loss} held={check.heldout_explained_loss} />
+              </td>
+              <td className="right">
+                <ScorePair dev={check.dev_overlap} held={check.heldout_overlap} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small">
+        Each score shows the held-out period first (data the agent never saw scores for), then
+        the development period in brackets. Good rules keep high precision and explained loss,
+        and low overlap, on held-out data.
+      </p>
+    </section>
+  );
+}
+
+function ScorePair({ dev, held }) {
+  return (
+    <>
+      <strong>{formatPercent(held)}</strong>{" "}
+      <span className="muted small">({formatPercent(dev)})</span>
+    </>
+  );
 }

@@ -122,9 +122,25 @@ class CaseOut(BaseModel):
     objections_answered: str | None
 
 
+class CheckOut(BaseModel):
+    """A rule the discovery agent proposes, with its scores on both periods (T31)."""
+
+    check_id: int
+    name: str
+    hypothesis: str
+    sql: str
+    dev_precision: float | None
+    dev_explained_loss: float | None
+    dev_overlap: float | None
+    heldout_precision: float | None
+    heldout_explained_loss: float | None
+    heldout_overlap: float | None
+
+
 class RunDetailOut(RunOut):
     case: CaseOut | None
     steps: list[StepOut]
+    checks: list[CheckOut] = Field(default_factory=list, description="discovery runs only")
 
 
 class AskOut(BaseModel):

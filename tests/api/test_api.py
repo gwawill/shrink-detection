@@ -8,7 +8,16 @@ from sqlalchemy import create_engine, insert
 from sqlalchemy.pool import StaticPool
 
 from shrink.api.app import create_app
-from shrink.db.models import AgentRun, AgentStep, Alert, Base, Finding, Investigation, RiskScore
+from shrink.db.models import (
+    AgentRun,
+    AgentStep,
+    Alert,
+    Base,
+    CandidateCheck,
+    Finding,
+    Investigation,
+    RiskScore,
+)
 from shrink.rag.answer import Answer, Source
 
 
@@ -45,6 +54,7 @@ def engine():
     )
     tables = [Finding.__table__, RiskScore.__table__, Alert.__table__]
     tables += [AgentRun.__table__, AgentStep.__table__, Investigation.__table__]
+    tables += [CandidateCheck.__table__]
     Base.metadata.create_all(engine, tables=tables)
     with engine.begin() as connection:
         connection.execute(
@@ -313,3 +323,37 @@ def test_steps_after_returns_only_newer_steps(client):
     assert [s["step_id"] for s in client.get("/runs/2/steps").json()] == [3, 4]
     assert [s["step_id"] for s in client.get("/runs/2/steps?after=3").json()] == [4]
     assert client.get("/runs/2/steps?after=4").json() == []
+
+
+def test_a_discovery_run_includes_its_proposed_rules(client, engine):
+    with engine.begin() as connection:
+        connection.execute(
+            insert(AgentRun),
+            {
+                "run_id": 3,
+                "kind": "discovery",
+                "trigger": "manual",
+                "status": "finished",
+                "rounds": 6,
+                "model_calls": 6,
+                "tool_calls": 5,
+                "started_at": datetime(2026, 11, 23, 9, 0),
+            },
+        )
+        connection.execute(
+            insert(CandidateCheck),
+            {
+                "check_id": 1,
+                "run_id": 3,
+                "name": "returns without sales",
+                "hypothesis": "Returns are recorded for products that were not sold.",
+                "sql": "SELECT warehouse_id, product_id FROM silver_stock_events",
+                "dev_precision": 0.9,
+                "heldout_precision": 0.8,
+            },
+        )
+    body = client.get("/runs/3").json()
+    assert body["case"] is None
+    assert [c["name"] for c in body["checks"]] == ["returns without sales"]
+    assert body["checks"][0]["heldout_precision"] == 0.8
+    assert client.get("/runs/1").json()["checks"] == []  # investigations have none
