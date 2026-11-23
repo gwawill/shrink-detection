@@ -29,6 +29,7 @@ class Dataset:
     live_events: pd.DataFrame  # the days after the history, streamed through Kafka (T13)
     stats: SimulationStats
     answer_key: dict | None  # None when no shrink was planted
+    hidden_key: dict | None  # the secret S5 answer key (T30); None unless plant_hidden
     quality_key: dict  # every duplicate and broken row in delivered_events
 
     def tables(self) -> dict[str, pd.DataFrame]:
@@ -49,7 +50,7 @@ def generate(cfg: GeneratorConfig | None = None) -> Dataset:
     fake = Faker("en_US")
     fake.seed_instance(cfg.seed)
     world = build_world(cfg, rng, fake)
-    events, live_events, stats, answer_key = simulate_events(cfg, world, rng)
+    events, live_events, stats, answer_key, hidden_key = simulate_events(cfg, world, rng)
     delivered, quality_key = deliver(cfg, events)
     return Dataset(
         config=cfg,
@@ -59,6 +60,7 @@ def generate(cfg: GeneratorConfig | None = None) -> Dataset:
         live_events=live_events,
         stats=stats,
         answer_key=answer_key,
+        hidden_key=hidden_key,
         quality_key=quality_key,
     )
 
@@ -76,6 +78,15 @@ def write_dataset(dataset: Dataset, out_dir: Path) -> dict[str, Path]:
             path = out_dir / f"{name}.json"
             path.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
             paths[name] = path
+    # The secret answer key goes in its own subfolder; the upload sends it to `_hidden/` in the
+    # Volume, which no agent tool can read (T30).
+    if dataset.hidden_key is not None:
+        hidden_dir = out_dir / "hidden"
+        hidden_dir.mkdir(exist_ok=True)
+        paths["answer_key_hidden"] = hidden_dir / "answer_key_hidden.json"
+        paths["answer_key_hidden"].write_text(
+            json.dumps(dataset.hidden_key, indent=2) + "\n", encoding="utf-8"
+        )
     # Live events go in a subfolder: the upload script only sends files directly in `out_dir`,
     # so they never land in the Volume as history.
     live_dir = out_dir / "live"

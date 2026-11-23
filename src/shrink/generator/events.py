@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 
 from shrink.generator.config import GeneratorConfig
+from shrink.generator.hidden import build_hidden_key, fake_returns, make_hidden_plan
 from shrink.generator.scenarios import (
     BAD_RECEIPT_CHANCE,
     EXTRA_TRANSFER_CHANCE,
@@ -96,9 +97,10 @@ def daily_demand(prices: np.ndarray) -> np.ndarray:
 
 def simulate_events(
     cfg: GeneratorConfig, world: World, rng: np.random.Generator
-) -> tuple[pd.DataFrame, pd.DataFrame, SimulationStats, dict | None]:
+) -> tuple[pd.DataFrame, pd.DataFrame, SimulationStats, dict | None, dict | None]:
     """Return the history events, the live events (the `live_days` after the history), run
-    statistics, and the answer key (None when no shrink is planted)."""
+    statistics, the answer key (None when no shrink is planted), and the secret answer key for
+    the hidden scenario (None unless `plant_hidden`)."""
     warehouses = world.warehouses["warehouse_id"].tolist()
     products = world.products["product_id"].tolist()
     n_w, n_p = len(warehouses), len(products)
@@ -392,6 +394,15 @@ def simulate_events(
                         incoming_orders[(d + lag, w, p)].append(qty)
 
     events = pd.DataFrame(rows, columns=EVENT_COLUMNS[1:] + _INTERNAL_COLUMNS)
+
+    # S5, the secret scenario (T30): fake returns added after the simulation, with their own
+    # random numbers, so nothing above changes when it is switched on.
+    hidden_plan = make_hidden_plan(cfg, world) if cfg.plant_hidden else None
+    if hidden_plan:
+        extra = fake_returns(cfg, world, hidden_plan)
+        extra["_row"] = range(len(events), len(events) + len(extra))
+        types = events.dtypes.to_dict()
+        events = pd.concat([events, extra[events.columns]], ignore_index=True).astype(types)
     # A stable sort keeps same-second events in the order they were applied.
     events = events.sort_values("event_time", kind="stable").reset_index(drop=True)
     events.insert(0, "event_id", [f"EV{i:07d}" for i in range(1, len(events) + 1)])
@@ -400,6 +411,7 @@ def simulate_events(
     if shrink:
         row_to_event_id = dict(zip(events["_row"], events["event_id"], strict=True))
         answer_key = build_answer_key(cfg, world, shrink, log, events, row_to_event_id)
+    hidden_key = build_hidden_key(cfg, world, hidden_plan, events) if hidden_plan else None
 
     # History is everything before the first live business day (05:00 on day `cfg.days`).
     live_start = (
@@ -409,7 +421,7 @@ def simulate_events(
     is_live = events["event_time"] >= live_start
     history = events[~is_live].reset_index(drop=True)
     live = events[is_live].reset_index(drop=True)
-    return history, live, stats, answer_key
+    return history, live, stats, answer_key, hidden_key
 
 
 def _pick(rng: np.random.Generator, options: list[str]) -> str:

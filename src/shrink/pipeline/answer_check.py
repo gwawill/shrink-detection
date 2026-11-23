@@ -6,10 +6,17 @@ Only two planted scenarios make the books disagree with the shelf:
 (S2 and S3 change the books and the shelf together, so they leave no gap. Later detection steps
 find them in other ways.)
 
+When the secret fifth scenario is planted (T30), a third one does too:
+- S5 return fraud: returns are recorded that never happened.
+Its answer key is a separate file; `load_answer_key` merges it in when it exists, so its gaps
+count as planted rather than as noise or false alarms.
+
 So at every other warehouse and product, gaps must be only small counting noise. At S1 and S4
 places, the gaps must add up to the planted losses, give or take that same noise.
 """
 
+import json
+import os
 from collections.abc import Mapping
 
 import pandas as pd
@@ -17,6 +24,21 @@ import pandas as pd
 # The generator miscounts by at most 2 units, and a miscount shows up twice (once at the wrong
 # count, and reversed at the next one). So noise can add up to at most 4 units for one product.
 NOISE_TOLERANCE = 4
+
+
+def load_answer_key(volume_path: str) -> dict:
+    """The answer key from the Volume, with the secret S5 key merged in if it was uploaded."""
+    with open(f"{volume_path}/answer_key/answer_key.json", encoding="utf-8") as handle:
+        answer_key = json.load(handle)
+    hidden_path = f"{volume_path}/_hidden/answer_key_hidden.json"
+    if os.path.exists(hidden_path):
+        with open(hidden_path, encoding="utf-8") as handle:
+            answer_key = merge_hidden(answer_key, json.load(handle))
+    return answer_key
+
+
+def merge_hidden(answer_key: dict, hidden_key: dict) -> dict:
+    return {**answer_key, "scenarios": [*answer_key["scenarios"], *hidden_key["scenarios"]]}
 
 
 def planted_losses(answer_key: dict, event_time_of: Mapping[str, pd.Timestamp]) -> pd.DataFrame:
@@ -41,6 +63,17 @@ def planted_losses(answer_key: dict, event_time_of: Mapping[str, pd.Timestamp]) 
         short = incident["units_recorded"] - incident["units_arrived"]
         when = pd.Timestamp(event_time_of[incident["event_id"]])
         rows.append((s4["warehouse_id"], incident["product_id"], when, short))
+    if "S5" in scenarios:  # the secret scenario: each fake return is a unit the shelf lacks
+        s5 = scenarios["S5"]
+        for incident in s5["incidents"]:
+            rows.append(
+                (
+                    s5["warehouse_id"],
+                    incident["product_id"],
+                    pd.Timestamp(incident["time"]),
+                    incident["units"],
+                )
+            )
     return pd.DataFrame(rows, columns=["warehouse_id", "product_id", "time", "units"])
 
 
@@ -72,7 +105,7 @@ def check_gaps(position: pd.DataFrame, losses: pd.DataFrame) -> dict[str, bool]:
         "gaps at planted shrink add up to the answer key (within noise)": bool(
             ((planted["total_gap"] - planted["expected"]).abs() <= NOISE_TOLERANCE).all()
         ),
-        "every planted theft and bad-receiving product has a positive gap": bool(
+        "every planted product with a real loss has a positive gap": bool(
             (planted.loc[planted["expected"] > NOISE_TOLERANCE, "total_gap"] > 0).all()
         ),
     }
@@ -107,7 +140,7 @@ def score_findings(
 
     rows = []
     for scenario_id in ("S1", "S4"):
-        pairs = [p for p in truth.index if scenario_of[p]["scenario_id"] == scenario_id]
+        pairs = [p for p in truth.index if scenario_of.get(p, {}).get("scenario_id") == scenario_id]
         found = [p for p in pairs if p in flagged]
         planted_units = int(sum(truth[p] for p in pairs))
         caught_units = int(sum(truth[p] for p in found))

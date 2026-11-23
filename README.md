@@ -364,6 +364,12 @@ consumer and producer, which also stay on the PC.
 - **New data:** change the seed (`uv run python -m shrink.generator --seed 7`), upload, and run
   B2 to B4 again. Bronze reloads replaced files and Silver keeps only the newest version.
 - **Send the live events again:** `uv run python -m shrink.streaming.produce --from-start`.
+- **Plant the secret fifth scenario (T30)** for the discovery agent:
+  `uv run python -m shrink.generator --with-hidden`, then upload. Its answer key goes to
+  `hidden/` locally and `_hidden/` in the Volume, where no agent tool can read it. Extra history
+  events shift the live events' ids, so restart the live stream too: in Catalog Explorer drop
+  the table `bronze_live_events` and delete `raw/_checkpoints/bronze_live_events`, run B2, then
+  send live events again with `--from-start`.
 - **Forget what Bronze has loaded:** delete the folder `/Volumes/workspace/shrink_poc/raw/_checkpoints`
   in Catalog Explorer and drop the Bronze tables; the next `01_bronze` loads everything again.
 

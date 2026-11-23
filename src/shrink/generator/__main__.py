@@ -15,10 +15,20 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--honest", action="store_true", help="Do not plant any shrink (no answer key)."
     )
+    parser.add_argument(
+        "--with-hidden",
+        action="store_true",
+        help="Also plant the secret fifth scenario for the discovery agent (T30).",
+    )
     args = parser.parse_args(argv)
 
     dataset = generate(
-        GeneratorConfig(seed=args.seed, days=args.days, plant_shrink=not args.honest)
+        GeneratorConfig(
+            seed=args.seed,
+            days=args.days,
+            plant_shrink=not args.honest,
+            plant_hidden=args.with_hidden,
+        )
     )
     paths = write_dataset(dataset, args.out)
     tables = {**dataset.tables(), "live_events": dataset.live_events}
@@ -37,6 +47,9 @@ def main(argv: list[str] | None = None) -> None:
             f"{s['scenario_id']} {s['type']:<24} {len(s['incidents']):>4} incidents  "
             f"{s['units_lost']:>5} units  ${s['value_lost']:>10,.2f}"
         )
+    if dataset.hidden_key:
+        # Only that it exists: its details stay in the file, away from the screen.
+        print("S5 hidden scenario planted (details in hidden/answer_key_hidden.json)")
 
 
 if __name__ == "__main__":

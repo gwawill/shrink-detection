@@ -36,18 +36,23 @@ repo_src = os.path.abspath(os.path.join(os.getcwd(), "..", "src"))
 if repo_src not in sys.path:
     sys.path.insert(0, repo_src)
 
-import json
 
 import pandas as pd
 from pyspark.sql import functions as F
 
-from shrink.pipeline.answer_check import planted_losses, score_findings, visible_losses
+from shrink.pipeline.answer_check import (
+    load_answer_key,
+    planted_losses,
+    score_findings,
+    visible_losses,
+)
 from shrink.pipeline.config import VOLUME_PATH, table_name
 from shrink.pipeline.detection import find_gap_findings
 from shrink.pipeline.patterns import (
     ALL_FINDINGS_SCHEMA,
     build_findings,
     false_alarms,
+    hidden_found_as_unexplained,
     scenario_matches,
 )
 
@@ -136,8 +141,8 @@ display(
 
 # COMMAND ----------
 
-with open(f"{VOLUME_PATH}/answer_key/answer_key.json", encoding="utf-8") as handle:
-    answer_key = json.load(handle)
+# The answer key, plus the secret S5 key (T30) when it has been uploaded to `_hidden/`.
+answer_key = load_answer_key(VOLUME_PATH)
 
 s4_ids = [
     incident["event_id"]
@@ -173,6 +178,15 @@ checks = {
     **{f"{sid} found as {labels[sid]}": found for sid, found in matches.items()},
     f"false alarms under 10% ({len(wrong)} of {len(findings)} = {share:.0%})": share < 0.10,
 }
+# The secret scenario (T30): no rule knows return fraud, so its products should be flagged as
+# "unexplained". That is where the discovery agent will start looking.
+hidden_hit, hidden_found = hidden_found_as_unexplained(
+    findings, answer_key, set(visible_losses(position, losses).index)
+)
+if hidden_hit:
+    checks[f"S5 products flagged as unexplained ({hidden_found} of {hidden_hit})"] = (
+        hidden_found >= hidden_hit / 2
+    )
 for name, passed in checks.items():
     print(f"{'PASS' if passed else 'FAIL'}  {name}")
 if len(wrong):

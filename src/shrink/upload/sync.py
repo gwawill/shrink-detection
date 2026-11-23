@@ -9,10 +9,14 @@ folder (which is what the Bronze step reads):
         products/products.parquet
         answer_key/answer_key.json
         notes/notes.json                    the incident notes, for 08_build_index (T23)
+        _hidden/answer_key_hidden.json      the secret S5 answer key, only if planted (T30)
         ...
 
-Only the files directly in the generated folder are uploaded, plus the `notes/` subfolder. The
-`live/` subfolder stays on the PC: its events travel through Kafka instead.
+Only the files directly in the generated folder are uploaded, plus the `notes/` and `hidden/`
+subfolders. The `live/` subfolder stays on the PC: its events travel through Kafka instead.
+
+`_hidden/` starts with an underscore like `_checkpoints/`: it is not a table, so Bronze never
+loads it, and the agents' SQL tool refuses any path in the Volume, so no agent can read it.
 """
 
 import hashlib
@@ -28,7 +32,7 @@ from shrink.pipeline.config import VOLUME_PATH
 DEFAULT_VOLUME = VOLUME_PATH
 MANIFEST_NAME = "_manifest.json"
 UPLOAD_SUFFIXES = {".parquet", ".json"}
-UPLOAD_SUBFOLDERS = ("notes",)
+UPLOAD_SUBFOLDERS = ("notes", "hidden")
 
 
 @dataclass
@@ -40,7 +44,10 @@ class UploadPlan:
 
 
 def remote_path_for(local_file: Path) -> str:
-    """`stock_events.parquet` goes to `stock_events/stock_events.parquet`."""
+    """`stock_events.parquet` goes to `stock_events/stock_events.parquet`; anything in the local
+    `hidden/` folder goes to `_hidden/` (T30)."""
+    if local_file.parent.name == "hidden":
+        return f"_hidden/{local_file.name}"
     return f"{local_file.stem}/{local_file.name}"
 
 

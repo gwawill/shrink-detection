@@ -345,6 +345,21 @@ def build_findings(
     return found[ALL_FINDING_COLUMNS]
 
 
+def hidden_found_as_unexplained(findings: pd.DataFrame, answer_key: dict, true_products: set):
+    """For the secret scenario (T30): (products with a visible S5 loss, how many of them have an
+    "unexplained" product finding). The discovery agent starts from exactly these findings."""
+    s5 = next((s for s in answer_key["scenarios"] if s["scenario_id"] == "S5"), None)
+    if s5 is None:
+        return 0, 0
+    hit = {pair for pair in true_products if pair[0] == s5["warehouse_id"]}
+    hit &= {(s5["warehouse_id"], product) for product in s5["product_ids"]}
+    unexplained = findings[
+        (findings["level"] == "product") & (findings["pattern"] == "unexplained")
+    ]
+    found = hit & set(zip(unexplained["warehouse_id"], unexplained["product_id"], strict=True))
+    return len(hit), len(found)
+
+
 def scenario_matches(findings: pd.DataFrame, answer_key: dict) -> dict[str, bool]:
     """For each scenario: is there a pattern finding with the right label at the right place?"""
     s = {scenario["scenario_id"]: scenario for scenario in answer_key["scenarios"]}
@@ -379,6 +394,9 @@ def false_alarms(findings: pd.DataFrame, answer_key: dict, true_products: set) -
         s["S1"]["warehouse_id"]: "expensive_products",
         s["S4"]["warehouse_id"]: "one_dock",
     }
+    if "S5" in s:
+        # The secret scenario (T30): no rule knows it, so its products are rightly "unexplained".
+        expected_label[s["S5"]["warehouse_id"]] = "unexplained"
 
     def is_true(row) -> bool:
         if row.level == "product":

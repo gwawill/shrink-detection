@@ -109,14 +109,12 @@ display(
 
 # COMMAND ----------
 
-import json
-
 import pandas as pd
 
-from shrink.pipeline.answer_check import check_gaps, planted_losses
+from shrink.pipeline.answer_check import check_gaps, load_answer_key, planted_losses
 
-with open(f"{VOLUME_PATH}/answer_key/answer_key.json", encoding="utf-8") as handle:
-    answer_key = json.load(handle)
+# The answer key, plus the secret S5 key (T30) when it has been uploaded to `_hidden/`.
+answer_key = load_answer_key(VOLUME_PATH)
 
 s4_ids = [
     incident["event_id"]

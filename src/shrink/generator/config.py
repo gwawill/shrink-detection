@@ -20,6 +20,10 @@ class GeneratorConfig:
     # Mix the four planted shrink scenarios (FR-2) into the honest events.
     plant_shrink: bool = True
 
+    # Also plant the secret fifth scenario, S5 return fraud (T30), for testing the discovery
+    # agent. Its answer key goes to a separate file (hidden/answer_key_hidden.json).
+    plant_hidden: bool = False
+
     # Delivery problems for Silver to clean up (T07): the share of events sent twice, and how
     # many broken rows to add for each data-quality reason.
     duplicate_rate: float = 0.002
