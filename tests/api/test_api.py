@@ -357,3 +357,57 @@ def test_a_discovery_run_includes_its_proposed_rules(client, engine):
     assert [c["name"] for c in body["checks"]] == ["returns without sales"]
     assert body["checks"][0]["heldout_precision"] == 0.8
     assert client.get("/runs/1").json()["checks"] == []  # investigations have none
+
+
+# ---- cases: the agents' results in one list -------------------------------------------------
+
+
+def add_case(connection, run_id, subject_type, subject_id, warehouse_id, product_id, cause):
+    connection.execute(
+        insert(AgentRun),
+        {
+            "run_id": run_id,
+            "kind": "investigation",
+            "trigger": "batch",
+            "subject_type": subject_type,
+            "subject_id": subject_id,
+            "status": "finished",
+            "stop_reason": "finished",
+            "started_at": datetime(2026, 11, 23, 9, run_id),
+            "finished_at": datetime(2026, 11, 23, 9, run_id + 1),
+        },
+    )
+    connection.execute(
+        insert(Investigation),
+        {
+            "run_id": run_id,
+            "warehouse_id": warehouse_id,
+            "product_id": product_id,
+            "likely_cause": cause,
+            "pattern": "unknown",
+            "confidence": "low",
+            "next_action": "Recount it.",
+        },
+    )
+
+
+def test_cases_show_the_newest_case_per_subject_with_its_risk(client, engine):
+    with engine.begin() as connection:
+        # W3:P009 is investigated again; a finding at W5 has no risk score.
+        add_case(connection, 5, "risk_score", "W3:P009", "W3", "P009", "Newer view of P009.")
+        add_case(connection, 6, "finding", "P-W5-D2-receiving", "W5", None, "Dock W5-D2.")
+    body = client.get("/cases").json()
+    assert [c["run_id"] for c in body] == [6, 5]  # newest first; run 2 has no case file
+    finding_case, risk_case = body
+    assert finding_case["risk_score"] is None
+    assert risk_case["likely_cause"] == "Newer view of P009."  # not run 1's older case
+    assert risk_case["runs"] == 2
+    assert (risk_case["risk_rank"], risk_case["risk_score"]) == (9, 0.91)
+    assert risk_case["next_action"] == "Recount it."
+
+
+def test_cases_are_empty_before_any_agent_has_run(engine):
+    with engine.begin() as connection:
+        connection.execute(Investigation.__table__.delete())
+    client = TestClient(create_app(lambda: engine, lambda: fake_answerer))
+    assert client.get("/cases").json() == []

@@ -1026,3 +1026,14 @@ tr.clickable:focus-visible {
     font-size: 1.6rem;
   }
 }
+
+/* The Cases tab: the cause and next action are sentences, so let them wrap. */
+.case-list td.case-text {
+  min-width: 200px;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.case-list td.case-text .chip {
+  margin-bottom: 4px;
+}

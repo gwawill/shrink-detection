@@ -18,6 +18,7 @@ from shrink.api.schemas import (
     AlertOut,
     AskIn,
     AskOut,
+    CaseListOut,
     FindingOut,
     PatternTotal,
     RiskScoreOut,
@@ -170,6 +171,54 @@ def create_app(
         if status:
             query = query.where(AgentRun.status == status)
         return rows(query.order_by(AgentRun.run_id.desc()).limit(limit))
+
+    @app.get("/cases", response_model=list[CaseListOut], tags=["agents"])
+    def cases(limit: int = Query(50, ge=1, le=500)):
+        """The agents' results in one list: the newest case file for each subject they have
+        investigated, next to that product's current risk score. Newest first."""
+        # Step 1: for each subject, the newest run that produced a case file, and how many did.
+        newest = (
+            select(
+                AgentRun.subject_type,
+                AgentRun.subject_id,
+                func.max(AgentRun.run_id).label("run_id"),
+                func.count().label("runs"),
+            )
+            .join(Investigation, Investigation.run_id == AgentRun.run_id)
+            .group_by(AgentRun.subject_type, AgentRun.subject_id)
+            .subquery()
+        )
+        # Step 2: that run's case file, plus the risk score if the product still has one.
+        query = (
+            select(
+                newest.c.run_id,
+                newest.c.runs,
+                newest.c.subject_type,
+                newest.c.subject_id,
+                AgentRun.kind,
+                AgentRun.trigger,
+                AgentRun.status,
+                AgentRun.finished_at,
+                Investigation.warehouse_id,
+                Investigation.product_id,
+                Investigation.likely_cause,
+                Investigation.pattern,
+                Investigation.confidence,
+                Investigation.next_action,
+                RiskScore.risk_score,
+                RiskScore.risk_rank,
+            )
+            .select_from(newest)
+            .join(AgentRun, AgentRun.run_id == newest.c.run_id)
+            .join(Investigation, Investigation.run_id == newest.c.run_id)
+            .outerjoin(
+                RiskScore,
+                (RiskScore.warehouse_id == Investigation.warehouse_id)
+                & (RiskScore.product_id == Investigation.product_id),
+            )
+            .order_by(newest.c.run_id.desc())
+        )
+        return rows(query.limit(limit))
 
     @app.get("/runs/{run_id}", response_model=RunDetailOut, tags=["agents"])
     def run(run_id: int):

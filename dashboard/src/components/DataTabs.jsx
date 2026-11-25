@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AgentsTab from "./AgentsTab";
 import AlertsTable from "./AlertsTable";
+import CasesTab from "./CasesTab";
 import ProductFindings from "./ProductFindings";
 import RiskTable from "./RiskTable";
 
@@ -8,6 +9,7 @@ const TABS = [
   { key: "risks", label: "Top risks, next 30 days", Table: RiskTable },
   { key: "alerts", label: "Live alerts", Table: AlertsTable },
   { key: "products", label: "Where stock is lost", Table: ProductFindings },
+  { key: "cases", label: "Cases", Table: CasesTab },
   { key: "agents", label: "Agents", Table: AgentsTab },
 ];
 

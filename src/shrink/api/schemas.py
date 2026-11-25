@@ -122,6 +122,28 @@ class CaseOut(BaseModel):
     objections_answered: str | None
 
 
+class CaseListOut(BaseModel):
+    """One line of the Cases tab: the newest case file for one investigated subject."""
+
+    run_id: int = Field(description="the run that wrote this case file")
+    runs: int = Field(description="how many runs have written a case file for this subject")
+    subject_type: str | None
+    subject_id: str | None
+    kind: str
+    trigger: str
+    status: str = Field(description="finished, or unfinished if it hit a limit first")
+    finished_at: datetime | None
+    warehouse_id: str | None
+    product_id: str | None
+    likely_cause: str
+    pattern: str
+    confidence: str
+    next_action: str | None
+    # The product's risk score today, if it is still in the risk table.
+    risk_score: float | None = None
+    risk_rank: int | None = None
+
+
 class CheckOut(BaseModel):
     """A rule the discovery agent proposes, with its scores on both periods (T31)."""
 
