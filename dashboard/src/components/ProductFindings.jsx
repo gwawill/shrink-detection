@@ -11,8 +11,8 @@ export default function ProductFindings() {
   return (
     <>
       <p className="tab-intro">
-        Products whose stock counts came up short, with the pattern that explains each one,
-        biggest loss first.
+        Past losses: products whose stock counts came up short, with the pattern that explains
+        each one, biggest loss first.
       </p>
       <Status loading={loading} error={error}>
         <table>

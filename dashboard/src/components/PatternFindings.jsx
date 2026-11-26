@@ -1,8 +1,10 @@
 import { useApi } from "../api";
+import { AgentResult } from "../cases";
 import { findingPlace, formatMoney, formatNumber, patternLabel } from "../format";
 import Panel from "./Panel";
 
-// How stock is being lost: one card per pattern finding (T10), biggest loss first.
+// How stock is being lost: one card per pattern finding (T10), biggest loss first, each with
+// the agent's result at the bottom (T33).
 export default function PatternFindings() {
   const { data, error, loading } = useApi("/findings?limit=200");
   const patterns = (data ?? [])
@@ -12,7 +14,7 @@ export default function PatternFindings() {
   return (
     <Panel
       title="How stock is being lost"
-      subtitle="Patterns found by detection, with the evidence for each"
+      subtitle="Past losses grouped into patterns by detection, with what the agent found for each"
       loading={loading}
       error={error}
     >
@@ -33,6 +35,7 @@ export default function PatternFindings() {
                 {f.first_date} → {f.last_date}
               </span>
             </div>
+            <AgentResult type="finding" id={f.finding_id} />
           </article>
         ))}
         {patterns.length === 0 && <p className="muted">No patterns found.</p>}

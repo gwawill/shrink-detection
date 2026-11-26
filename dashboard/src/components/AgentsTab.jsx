@@ -7,7 +7,7 @@ import { ShowMore, useFirstRows } from "./ShowMore";
 
 const REFRESH_MS = 10000;
 
-// The Agents tab (T27, FR-17): every agent run, newest first. Click a run to see its case file
+// The Agent activity tab (T27, FR-17, renamed in T33): every agent run, newest first. Click a run to see its case file
 // and the timeline of what the agent did. Shown inside DataTabs.
 export default function AgentsTab() {
   const [selected, setSelected] = useState(null);
@@ -21,8 +21,9 @@ export default function AgentsTab() {
   return (
     <>
       <p className="tab-intro">
-        The investigator agent explains risk scores, findings and live alerts. Click a run to see
-        its case file and every step it took. Refreshes every 10 seconds.
+        The full log of every agent run, newest first, for anyone curious how the agents work.
+        Their results also appear under each risk, alert and pattern. Click a run to see every
+        step it took. Refreshes every 10 seconds.
       </p>
       <Status loading={loading} error={error}>
         {rows.total === 0 ? (
