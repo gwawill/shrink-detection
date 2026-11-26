@@ -1,38 +1,94 @@
-// The agents' results on the rows they explain (T33, specs/agent.md section 9).
+// The agents' results on the rows they explain (T33), and the buttons that ask for one (T35).
+// See specs/agent.md, section 9.
 //
 // CaseProvider loads every case file once from GET /cases and refreshes it every 10 seconds.
 // Any component inside it can then ask "is there a case for this item?" with useCases(). That
 // sharing works through a React "context": one value that every component below the provider
 // can read, without passing it down by hand through each component in between.
 import { createContext, useContext, useMemo, useState } from "react";
-import { useApi } from "./api";
+import { postJson, useApi } from "./api";
 import RunDetail, { ConfidencePill } from "./components/RunDetail";
 
 const REFRESH_MS = 10000;
-const CaseContext = createContext(() => null);
+const CaseContext = createContext({ caseFor: () => null, reload: () => {} });
 
 export function CaseProvider({ children }) {
-  const { data } = useApi("/cases?limit=500", REFRESH_MS);
+  const { data, reload } = useApi("/cases?limit=500", REFRESH_MS);
 
   // A lookup table, rebuilt only when new data arrives: "risk_score|W3:P153" -> its case.
   // useMemo keeps the same table between renders until `data` changes.
-  const caseFor = useMemo(() => {
+  const value = useMemo(() => {
     const byKey = new Map((data ?? []).map((c) => [`${c.subject_type}|${c.subject_id}`, c]));
-    return (type, id) => byKey.get(`${type}|${id}`) ?? null;
-  }, [data]);
+    return { caseFor: (type, id) => byKey.get(`${type}|${id}`) ?? null, reload };
+  }, [data, reload]);
 
-  return <CaseContext.Provider value={caseFor}>{children}</CaseContext.Provider>;
+  return <CaseContext.Provider value={value}>{children}</CaseContext.Provider>;
 }
 
 // What the agent concluded about one item, shown under that item. `type` and `id` name the item
 // the way the agents do: ("risk_score", "W3:P153"), ("alert", "12") or ("finding", "P-W5-...").
+//
+// Without a case it offers "Investigate"; with one, "Evidence" and, inside that, "Re-check".
+// Either button asks the API (POST /investigations) and then shows that run's steps as they
+// arrive. The API decides whether to start a new run or hand back one that exists.
 export function AgentResult({ type, id }) {
-  const caseFor = useContext(CaseContext);
-  const [open, setOpen] = useState(false);
+  const { caseFor, reload } = useContext(CaseContext);
   const found = caseFor(type, id);
+  const [shownRun, setShownRun] = useState(null); // the run whose steps are open, if any
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  async function ask(recheck) {
+    setBusy(true);
+    setMessage(null);
+    const answer = await postJson("/investigations", {
+      subject_type: type,
+      subject_id: id,
+      recheck,
+    });
+    setBusy(false);
+    if (answer.ok) setShownRun(answer.body.run_id);
+    else setMessage(answer.error);
+  }
+
+  const detail = shownRun !== null && (
+    <div className="agent-detail">
+      {found && shownRun === found.run_id && (
+        <button
+          type="button"
+          className="agent-more agent-recheck"
+          disabled={busy}
+          onClick={() => ask(true)}
+          title="Start a fresh investigation of this item"
+        >
+          {busy ? "Starting…" : "↻ Re-check"}
+        </button>
+      )}
+      <RunDetail
+        runId={shownRun}
+        onBack={() => setShownRun(null)}
+        onFinished={reload}
+        backLabel="▴ Hide steps"
+      />
+    </div>
+  );
+  const note = message && <p className="agent-message">{message}</p>;
 
   if (!found) {
-    return <div className="agent-line agent-none">Agent: not investigated yet</div>;
+    return (
+      <>
+        <div className="agent-line agent-none">
+          <span>Agent: not investigated yet</span>
+          {shownRun === null && (
+            <button type="button" className="agent-more" disabled={busy} onClick={() => ask(false)}>
+              {busy ? "Starting…" : "Investigate"}
+            </button>
+          )}
+        </div>
+        {note}
+        {detail}
+      </>
+    );
   }
 
   return (
@@ -54,22 +110,15 @@ export function AgentResult({ type, id }) {
         </div>
         <div className="agent-side">
           <ConfidencePill level={found.confidence} />
-          {!open && (
-            <button type="button" className="agent-more" onClick={() => setOpen(true)}>
+          {shownRun === null && (
+            <button type="button" className="agent-more" onClick={() => setShownRun(found.run_id)}>
               Evidence ▸
             </button>
           )}
         </div>
       </div>
-      {open && (
-        <div className="agent-detail">
-          <RunDetail
-            runId={found.run_id}
-            onBack={() => setOpen(false)}
-            backLabel="▴ Hide evidence"
-          />
-        </div>
-      )}
+      {note}
+      {detail}
     </>
   );
 }

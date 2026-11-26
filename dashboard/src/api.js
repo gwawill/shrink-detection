@@ -18,6 +18,24 @@ async function request(path, options = {}) {
 
 export const getJson = (path) => request(path);
 
+// POST that never throws: returns { ok, body } or { ok: false, error } with the API's own
+// explanation, such as "5 investigations have already started in the last hour".
+export async function postJson(path, payload) {
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => null);
+    if (response.ok) return { ok: true, body };
+    const detail = typeof body?.detail === "string" ? body.detail : response.statusText;
+    return { ok: false, error: detail };
+  } catch (err) {
+    return { ok: false, error: `Could not reach the API (${err.message}).` };
+  }
+}
+
 export function askQuestion(question) {
   return request("/ask", { method: "POST", body: JSON.stringify({ question }) });
 }

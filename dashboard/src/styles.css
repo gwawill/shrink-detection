@@ -1127,3 +1127,27 @@ tr.agent-row:hover {
 .pattern:has(.agent-detail) {
   grid-column: 1 / -1;
 }
+
+/* ---- Investigate and Re-check (T35) --------------------------------------------------------- */
+
+.agent-none {
+  align-items: center;
+}
+
+.agent-more:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.agent-recheck {
+  float: right;
+}
+
+.agent-message {
+  margin: 6px 0 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 0.84rem;
+}

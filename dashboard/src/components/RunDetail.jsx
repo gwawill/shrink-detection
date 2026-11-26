@@ -7,9 +7,15 @@ const POLL_MS = 2000;
 const FULL_RELOAD_EVERY = 3; // also re-read the run itself (status, case file) every 3rd poll
 
 // One run: its case file on top, the timeline of steps underneath (specs/agent.md, 1.3).
-export default function RunDetail({ runId, onBack, backLabel = "← All runs" }) {
+export default function RunDetail({ runId, onBack, backLabel = "← All runs", onFinished }) {
   const { run, steps, error, loading } = useRun(runId);
   const running = run?.status === "running";
+
+  // Tell the caller once the run is over, so it can show the new case file straight away (T35).
+  const status = run?.status;
+  useEffect(() => {
+    if (status && status !== "running") onFinished?.();
+  }, [status, onFinished]);
 
   return (
     <div className="run-detail">
