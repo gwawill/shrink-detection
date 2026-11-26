@@ -247,3 +247,15 @@ still shows every step in order. "Agent" means a language model working in a loo
 **First marking (T32):** SC-7, SC-8, SC-12 and SC-13 pass. SC-10 fails (the investigator is
 over-confident on quiet products near a known problem), and SC-14 and SC-15 fail (discovery did
 not find the secret scenario). Any fixes for these would be new steps.
+
+## Phase 10 — Agent results where managers look (added after T32)
+
+Specified in `specs/agent.md`, section 9 (Part E), with FR-23 to FR-26, NFR-15, SC-16 and SC-17.
+Today the agents' results sit on their own tab, with no link to the risk, alert or pattern they
+explain. These steps put each result on its row, then let a manager ask for one.
+
+| Step | What it builds |
+|---|---|
+| T33 | the cause and next action on each investigated row; the Cases tab removed; Agents tab renamed "Agent activity" |
+| T34 | `POST /investigations`: start a run from the API, reuse recent ones, at most 5 an hour |
+| T35 | "Investigate" and "Re-check" buttons, with the steps shown live on the row |

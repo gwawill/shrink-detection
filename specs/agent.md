@@ -24,6 +24,7 @@ done.
 - [6. How we will know it works](#6-how-we-will-know-it-works)
 - [7. Build steps](#7-build-steps)
 - [8. Kept small on purpose](#8-kept-small-on-purpose)
+- [9. Part E — Agent results on every row](#9-part-e--agent-results-on-every-row)
 
 ---
 
@@ -684,6 +685,33 @@ These carry on from `tasks.md`. Each one is one step and one commit, done in ord
 - **Done when:** the script prints PASS or FAIL for every check on real data, and the results
   are reported as they are.
 
+### T33 — The agent's result on each row
+- **Builds:** in the dashboard only, an agent line under each investigated row of the top risks
+  and live alerts, and on each pattern card, read from the existing `GET /cases`; the expanded
+  view with the evidence and steps; "Not investigated yet" on the rest. Removes the Cases tab,
+  renames the Agents tab to "Agent activity", and rewrites each section's intro to say whether
+  it shows past loss, live loss or a prediction.
+- **Covers:** FR-23, FR-24, SC-16
+- **Done when:** the dashboard builds, and in the browser every investigated row shows its cause
+  and next action without a click, and a click shows its evidence and steps.
+
+### T34 — The API starts an investigation
+- **Builds:** `POST /investigations`, the background run, the reuse rules and the hourly cap;
+  `investigate()` accepts a run that was created first, so the API can return its number at
+  once.
+- **Covers:** FR-25, NFR-15
+- **Done when:** API tests with the fake model show a recent case and a running run are reused,
+  a new run is started otherwise, and the sixth request in an hour is refused. One real request
+  on the PC saves a finished case file.
+
+### T35 — Investigate and Re-check buttons
+- **Builds:** an "Investigate" button on every row without a result, including the product rows
+  of "Where stock is lost"; a "Re-check" button in the expanded view; both open the expanded
+  view straight away and show the steps as they arrive.
+- **Covers:** FR-26, SC-17
+- **Done when:** in the browser, clicking Investigate on an uninvestigated row shows the steps
+  appear one by one, then the cause and next action on that row.
+
 ---
 
 ## 8. Kept small on purpose
@@ -698,9 +726,10 @@ turns out to be needed.
 - **Squeezing long conversations.** The explorer's 20-round limit keeps its conversation short
   enough that it never needs summarising.
 - **A separate table of theories.** Each theory is stored with its candidate rule.
-- **Accept and reject buttons.** Candidate rules are read-only on the dashboard. The API stays
-  read-only.
-- **Separate screens for the team and discovery.** One Agents tab shows every kind of run.
+- **Accept and reject buttons.** Candidate rules are read-only on the dashboard. Part E (T34)
+  lets the API start an investigation, but the API still never changes the shrink data (NFR-7).
+- **Separate screens for the team and discovery.** One Agents tab shows every kind of run. Part
+  E renames it "Agent activity" and adds each run's result to the row it explains.
 - **A weekly discovery Job.** Discovery is started by hand.
 - **Any agent that acts in the world**, such as adjusting stock, closing findings or emailing
   someone.
@@ -708,3 +737,60 @@ turns out to be needed.
   `run_sql` and candidate rules, and only under NFR-13.
 - **Pushing updates to the browser instantly** (Supabase Realtime). Polling every 2 seconds is
   enough here.
+
+---
+
+## 9. Part E — Agent results on every row (added after T32)
+
+### 9.1 Why
+
+A manager reads the dashboard by item: a top risk, a live alert, a pattern. Until now, the
+agents' results lived on separate tabs (Cases, then Agents), with no link back to the item they
+explain. So a manager could not tell which result belonged to which row.
+
+Part E puts each result on the row it explains, and lets a manager ask for one where none
+exists. The Cases tab (commit `894050d`) was a first try at this. T33 replaces it, but keeps its
+`GET /cases` route as the data source.
+
+### 9.2 What a manager sees
+
+```
+ W4 · P059   Risk 91%
+   Agent: returns are logged for this product with no matching sale, mostly by EMP025.
+   Next: review EMP025's returns at W4.                          high confidence   ▸ evidence
+```
+
+- An investigated row shows a second line with the likely cause and the next action, without a
+  click. A click expands it to show the confidence reason, the evidence with its `[step n]`
+  labels, and the agent's steps.
+- A row with no result says "Not investigated yet", and from T35 offers an **Investigate**
+  button.
+- Each section says which question it answers: "Where stock was lost" (past), "Live alerts"
+  (a loss that just happened), and "Top risks, next 30 days" (a prediction).
+
+### 9.3 Requirements
+
+- **FR-23 — Result on the row.** Each top risk, live alert and pattern card shows its newest
+  case file's likely cause, next action and confidence, matched by subject (`risk_score` and
+  `W3:P153`, `alert` and its id, `finding` and its id). The product rows of "Where stock is lost"
+  have no result until T35, because no trigger investigates them.
+- **FR-24 — One place for the log.** The Cases tab is removed. The Agents tab becomes "Agent
+  activity", the full log of every run, for people who want to see how the agents work.
+- **FR-25 — Start an investigation from the API.** `POST /investigations` takes a subject type
+  and id. If that subject has a run that is `running`, or a `finished` case from the last 7 days,
+  it returns that run. With `recheck: true` it skips the 7-day reuse, but never starts a second
+  run while one is going. Otherwise it creates a run, starts the investigator in the background
+  with `trigger="manual"`, and returns the new run id at once.
+- **FR-26 — Buttons.** A row without a result gets an "Investigate" button, and the expanded
+  view gets a "Re-check" button. Both call FR-25 and open the expanded view, which polls for
+  steps as in section 1.3.
+- **NFR-15 — Budget for clicks.** The API starts at most 5 investigations an hour, the same cap
+  as the watcher (FR-16). A request over the cap gets a clear "try again later" answer, not an
+  error page. Manual runs use the single investigator only, never the team.
+
+### 9.4 Checks
+
+- **SC-16 — Every result is on its row.** For every subject in `GET /cases` that is still shown
+  on the dashboard, its row shows the same likely cause and next action.
+- **SC-17 — A click gives one run.** Clicking Investigate twice, or from two browsers, on the
+  same row starts exactly one run.
