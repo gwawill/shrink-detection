@@ -116,6 +116,7 @@ with mlflow.start_run(run_name="lightgbm_risk_model") as run:
     mlflow.log_metrics(
         {
             "precision_at_top_k": result["precision_at_top_k"],
+            "simple_rule_precision": result["simple_rule_precision"],
             "random_baseline": result["random_baseline"],
             "lift": result["lift"],
         }
@@ -133,6 +134,16 @@ with mlflow.start_run(run_name="lightgbm_risk_model") as run:
 
 new_version = logged.registered_model_version
 print(f"Run {run.info.run_id}: {result}")
+
+# T36: does the model beat the obvious rule "what lost stock last month will lose again"?
+# This is information, not a check: the Job does not fail if the model loses.
+print(
+    f"Top {TOP_K} precision: model {result['precision_at_top_k']:.0%}, "
+    f"simple rule {result['simple_rule_precision']:.0%}, "
+    f"random {result['random_baseline']:.1%} "
+    f"(test snapshots: {test_rows['snapshot_date'].nunique()}, "
+    f"real shrink cases: {result['test_positives']})"
+)
 print(f"Registered {MODEL_NAME} version {new_version}")
 
 # COMMAND ----------

@@ -259,3 +259,12 @@ explain. These steps put each result on its row, then let a manager ask for one.
 | T33 | the cause and next action on each investigated row; the Cases tab removed; Agents tab renamed "Agent activity" |
 | T34 | `POST /investigations`: start a run from the API, reuse recent ones, at most 5 an hour |
 | T35 | "Investigate" and "Re-check" buttons, with the steps shown live on the row |
+
+## Phase 11 — Is the prediction real? (added after T35)
+
+The risk model (T11) was only ever compared with random guessing. Its inputs are mostly past
+losses, so it may just be repeating "what lost stock last month will lose again".
+
+| Step | What it builds |
+|---|---|
+| T36 | a simple rule (rank by units lost in the last 30 days) scored next to the model on the same test days, printed and logged to MLflow by `05_risk_model`, as information rather than a pass/fail check |

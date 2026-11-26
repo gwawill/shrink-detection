@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+import numpy as np
 import pandas as pd
 import pytest
 from positions import positions_for
@@ -15,7 +16,15 @@ from shrink.pipeline.features import (
     snapshot_dates,
     training_table,
 )
-from shrink.pipeline.model import TOP_K, evaluate, precision_at_k, risk_scores, time_split, train
+from shrink.pipeline.model import (
+    TOP_K,
+    evaluate,
+    precision_at_k,
+    risk_scores,
+    simple_rule_scores,
+    time_split,
+    train,
+)
 
 CFG = GeneratorConfig(seed=11, days=150, n_products=40, spot_counts_per_warehouse=6)
 
@@ -76,6 +85,26 @@ def test_precision_at_k():
     labels = [1, 0, 1, 1]
     assert precision_at_k(scores, labels, k=2) == 0.5
     assert precision_at_k(scores, labels, k=3) == pytest.approx(2 / 3)
+
+
+def test_simple_rule_ranks_by_last_month_then_last_three_months():
+    rows = pd.DataFrame(
+        {
+            "short_units_30d": [0, 5, 5, 2],
+            "short_units_90d": [40, 5, 9, 2],
+        }
+    )
+    # 30 days first (5, 5, 2, 0); the tie between the two 5s goes to the bigger 90-day loss.
+    assert list(np.argsort(-simple_rule_scores(rows), kind="stable")) == [2, 1, 3, 0]
+
+
+def test_evaluate_reports_the_simple_rule_next_to_the_model(table):
+    """T36: both numbers on the same test days. No assumption about which one wins."""
+    train_rows, test_rows = time_split(table)
+    result = evaluate(train(train_rows), test_rows)
+    assert 0 <= result["simple_rule_precision"] <= 1
+    expected = precision_at_k(simple_rule_scores(test_rows), test_rows["label"])
+    assert result["simple_rule_precision"] == pytest.approx(expected, abs=0.001)
 
 
 def test_model_clearly_beats_random_guessing(table):

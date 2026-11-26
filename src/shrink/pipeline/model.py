@@ -42,15 +42,33 @@ def precision_at_k(scores, labels, k: int = TOP_K) -> float:
     return float(np.asarray(labels)[order].mean())
 
 
+def simple_rule_scores(rows: pd.DataFrame) -> np.ndarray:
+    """T36: the obvious rule a person would use without any model. Rank each product by the
+    units it lost at counts in the last 30 days, and break ties with the last 90 days.
+
+    The model is only worth having if it beats this. Dividing the 90-day units by 1,000 keeps
+    them smaller than one 30-day unit, so they only decide between products that are equal on
+    the last 30 days."""
+    return (rows["short_units_30d"] + rows["short_units_90d"] / 1000).to_numpy(dtype=float)
+
+
 def evaluate(model, test_rows: pd.DataFrame, k: int = TOP_K) -> dict:
-    """Precision at top k for each test snapshot (averaged), against picking k at random."""
+    """Precision at top k for each test snapshot (averaged), for the model, for the simple rule
+    "what lost stock last month" (T36), and for picking k at random."""
     results = []
     for _, rows in test_rows.groupby("snapshot_date"):
         scores = model.predict_proba(rows[FEATURES])[:, 1]
-        results.append((precision_at_k(scores, rows["label"], k), rows["label"].mean()))
-    precision, baseline = np.mean(results, axis=0)
+        results.append(
+            (
+                precision_at_k(scores, rows["label"], k),
+                precision_at_k(simple_rule_scores(rows), rows["label"], k),
+                rows["label"].mean(),
+            )
+        )
+    precision, simple_rule, baseline = np.mean(results, axis=0)
     return {
         "precision_at_top_k": round(float(precision), 3),
+        "simple_rule_precision": round(float(simple_rule), 3),
         "random_baseline": round(float(baseline), 3),
         "lift": round(float(precision / baseline), 1) if baseline else float("inf"),
         "test_rows": len(test_rows),
