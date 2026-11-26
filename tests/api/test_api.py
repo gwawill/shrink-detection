@@ -411,3 +411,54 @@ def test_cases_are_empty_before_any_agent_has_run(engine):
         connection.execute(Investigation.__table__.delete())
     client = TestClient(create_app(lambda: engine, lambda: fake_answerer))
     assert client.get("/cases").json() == []
+
+
+# ---- starting an investigation (T34) --------------------------------------------------------
+
+
+class FakeInvestigations:
+    """Answers like ManualInvestigations, and remembers what it was asked."""
+
+    def __init__(self, error=None):
+        self.error = error
+        self.asked = []
+
+    def start(self, subject_type, subject_id, recheck=False):
+        from shrink.agent.manual import Started
+
+        self.asked.append((subject_type, subject_id, recheck))
+        if self.error:
+            raise self.error
+        return Started(7, "started")
+
+
+def investigations_client(engine, fake):
+    return TestClient(create_app(lambda: engine, lambda: fake_answerer, lambda: fake))
+
+
+def test_starting_an_investigation(engine):
+    fake = FakeInvestigations()
+    client = investigations_client(engine, fake)
+    body = {"subject_type": "risk_score", "subject_id": "W3:P009", "recheck": True}
+    response = client.post("/investigations", json=body)
+    assert response.status_code == 200
+    assert response.json() == {"run_id": 7, "outcome": "started"}
+    assert fake.asked == [("risk_score", "W3:P009", True)]
+
+
+def test_starting_an_investigation_errors(engine):
+    from shrink.agent.manual import TooManyRuns
+
+    body = {"subject_type": "risk_score", "subject_id": "W3:P009"}
+    unknown = investigations_client(engine, FakeInvestigations(LookupError("no such item")))
+    assert unknown.post("/investigations", json=body).status_code == 404
+    busy = investigations_client(engine, FakeInvestigations(TooManyRuns("5 already")))
+    response = busy.post("/investigations", json=body)
+    assert response.status_code == 429 and "try again later" in response.json()["detail"]
+    bad_type = {"subject_type": "employee", "subject_id": "EMP010"}
+    assert busy.post("/investigations", json=bad_type).status_code == 422
+
+
+def test_without_a_starter_investigations_are_unavailable(client):
+    body = {"subject_type": "risk_score", "subject_id": "W3:P009"}
+    assert client.post("/investigations", json=body).status_code == 503

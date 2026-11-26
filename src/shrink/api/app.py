@@ -1,10 +1,10 @@
 """The FastAPI app: findings, risk scores, alerts, a summary, question answering, and the agents'
-runs with their case files and timelines.
+runs with their case files and timelines. It can also start an investigation (T34).
 
-`create_app` takes the database engine and the question answerer as arguments, so the tests can
-give it a throwaway database and a fake answerer. The real app (`app` at the bottom) creates
-both on first use: the database connection is quick, but the answerer loads the embedding model,
-so it only happens when someone first asks a question.
+`create_app` takes the database engine, the question answerer and the investigation starter as
+arguments, so the tests can give it a throwaway database and fakes. The real app (`app` at the
+bottom) creates each on first use: the database connection is quick, but the answerer and the
+starter load the embedding model, so that only happens when someone first needs it.
 """
 
 from collections.abc import Callable
@@ -20,6 +20,8 @@ from shrink.api.schemas import (
     AskOut,
     CaseListOut,
     FindingOut,
+    InvestigateIn,
+    InvestigateOut,
     PatternTotal,
     RiskScoreOut,
     RunDetailOut,
@@ -53,9 +55,11 @@ DASHBOARD_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 def create_app(
     get_engine: Callable[[], Engine],
     get_answerer: Callable[[], Callable[[str], object]],
+    get_investigations: Callable[[], object] | None = None,
 ) -> FastAPI:
     """`get_engine()` returns the database engine; `get_answerer()` returns a function that
-    turns a question into an `Answer`. Both are called when needed, not at start-up."""
+    turns a question into an `Answer`; `get_investigations()` returns a ManualInvestigations
+    (T34). All are called when needed, not at start-up."""
     app = FastAPI(
         title="Shrink Detection API",
         description="Where stock is lost, how, where it will be lost next, live alerts, and "
@@ -253,6 +257,26 @@ def create_app(
         run is going, so each answer is small."""
         return steps_after(run_id, after)
 
+    @app.post("/investigations", response_model=InvestigateOut, tags=["agents"])
+    def start_investigation(body: InvestigateIn):
+        """Ask the investigator to look at one item. Answers at once: with a run that is already
+        going, with a case file from the last 7 days (unless `recheck`), or with a new run that
+        works in the background. At most 5 new runs an hour (NFR-15)."""
+        from shrink.agent.manual import TooManyRuns  # only this route needs the agent code
+
+        if get_investigations is None:
+            raise HTTPException(status_code=503, detail="Investigations are not set up here.")
+        try:
+            started = get_investigations().start(body.subject_type, body.subject_id, body.recheck)
+        except (LookupError, ValueError) as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        except TooManyRuns as error:
+            # 429 means "too many requests": the standard answer for "slow down".
+            raise HTTPException(
+                status_code=429, detail=f"{error}. Please try again later."
+            ) from error
+        return InvestigateOut(run_id=started.run_id, outcome=started.outcome)
+
     @app.post("/ask", response_model=AskOut, tags=["questions"])
     def ask_question(body: AskIn):
         """Answer a question in plain English, only from the data, with numbered sources."""
@@ -285,4 +309,14 @@ def _answerer():
     return make_answerer()
 
 
-app = create_app(_engine, _answerer)
+@cache
+def _investigations():
+    from shrink.agent.client import DatabricksToolChat
+    from shrink.agent.investigate import default_embedder
+    from shrink.agent.manual import ManualInvestigations
+
+    # Load the embedding model once, the first time a run needs it, then reuse it.
+    return ManualInvestigations(_engine(), DatabricksToolChat, cache(default_embedder))
+
+
+app = create_app(_engine, _answerer, _investigations)

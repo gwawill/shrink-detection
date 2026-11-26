@@ -4,8 +4,8 @@
     uv run python -m shrink.agent.investigate finding P-EMP010-writeoffs
 
 This file holds the investigator's instructions and limits, and ties together the loop
-(loop.py), the tools (tools.py) and saving (store.py). Both triggers, the daily batch (batch.py)
-and the live watcher (T26), call `investigate()`.
+(loop.py), the tools (tools.py) and saving (store.py). All three triggers call `investigate()`:
+the daily batch (batch.py), the live watcher (watch.py) and the dashboard's button (manual.py).
 """
 
 import argparse
@@ -117,15 +117,20 @@ def investigate(
     limits: Limits = LIMITS,
     on_step: Callable | None = None,
     sql_runner: Any | None = None,
+    run_id: int | None = None,
 ) -> tuple[int, RunResult | None]:
     """Run one investigation and save it. Returns (run_id, result); result is None if the run
     failed outside the loop (for example, Supabase went away).
 
     With a `sql_runner` (batch runs only, NFR-14), the agent also gets describe_tables and
-    run_sql, so it can look beyond the last 30 days."""
+    run_sql, so it can look beyond the last 30 days.
+
+    Pass `run_id` when the run row was already created, as the API does so it can hand the run
+    number back at once (T34). Otherwise a new run row is created here."""
     subject, row = load_subject(engine, subject_type, subject_id)
     store = RunStore(engine)
-    run_id = store.start_run("investigation", trigger, subject)
+    if run_id is None:
+        run_id = store.start_run("investigation", trigger, subject)
     tools = InvestigatorTools(engine, embedder_factory)
     tool_list = tools.tools(search=embedder_factory is not None)
     instructions = INSTRUCTIONS

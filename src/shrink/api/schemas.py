@@ -2,6 +2,7 @@
 the documentation page at /docs."""
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -142,6 +143,22 @@ class CaseListOut(BaseModel):
     # The product's risk score today, if it is still in the risk table.
     risk_score: float | None = None
     risk_rank: int | None = None
+
+
+class InvestigateIn(BaseModel):
+    """Ask an agent to investigate one item (T34, FR-25)."""
+
+    subject_type: Literal["alert", "risk_score", "finding"]
+    subject_id: str = Field(min_length=1, examples=["W3:P153"])
+    recheck: bool = Field(False, description="start a new run even if a recent case exists")
+
+
+class InvestigateOut(BaseModel):
+    run_id: int
+    outcome: Literal["started", "running", "recent"] = Field(
+        description="started: a new run; running: one was already going; recent: a case file "
+        "from the last 7 days"
+    )
 
 
 class CheckOut(BaseModel):

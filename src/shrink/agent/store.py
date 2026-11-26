@@ -106,6 +106,38 @@ class RunStore:
                 )
             )
 
+    def open_run(self, subject: Subject, stale_minutes: int = 10) -> int | None:
+        """A run for this subject that is still going, or None.
+
+        A run "running" for longer than `stale_minutes` is ignored: no investigation takes that
+        long (its limit is 2 minutes), so it must have died without being closed, for example
+        when the API was restarted mid-run."""
+        since = _now() - timedelta(minutes=stale_minutes)
+        with self.engine.connect() as connection:
+            return connection.scalar(
+                select(AgentRun.run_id)
+                .where(AgentRun.subject_type == subject.type)
+                .where(AgentRun.subject_id == subject.id)
+                .where(AgentRun.status == "running")
+                .where(AgentRun.started_at >= since)
+                .order_by(AgentRun.run_id.desc())
+                .limit(1)
+            )
+
+    def latest_case_run(self, subject: Subject, days: int = 7) -> int | None:
+        """The newest run from the last `days` that wrote a case file for this subject."""
+        since = _now() - timedelta(days=days)
+        with self.engine.connect() as connection:
+            return connection.scalar(
+                select(AgentRun.run_id)
+                .join(Investigation, Investigation.run_id == AgentRun.run_id)
+                .where(AgentRun.subject_type == subject.type)
+                .where(AgentRun.subject_id == subject.id)
+                .where(AgentRun.started_at >= since)
+                .order_by(AgentRun.run_id.desc())
+                .limit(1)
+            )
+
     def recently_finished(self, subject: Subject, days: int = 7) -> bool:
         """True if this subject already has a finished investigation from the last `days`."""
         since = _now() - timedelta(days=days)
