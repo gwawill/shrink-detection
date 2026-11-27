@@ -57,6 +57,13 @@ from shrink.pipeline.model import MODEL_PARAMS, TOP_K, evaluate, risk_scores, ti
 spark.conf.set("spark.sql.session.timeZone", "UTC")
 mlflow.set_registry_uri("databricks-uc")  # register models in Unity Catalog
 
+# Record runs in a named experiment in our own user folder. Without this, MLflow uses the
+# notebook's hidden default experiment, which disappears with the notebook (for example when the
+# Git folder is re-created) and then breaks every run with "experiment ... is deleted".
+# set_experiment creates the experiment the first time and reuses it afterwards.
+me = spark.sql("SELECT current_user()").first()[0]
+mlflow.set_experiment(f"/Users/{me}/shrink-risk-model")
+
 # COMMAND ----------
 
 position = (
