@@ -275,3 +275,14 @@ losses, so it may just be repeating "what lost stock last month will lose again"
 | Step | What it builds |
 |---|---|
 | T38 | one `AGENT_MODE` setting, `team` by default, so the daily batch, the live watcher and the Investigate button all use the six-agent team; the single investigator stays as the fallback |
+
+## Phase 13 — Discovery for managers (added after T38)
+
+Specified in `specs/agent.md`, section 10 (Part F), with FR-27 to FR-31, NFR-16, NFR-17 and SC-18
+to SC-20. Today the explorer runs only from the command line, and its rules are never used.
+
+| Step | What it builds |
+|---|---|
+| T39 | `POST /discoveries` and a "Look for new patterns" button, one run at a time and 2 a day; rule cards in plain words |
+| T40 | migration `0004` and "Use this rule" / "Stop using", allowed only for rules right 5+ times out of 10 on held-out data |
+| T41 | `04_detection` runs adopted rules daily, so their findings reach the dashboard and the agents |

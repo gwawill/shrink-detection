@@ -25,6 +25,7 @@ done.
 - [7. Build steps](#7-build-steps)
 - [8. Kept small on purpose](#8-kept-small-on-purpose)
 - [9. Part E — Agent results on every row](#9-part-e--agent-results-on-every-row)
+- [10. Part F — Discovery for managers](#10-part-f--discovery-for-managers)
 
 ---
 
@@ -386,7 +387,9 @@ the bigger one, and models are usually good at it.
      behind the check. If it does not, we rely on the check and the caps, and write that down.
 - **NFR-14 — Batch only.** `run_sql` is given only to batch runs: the batch investigator, the
   team and the explorer. Live investigations do not get it, because waking a sleeping SQL
-  warehouse can take longer than the 15-second live goal.
+  warehouse can take longer than the 15-second live goal. The one exception is the explorer
+  started from the dashboard (Part F, NFR-16): it is a long background run like a batch, not a
+  live one.
 
 ### 3.3 Allowed tables
 
@@ -723,6 +726,37 @@ These carry on from `tasks.md`. Each one is one step and one commit, done in ord
   and the button's team run fills in the run it created. One real Investigate request on the PC
   saves a team case file, and its time and model calls are reported.
 
+### T39 — Managers run the explorer
+- **Builds:** `POST /discoveries`, which starts the explorer in the background and returns its
+  run at once, with one run at a time and at most 2 a day; a "Look for new patterns" button on
+  the Agent activity tab that opens the run and shows its steps live; rule cards with the theory
+  in plain words, the held-out score as "right X times out of 10", and the SQL under "Details".
+- **Covers:** FR-27, FR-28, NFR-16
+- **Done when:** API tests with the fake model show a second request while a run is going gets
+  that run, and a third start in a day is refused. In the browser, the button starts a real run
+  whose steps appear one by one, then its rule cards.
+
+### T40 — Adopt and retire a rule
+- **Builds:** migration `0004`, adding `status` (`proposed`, `adopted` or `retired`) and
+  `decided_at` to `candidate_checks`; `POST /checks/{id}/adopt` and `POST /checks/{id}/retire`;
+  "Use this rule" and "Stop using" buttons on the rule cards.
+- **Covers:** FR-29, NFR-17
+- **You do:** apply migration `0004` to Supabase.
+- **Done when:** API tests show a rule right fewer than 5 times out of 10 on the held-out period
+  cannot be adopted, an adopted rule can be retired, and a rule that fails the SQL safety check
+  is refused. In the browser, adopting and retiring a real rule changes its card.
+
+### T41 — Adopted rules run in detection
+- **Builds:** in `04_detection`, reading the adopted rules from Supabase, checking each one
+  again with `check_sql`, running it on Silver for the latest period, and writing one rule-level
+  finding per rule plus the `discovered` label on the product findings it explains; the S5
+  check accepting `discovered` as well as `unexplained`; the dashboard showing these like any
+  other pattern.
+- **Covers:** FR-30, FR-31, SC-18, SC-19, SC-20
+- **Done when:** tests on a small made-up example show an adopted rule produces its findings and
+  a retired one stops producing them. A real `shrink-daily` run with one adopted rule ends green,
+  and its findings appear on the dashboard.
+
 ---
 
 ## 8. Kept small on purpose
@@ -737,11 +771,13 @@ turns out to be needed.
 - **Squeezing long conversations.** The explorer's 20-round limit keeps its conversation short
   enough that it never needs summarising.
 - **A separate table of theories.** Each theory is stored with its candidate rule.
-- **Accept and reject buttons.** Candidate rules are read-only on the dashboard. Part E (T34)
-  lets the API start an investigation, but the API still never changes the shrink data (NFR-7).
+- **Accept and reject buttons.** Part F (T40) adds "Use this rule" and "Stop using" for the
+  explorer's rules. They are a manager's decision, saved by the API; agents still never change
+  the shrink data (NFR-7).
 - **Separate screens for the team and discovery.** One Agents tab shows every kind of run. Part
   E renames it "Agent activity" and adds each run's result to the row it explains.
-- **A weekly discovery Job.** Discovery is started by hand.
+- **A weekly discovery Job.** Discovery is started by hand: from Part F (T39), by a manager's
+  button on the dashboard, at most twice a day.
 - **Any agent that acts in the world**, such as adjusting stock, closing findings or emailing
   someone.
 - **Running Python code written by the model.** Model-written SQL is allowed only through
@@ -806,3 +842,61 @@ exists. The Cases tab (commit `894050d`) was a first try at this. T33 replaces i
   on the dashboard, its row shows the same likely cause and next action.
 - **SC-17 — A click gives one run.** Clicking Investigate twice, or from two browsers, on the
   same row starts exactly one run.
+
+---
+
+## 10. Part F — Discovery for managers (added after T38)
+
+### 10.1 Why
+
+The explorer (Part D) looks for kinds of loss the four rules do not know, and proposes new rules
+with their scores. But today it only runs from the command line, and its rules are only shown,
+never used. A manager can neither start it nor act on what it finds.
+
+Part F gives the manager the whole loop, in three steps:
+
+```
+ T39  "Look for new patterns"   the explorer runs and proposes rules, shown in plain words
+   │
+   ▼
+ T40  "Use this rule"            the manager adopts a good rule, or retires it later
+   │
+   ▼
+ T41  daily detection            adopted rules run with the four built-in ones, and their
+                                 findings appear on the dashboard and to the agents
+```
+
+### 10.2 Requirements
+
+- **FR-27 — Start discovery from the API.** `POST /discoveries` starts the explorer in the
+  background, with `trigger="manual"`, and returns its run id at once. If a discovery run is
+  already going (started in the last 30 minutes), it returns that run instead.
+- **FR-28 — Rules a manager can read.** Each proposed rule is shown as a card: its name, its
+  theory in plain words, its held-out score as "right X times out of 10", and the share of
+  lost money it explains. The SQL is shown only under "Details".
+- **FR-29 — Adopt and retire.** A proposed rule can be adopted, and an adopted rule retired.
+  Each decision is saved in `candidate_checks.status` with `decided_at`. Nothing is deleted, so
+  the history of decisions stays.
+- **FR-30 — Adopted rules run daily.** `04_detection` runs every adopted rule on Silver for the
+  latest period. For each rule it writes one finding at level `rule` (places flagged, units and
+  value lost, the rule's name and theory as evidence), and labels the product findings it
+  explains as `discovered`, with the rule's name in `rules`. A retired rule produces nothing.
+- **FR-31 — Seen everywhere.** These findings reach Supabase through `06_publish` like any
+  other. The dashboard shows them as a pattern card and on the product rows, and the agents'
+  `list_findings` returns them, so investigators can cite them.
+- **NFR-16 — Budget for discovery.** At most one discovery run at a time, and at most 2 started
+  from the dashboard per day. A request over the cap gets a clear "try again tomorrow" answer.
+- **NFR-17 — Only safe, proven rules run.** A rule can be adopted only if it was right at least
+  5 times out of 10 on the held-out period. `04_detection` checks every adopted rule's SQL again
+  with `check_sql` (NFR-13) before running it, and skips, with a FAIL line, any rule that no
+  longer passes. There are no logins in this PoC, so anyone who can open the dashboard can adopt
+  a rule; that is acceptable for a demo, not for real use.
+
+### 10.3 Checks
+
+- **SC-18 — One discovery at a time.** Two clicks on "Look for new patterns" start one run.
+- **SC-19 — Adopted means used.** After a rule is adopted, the next `shrink-daily` run writes its
+  findings; after it is retired, the next run writes none.
+- **SC-20 — Nothing breaks.** With an adopted rule, every existing check in `03_gold` and
+  `04_detection` still passes. If the rule catches the hidden S5 scenario, S5's check counts
+  `discovered` as found.
