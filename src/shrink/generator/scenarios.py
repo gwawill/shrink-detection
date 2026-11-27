@@ -47,6 +47,13 @@ def _window(cfg: GeneratorConfig, start: float, end: float) -> Window:
     return Window(int(cfg.days * start), int(cfg.days * end))
 
 
+# Every scenario starts at its own time but keeps going until the last history day. They used
+# to stop between days 144 and 162 of 180, which left the risk model's test month (the last full
+# month) with almost no loss to predict: no method could foresee a pattern switching off (T37).
+# Live days stay free of planted loss, so the answer keys cover the history only.
+UNTIL_THE_END = 1.0
+
+
 @dataclass(frozen=True)
 class ShrinkPlan:
     """Who, where and when for each scenario. Warehouses and products are list positions."""
@@ -89,17 +96,17 @@ def make_plan(cfg: GeneratorConfig, world: World) -> ShrinkPlan:
     return ShrinkPlan(
         theft_warehouse=2,
         theft_products=theft_products,
-        theft_window=_window(cfg, 0.33, 0.9),
+        theft_window=_window(cfg, 0.33, UNTIL_THE_END),
         fraud_warehouse=1,
         fraud_employee=fraud_employee,
         fraud_shift="evening",
-        fraud_window=_window(cfg, 0.2, 0.85),
+        fraud_window=_window(cfg, 0.2, UNTIL_THE_END),
         leak_from=0,
         leak_to=3,
-        leak_window=_window(cfg, 0.15, 0.9),
+        leak_window=_window(cfg, 0.15, UNTIL_THE_END),
         dock_warehouse=4,
         bad_dock="W5-D2",
-        dock_window=_window(cfg, 0.1, 0.8),
+        dock_window=_window(cfg, 0.1, UNTIL_THE_END),
     )
 
 

@@ -193,10 +193,11 @@ uv run python -m shrink.generator
 uv run python -m shrink.upload
 ```
 
-**Expect:** about 428,900 rows in `stock_events.parquet` (428,029 real events plus 856
-duplicates and 30 broken rows, planted for Silver to clean), 17,372 live events in
-`data/generated/live/`, and the four planted scenarios: S1 night theft (451 units), S2 fake
-write-offs (314), S3 transfer leakage (204), S4 bad receiving (462). The upload sends only new or
+**Expect:** about 429,000 rows in `stock_events.parquet` (428,134 real events plus a few
+hundred duplicates and 30 broken rows, planted for Silver to clean), 17,435 live events in
+`data/generated/live/`, and the four planted scenarios: S1 night theft (542 units), S2 fake
+write-offs (378), S3 transfer leakage (238), S4 bad receiving (592). Every scenario starts on
+its own day and keeps going until the last history day (T37). The upload sends only new or
 changed files; running it again uploads nothing.
 
 ## B2. Run the pipeline (Databricks)

@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 from shrink.generator.config import GeneratorConfig
-from shrink.generator.scenarios import Window, _window
+from shrink.generator.scenarios import UNTIL_THE_END, Window, _window
 from shrink.generator.world import World
 
 SCENARIO_ID = "S5"
@@ -63,7 +63,8 @@ def make_hidden_plan(cfg: GeneratorConfig, world: World) -> HiddenPlan:
         employee=day_staff["employee_id"].iloc[0],
         shift="day",
         products=tuple(sorted(int(i) for i in chosen)),
-        window=_window(cfg, 0.3, 0.97),  # spans both the development and held-out periods
+        # Spans both the development and held-out periods, and, like the others, runs to the end.
+        window=_window(cfg, 0.3, UNTIL_THE_END),
     )
 
 

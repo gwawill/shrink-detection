@@ -268,3 +268,4 @@ losses, so it may just be repeating "what lost stock last month will lose again"
 | Step | What it builds |
 |---|---|
 | T36 | a simple rule (rank by units lost in the last 30 days) scored next to the model on the same test days, printed and logged to MLflow by `05_risk_model`, as information rather than a pass/fail check |
+| T37 | every planted scenario keeps running until the last history day, so the risk model's test month still has loss to predict |
