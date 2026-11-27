@@ -1203,3 +1203,38 @@ tr.agent-row:hover {
   font-size: 0.88rem;
   line-height: 1.6;
 }
+
+/* ---- Use this rule / Stop using (T40) ------------------------------------------------------ */
+
+.rule-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.rule-decision {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 50%;
+}
+
+.rule-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.rule-adopted {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+}
+
+.rule-decision .agent-message {
+  text-align: right;
+}

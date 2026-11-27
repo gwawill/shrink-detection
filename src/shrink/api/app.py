@@ -19,6 +19,7 @@ from shrink.api.schemas import (
     AskIn,
     AskOut,
     CaseListOut,
+    CheckOut,
     DiscoveryOut,
     FindingOut,
     InvestigateIn,
@@ -295,6 +296,33 @@ def create_app(
                 status_code=429, detail=f"{error}. Please try again tomorrow."
             ) from error
         return DiscoveryOut(run_id=started.run_id, outcome=started.outcome)
+
+    @app.post("/checks/{check_id}/adopt", response_model=CheckOut, tags=["agents"])
+    def adopt_rule(check_id: int):
+        """A manager adopts one of the explorer's rules, so daily detection runs it (T40).
+        Only rules right at least 5 times out of 10 on later data, whose SQL is still safe."""
+        from shrink.agent.rules import adopt
+
+        return decide(adopt, check_id)
+
+    @app.post("/checks/{check_id}/retire", response_model=CheckOut, tags=["agents"])
+    def retire_rule(check_id: int):
+        """Stop using an adopted rule (T40). It stays saved, marked retired."""
+        from shrink.agent.rules import retire
+
+        return decide(retire, check_id)
+
+    def decide(action, check_id: int):
+        from shrink.agent.rules import NotGoodEnough, WrongState
+
+        try:
+            return action(get_engine(), check_id)
+        except LookupError as error:
+            raise HTTPException(status_code=404, detail=str(error)) from error
+        except WrongState as error:  # 409 "conflict": the rule is not in the right state
+            raise HTTPException(status_code=409, detail=str(error)) from error
+        except NotGoodEnough as error:  # 422: understood, but the rule does not qualify
+            raise HTTPException(status_code=422, detail=str(error)) from error
 
     @app.post("/ask", response_model=AskOut, tags=["questions"])
     def ask_question(body: AskIn):

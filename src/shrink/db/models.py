@@ -240,3 +240,6 @@ class CandidateCheck(Base):
     heldout_explained_loss: Mapped[float | None] = mapped_column(Float)
     heldout_overlap: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # A manager's decision (T40, migration 0004): proposed, adopted or retired.
+    status: Mapped[str] = mapped_column(String, server_default="proposed")
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

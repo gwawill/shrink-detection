@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getJson } from "../api";
+import { getJson, postJson } from "../api";
 import { formatDateTime, formatPercent, patternLabel } from "../format";
 import { Status } from "./Panel";
 
@@ -8,7 +8,7 @@ const FULL_RELOAD_EVERY = 3; // also re-read the run itself (status, case file) 
 
 // One run: its case file on top, the timeline of steps underneath (specs/agent.md, 1.3).
 export default function RunDetail({ runId, onBack, backLabel = "← All runs", onFinished }) {
-  const { run, steps, error, loading } = useRun(runId);
+  const { run, steps, error, loading, reload } = useRun(runId);
   const running = run?.status === "running";
 
   // Tell the caller once the run is over, so it can show the new case file straight away (T35).
@@ -37,7 +37,7 @@ export default function RunDetail({ runId, onBack, backLabel = "← All runs", o
             </header>
 
             {run.kind === "discovery" ? (
-              <CandidateChecks checks={run.checks ?? []} running={running} />
+              <CandidateChecks checks={run.checks ?? []} running={running} onDecided={reload} />
             ) : run.case ? (
               <CaseFile caseFile={run.case} />
             ) : (
@@ -125,7 +125,10 @@ function useRun(runId) {
     };
   }, [runId, loadAll]);
 
-  return { run, steps, error, loading };
+  // Re-read the run, for example after a manager adopts one of its rules (T40).
+  const reload = useCallback(() => loadAll().catch((err) => setError(err.message)), [loadAll]);
+
+  return { run, steps, error, loading, reload };
 }
 
 function CaseFile({ caseFile }) {
@@ -239,7 +242,7 @@ function lowerFirst(text) {
 // The explorer's proposed rules (T31), as cards a manager can read (T39, FR-28): the theory in
 // plain words first, then how often the rule was right on data it never saw scores for. The
 // SQL and the development-period scores are for the curious, under "Details".
-function CandidateChecks({ checks, running }) {
+function CandidateChecks({ checks, running, onDecided }) {
   if (checks.length === 0) {
     return (
       <p className="muted">
@@ -254,7 +257,10 @@ function CandidateChecks({ checks, running }) {
       <h4>Proposed rules</h4>
       {checks.map((check) => (
         <article className="rule-card" key={check.check_id}>
-          <h5>{check.name}</h5>
+          <div className="rule-head">
+            <h5>{check.name}</h5>
+            <RuleDecision check={check} onDecided={onDecided} />
+          </div>
           <p>{check.hypothesis}</p>
           <ul className="rule-scores">
             <li>
@@ -289,4 +295,38 @@ function CandidateChecks({ checks, running }) {
 // 0.7 -> "Right 7 times out of 10".
 function outOfTen(share) {
   return share == null ? "Not scored" : `Right ${Math.round(share * 10)} times out of 10`;
+}
+
+// A manager's decision on one rule (T40): "Use this rule" or "Stop using". The API refuses
+// rules right fewer than 5 times out of 10 on later data, and says why under the card.
+const RULE_STATUS = {
+  proposed: "Not in use",
+  adopted: "In use by daily detection",
+  retired: "Retired",
+};
+
+function RuleDecision({ check, onDecided }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+  const status = check.status ?? "proposed";
+  const adopted = status === "adopted";
+
+  async function decide() {
+    setBusy(true);
+    setMessage(null);
+    const answer = await postJson(`/checks/${check.check_id}/${adopted ? "retire" : "adopt"}`, {});
+    setBusy(false);
+    if (answer.ok) onDecided?.();
+    else setMessage(answer.error);
+  }
+
+  return (
+    <div className="rule-decision">
+      <span className={`rule-status rule-${status}`}>{RULE_STATUS[status] ?? status}</span>
+      <button type="button" className="agent-more" disabled={busy} onClick={decide}>
+        {busy ? "Saving…" : adopted ? "Stop using" : "Use this rule"}
+      </button>
+      {message && <p className="agent-message">{message}</p>}
+    </div>
+  );
 }

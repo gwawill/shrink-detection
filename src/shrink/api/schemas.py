@@ -183,6 +183,8 @@ class CheckOut(BaseModel):
     heldout_precision: float | None
     heldout_explained_loss: float | None
     heldout_overlap: float | None
+    status: str = Field("proposed", description="proposed, adopted or retired (T40)")
+    decided_at: datetime | None = None
 
 
 class RunDetailOut(RunOut):
