@@ -58,7 +58,7 @@ def _decide(engine: Engine, check_id: int, status: str) -> dict[str, Any]:
 
 def adopt(engine: Engine, check_id: int) -> dict[str, Any]:
     """Adopt a proposed or retired rule. Returns the rule as saved."""
-    from shrink.agent.discover import check_rule  # loads sqlglot only when needed
+    from shrink.agent.sql_check import check_rule  # loads sqlglot only when needed
 
     rule = _load(engine, check_id)
     if rule["status"] == ADOPTED:

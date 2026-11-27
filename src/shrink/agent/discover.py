@@ -22,20 +22,17 @@ and saved in `candidate_checks`. A person reads them on the Agents tab and decid
 """
 
 import argparse
-import re
 from datetime import date
 from typing import Any
 
 import pandas as pd
-import sqlglot
 from dotenv import load_dotenv
 from sqlalchemy import Engine, insert
-from sqlglot import exp
 
 from shrink.agent.backtest import Period, Scores, backtest, known_pairs, split_periods
 from shrink.agent.client import ChatModel, DatabricksToolChat
 from shrink.agent.loop import Limits, RunResult, Tool, ToolOutput, run_agent, to_json
-from shrink.agent.sql import check_sql
+from shrink.agent.sql_check import check_rule
 from shrink.agent.store import RunStore
 from shrink.db.models import CandidateCheck
 
@@ -43,12 +40,7 @@ LIMITS = Limits(rounds=20, tool_calls=45, model_calls=25, seconds=1200)  # specs
 MAX_BACKTESTS = 15
 MAX_RULES = 3
 MIN_THEORIES = 3  # backtests needed before an empty "nothing holds up" submission is accepted
-# A rule may only read behaviour, never the outcome it is meant to predict. Reading the findings
-# or the gaps would let a rule simply flag "places that lost stock" and score perfectly while
-# discovering nothing (a real run tried exactly that).
-RULE_TABLES = ("silver_stock_events", "bronze_products", "bronze_warehouses", "bronze_employees")
 RULE_ROW_LIMIT = 2000  # more than the 1,000 warehouse-product pairs there are
-_ID_LITERAL = re.compile(r"^\s*(P\d{3}|EMP\d{3}|W\d{1,2}(-D\d{1,2})?)\s*$", re.IGNORECASE)
 
 INSTRUCTIONS = """\
 You are a loss-prevention data analyst at a sportswear distribution company with five
@@ -92,33 +84,6 @@ Rules:
 - If a query fails, read the error and fix it.
 - An honest empty submission is better than a rule that does not hold up.
 """
-
-
-def check_rule(sql: str) -> str:
-    """A rule passes the SQL safety check, uses both date placeholders, and names no ids."""
-    checked = check_sql(sql, add_limit=False)
-    query = sqlglot.parse_one(checked, read="databricks")
-    names = {placeholder.name for placeholder in query.find_all(exp.Placeholder)}
-    missing = {"start_date", "end_date"} - names
-    if missing:
-        raise ValueError(
-            "a rule must use both :start_date and :end_date to limit its dates; missing "
-            + ", ".join(f":{name}" for name in sorted(missing))
-        )
-    for literal in query.find_all(exp.Literal):
-        if literal.is_string and _ID_LITERAL.match(literal.this):
-            raise ValueError(
-                f"a rule must not name ids such as {literal.this!r}; describe the behaviour"
-            )
-    cte_names = {cte.alias_or_name.lower() for cte in query.find_all(exp.CTE)}
-    for table in query.find_all(exp.Table):
-        name = table.name.lower()
-        if name not in RULE_TABLES and not (not table.db and name in cte_names):
-            raise ValueError(
-                f"a rule may not read {table.name}: it must predict losses from behaviour, so "
-                f"it may only read {', '.join(RULE_TABLES)}"
-            )
-    return checked
 
 
 class Explorer:

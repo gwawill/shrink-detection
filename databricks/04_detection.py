@@ -34,8 +34,7 @@
 
 # MAGIC %md
 # MAGIC Reading the adopted rules from Supabase needs SQLAlchemy, psycopg and pgvector (the
-# MAGIC table definitions import it), and checking their SQL needs sqlglot (and python-dotenv,
-# MAGIC which the agent code imports).
+# MAGIC table definitions import it), and checking their SQL needs sqlglot.
 
 # COMMAND ----------
 
@@ -43,7 +42,7 @@
 
 # COMMAND ----------
 
-# MAGIC %pip install sqlglot==30.33.0 python-dotenv==1.2.4 --quiet
+# MAGIC %pip install sqlglot==30.33.0 --quiet
 
 # COMMAND ----------
 
@@ -158,7 +157,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from shrink.agent.discover import check_rule
+from shrink.agent.sql_check import check_rule
 from shrink.db.connection import make_engine
 from shrink.db.models import CandidateCheck
 
