@@ -25,7 +25,7 @@ MAX_ROWS = 20  # NFR-8: the most rows one tool result shows
 
 PATTERNS = ("expensive_products", "employee_writeoffs", "transfer_mismatch", "one_dock")
 CASE_PATTERNS = (*PATTERNS, "unknown")
-FINDING_PATTERNS = (*PATTERNS, "unexplained")
+FINDING_PATTERNS = (*PATTERNS, "unexplained", "discovered")  # discovered: adopted rules, T41
 CONFIDENCE = ("low", "medium", "high")
 EVENT_TYPES = (
     "received",

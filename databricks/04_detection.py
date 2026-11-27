@@ -20,11 +20,36 @@
 # MAGIC | `transfer_mismatch` | transfers on one route arriving with fewer units than sent |
 # MAGIC | `one_dock` | counts coming up short after deliveries at one dock |
 # MAGIC
+# MAGIC **Adopted rules (T41).** A manager can adopt one of the discovery agent's rules on the
+# MAGIC dashboard. Each adopted rule runs here too, and the losses it explains are labelled
+# MAGIC `discovered`.
+# MAGIC
 # MAGIC All findings go into `gold_shrink_findings`, then everything is scored against the answer
-# MAGIC key. The logic is the tested code in `shrink.pipeline.detection` and
-# MAGIC `shrink.pipeline.patterns`.
+# MAGIC key. The logic is the tested code in `shrink.pipeline.detection`,
+# MAGIC `shrink.pipeline.patterns` and `shrink.pipeline.adopted`.
 # MAGIC
 # MAGIC **How to run:** run `03_gold` first, then attach **Serverless** compute and **Run all**.
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC Reading the adopted rules from Supabase needs SQLAlchemy, psycopg and pgvector (the
+# MAGIC table definitions import it), and checking their SQL needs sqlglot (and python-dotenv,
+# MAGIC which the agent code imports).
+
+# COMMAND ----------
+
+# MAGIC %pip install sqlalchemy==2.1.8 "psycopg[binary]==3.2.13" pgvector==0.5.1 --quiet
+
+# COMMAND ----------
+
+# MAGIC %pip install sqlglot==30.33.0 python-dotenv==1.2.4 --quiet
+
+# COMMAND ----------
+
+# `%pip install` no longer restarts Python by itself. Restart it, so this run imports the
+# project's code as it is on disk now (and not a copy loaded before a Git Pull).
+dbutils.library.restartPython()
 
 # COMMAND ----------
 
@@ -46,7 +71,8 @@ from shrink.pipeline.answer_check import (
     score_findings,
     visible_losses,
 )
-from shrink.pipeline.config import VOLUME_PATH, table_name
+from shrink.pipeline.adopted import AdoptedRule, apply_adopted_rules
+from shrink.pipeline.config import CATALOG, SCHEMA, VOLUME_PATH, table_name
 from shrink.pipeline.detection import find_gap_findings
 from shrink.pipeline.patterns import (
     ALL_FINDINGS_SCHEMA,
@@ -117,6 +143,59 @@ print(f"{len(position):,} Gold rows, {len(events):,} events, {len(employees)} em
 gap_findings = find_gap_findings(position)
 findings = build_findings(gap_findings, events, position, products, employees)
 
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Run the adopted rules (T41)
+# MAGIC
+# MAGIC Each adopted rule is one SELECT that returns the places it flags. It is checked again
+# MAGIC with the same safety check as when it was proposed, then run on the whole history, with
+# MAGIC `:start_date` and `:end_date` set to the first day and the day after the last.
+
+# COMMAND ----------
+
+from datetime import timedelta
+
+from sqlalchemy import select
+
+from shrink.agent.discover import check_rule
+from shrink.db.connection import make_engine
+from shrink.db.models import CandidateCheck
+
+supabase = make_engine(dbutils.secrets.get(scope="shrink-poc", key="supabase-db-url"))
+with supabase.connect() as connection:
+    adopted = (
+        connection.execute(
+            select(CandidateCheck.__table__)
+            .where(CandidateCheck.status == "adopted")
+            .order_by(CandidateCheck.check_id)
+        )
+        .mappings()
+        .all()
+    )
+
+spark.sql(f"USE {CATALOG}.{SCHEMA}")  # rules name their tables without catalog and schema
+# Plain dates, so Spark passes them as DATE values, as the discovery agent's backtests did.
+period = {
+    "start_date": pd.Timestamp(position["date"].min()).date(),
+    "end_date": pd.Timestamp(position["date"].max()).date() + timedelta(days=1),
+}
+rules, rule_problems = [], {}
+for row in adopted:
+    try:
+        flags = spark.sql(check_rule(row["sql"]), args=period).select("warehouse_id", "product_id")
+        flagged = {(r.warehouse_id, r.product_id) for r in flags.distinct().collect()}
+        rules.append(AdoptedRule(row["check_id"], row["name"], row["hypothesis"], flagged))
+        print(f"rule {row['check_id']} ({row['name']}): {len(flagged)} place(s) flagged")
+    except Exception as error:  # an unsafe or broken rule is skipped, and fails the checks
+        rule_problems[row["check_id"]] = f"{type(error).__name__}: {error}"[:300]
+        print(f"rule {row['check_id']} ({row['name']}) skipped: {rule_problems[row['check_id']]}")
+if not adopted:
+    print("No adopted rules.")
+findings = apply_adopted_rules(findings, rules)
+
+# COMMAND ----------
+
 (
     spark.createDataFrame(findings, schema=ALL_FINDINGS_SCHEMA)
     .write.mode("overwrite")
@@ -127,7 +206,7 @@ print(f"{table_name('gold', 'shrink_findings')}: {len(findings)} findings")
 display(
     spark.table(table_name("gold", "shrink_findings"))
     .where(F.col("level") != "product")
-    .select("finding_id", "pattern", "events", "units", "value", "anomaly_score", "evidence")
+    .select("finding_id", "pattern", "rules", "events", "units", "value", "evidence")
 )
 
 # COMMAND ----------
@@ -177,14 +256,16 @@ labels = {
 checks = {
     **{f"{sid} found as {labels[sid]}": found for sid, found in matches.items()},
     f"false alarms under 10% ({len(wrong)} of {len(findings)} = {share:.0%})": share < 0.10,
+    **{f"adopted rule {cid} ran ({problem})": False for cid, problem in rule_problems.items()},
 }
-# The secret scenario (T30): no rule knows return fraud, so its products should be flagged as
-# "unexplained". That is where the discovery agent will start looking.
+# The secret scenario (T30): no built-in rule knows return fraud, so its products should be
+# flagged as "unexplained" (where the discovery agent starts looking), or "discovered" once an
+# adopted rule catches them (T41).
 hidden_hit, hidden_found = hidden_found_as_unexplained(
     findings, answer_key, set(visible_losses(position, losses).index)
 )
 if hidden_hit:
-    checks[f"S5 products flagged as unexplained ({hidden_found} of {hidden_hit})"] = (
+    checks[f"S5 products flagged as unexplained or discovered ({hidden_found} of {hidden_hit})"] = (
         hidden_found >= hidden_hit / 2
     )
 for name, passed in checks.items():

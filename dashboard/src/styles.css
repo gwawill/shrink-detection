@@ -22,6 +22,7 @@
   --p-transfer: #14b8a6;
   --p-dock: #3b82f6;
   --p-unexplained: #94a3b8;
+  --p-discovered: #ec4899; /* T41: losses explained by an adopted rule */
 
   --radius: 16px;
   --radius-sm: 10px;
@@ -471,6 +472,10 @@ main {
 }
 [data-pattern="unexplained"] {
   --tint: var(--p-unexplained);
+}
+
+[data-pattern="discovered"] {
+  --tint: var(--p-discovered);
 }
 
 /* ---- Chips and pills ---------------------------------------------------------------------- */

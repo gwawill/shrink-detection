@@ -748,7 +748,7 @@ These carry on from `tasks.md`. Each one is one step and one commit, done in ord
 
 ### T41 — Adopted rules run in detection
 - **Builds:** in `04_detection`, reading the adopted rules from Supabase, checking each one
-  again with `check_sql`, running it on Silver for the latest period, and writing one rule-level
+  again with `check_sql`, running it on Silver over the whole history, and writing one rule-level
   finding per rule plus the `discovered` label on the product findings it explains; the S5
   check accepting `discovered` as well as `unexplained`; the dashboard showing these like any
   other pattern.
@@ -877,8 +877,8 @@ Part F gives the manager the whole loop, in three steps:
 - **FR-29 — Adopt and retire.** A proposed rule can be adopted, and an adopted rule retired.
   Each decision is saved in `candidate_checks.status` with `decided_at`. Nothing is deleted, so
   the history of decisions stays.
-- **FR-30 — Adopted rules run daily.** `04_detection` runs every adopted rule on Silver for the
-  latest period. For each rule it writes one finding at level `rule` (places flagged, units and
+- **FR-30 — Adopted rules run daily.** `04_detection` runs every adopted rule on Silver over the
+  whole history, the same dates the four built-in checks cover. For each rule it writes one finding at level `rule` (places flagged, units and
   value lost, the rule's name and theory as evidence), and labels the product findings it
   explains as `discovered`, with the rule's name in `rules`. A retired rule produces nothing.
 - **FR-31 — Seen everywhere.** These findings reach Supabase through `06_publish` like any

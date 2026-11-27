@@ -347,14 +347,17 @@ def build_findings(
 
 def hidden_found_as_unexplained(findings: pd.DataFrame, answer_key: dict, true_products: set):
     """For the secret scenario (T30): (products with a visible S5 loss, how many of them have an
-    "unexplained" product finding). The discovery agent starts from exactly these findings."""
+    "unexplained" product finding). The discovery agent starts from exactly these findings.
+
+    Once a manager adopts a rule that catches them (T41), they are `discovered` instead, which
+    counts as found too (SC-20)."""
     s5 = next((s for s in answer_key["scenarios"] if s["scenario_id"] == "S5"), None)
     if s5 is None:
         return 0, 0
     hit = {pair for pair in true_products if pair[0] == s5["warehouse_id"]}
     hit &= {(s5["warehouse_id"], product) for product in s5["product_ids"]}
     unexplained = findings[
-        (findings["level"] == "product") & (findings["pattern"] == "unexplained")
+        (findings["level"] == "product") & findings["pattern"].isin(["unexplained", "discovered"])
     ]
     found = hit & set(zip(unexplained["warehouse_id"], unexplained["product_id"], strict=True))
     return len(hit), len(found)
@@ -390,19 +393,36 @@ def false_alarms(findings: pd.DataFrame, answer_key: dict, true_products: set) -
     `answer_check.visible_losses`).
     """
     s = {scenario["scenario_id"]: scenario for scenario in answer_key["scenarios"]}
-    expected_label = {
-        s["S1"]["warehouse_id"]: "expensive_products",
-        s["S4"]["warehouse_id"]: "one_dock",
+    expected_labels = {
+        s["S1"]["warehouse_id"]: {"expensive_products"},
+        s["S4"]["warehouse_id"]: {"one_dock"},
     }
     if "S5" in s:
-        # The secret scenario (T30): no rule knows it, so its products are rightly "unexplained".
-        expected_label[s["S5"]["warehouse_id"]] = "unexplained"
+        # The secret scenario (T30): no built-in rule knows it, so its products are rightly
+        # "unexplained", or "discovered" once a manager adopts a rule that catches them (T41).
+        expected_labels[s["S5"]["warehouse_id"]] = {"unexplained", "discovered"}
+
+    def product_is_true(row) -> bool:
+        return (row.warehouse_id, row.product_id) in true_products and row.pattern in (
+            expected_labels.get(row.warehouse_id, set())
+        )
+
+    # An adopted rule's own finding (T41) is right when at least one loss it explained is a
+    # real planted one.
+    explained = findings[(findings["level"] == "product") & (findings["pattern"] == "discovered")]
+    good_rules = {
+        label.strip()
+        for row in explained.itertuples()
+        if product_is_true(row)
+        for label in (row.rules or "").split(";")
+        if label.strip().startswith("rule ")
+    }
 
     def is_true(row) -> bool:
         if row.level == "product":
-            return (row.warehouse_id, row.product_id) in true_products and expected_label.get(
-                row.warehouse_id
-            ) == row.pattern
+            return product_is_true(row)
+        if row.level == "rule":
+            return row.rules in good_rules
         if row.pattern == "expensive_products":
             return row.warehouse_id == s["S1"]["warehouse_id"]
         if row.pattern == "employee_writeoffs":

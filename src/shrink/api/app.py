@@ -44,9 +44,9 @@ from shrink.db.models import (
 
 # Pattern-level findings first (they explain the "how"), then products by dollar value.
 LEVEL_ORDER = case(
-    {"warehouse": 0, "employee": 1, "route": 2, "dock": 3, "product": 4},
+    {"warehouse": 0, "employee": 1, "route": 2, "dock": 3, "rule": 4, "product": 5},
     value=Finding.level,
-    else_=5,
+    else_=6,
 )
 
 # The React dashboard's development server (T18) runs here; browsers only let a page on one

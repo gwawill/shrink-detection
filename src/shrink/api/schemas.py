@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 class FindingOut(BaseModel):
     finding_id: str
-    level: str = Field(description="product, warehouse, employee, route or dock")
+    level: str = Field(description="product, warehouse, employee, route, dock or rule (T41)")
     pattern: str
     warehouse_id: str | None
     product_id: str | None

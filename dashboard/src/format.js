@@ -27,6 +27,7 @@ export const PATTERN_LABELS = {
   transfer_mismatch: "Transfers arriving short",
   one_dock: "Short deliveries at one dock",
   unexplained: "Unexplained",
+  discovered: "Found by an adopted rule", // T41
 };
 
 export const patternLabel = (pattern) => PATTERN_LABELS[pattern] ?? pattern;
@@ -38,12 +39,14 @@ export const PATTERN_SHORT = {
   transfer_mismatch: "Transfers",
   one_dock: "One dock",
   unexplained: "Unexplained",
+  discovered: "Adopted rule",
 };
 
 export const patternShort = (pattern) => PATTERN_SHORT[pattern] ?? pattern;
 
 // Where a finding is, in one short phrase.
 export function findingPlace(finding) {
+  if (finding.level === "rule") return finding.rules; // T41: "rule 2: Returns without sales"
   if (finding.employee_id) return `${finding.warehouse_id} · employee ${finding.employee_id}`;
   if (finding.dock_id) return `${finding.warehouse_id} · dock ${finding.dock_id}`;
   if (finding.to_warehouse_id) return `${finding.warehouse_id} → ${finding.to_warehouse_id}`;
