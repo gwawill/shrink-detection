@@ -90,12 +90,13 @@ class Later:
             self.jobs.pop(0)()
 
 
-def starter(engine, background=None, most=5, chat_factory=finishing_chat):
+def starter(engine, background=None, most=5, chat_factory=finishing_chat, mode="single"):
     return ManualInvestigations(
         engine,
         chat_factory,
         limit=HourlyLimit(most),
         background=background or (lambda job: job()),
+        mode=mode,
     )
 
 
@@ -162,7 +163,7 @@ def test_a_run_stuck_as_running_for_long_is_ignored(engine):
     stuck = manual.start("risk_score", "W3:P153")  # never worked on: stays "running"
     with engine.begin() as connection:
         connection.execute(
-            update(AgentRun).values(started_at=datetime.now(UTC) - timedelta(minutes=11))
+            update(AgentRun).values(started_at=datetime.now(UTC) - timedelta(minutes=16))
         )
     assert manual.start("risk_score", "W3:P153").run_id != stuck.run_id
 
@@ -192,3 +193,53 @@ def test_a_crash_before_the_loop_closes_the_run_as_failed(engine):
     (run,) = runs(engine)
     assert run.run_id == started.run_id
     assert run.status == "failed" and "no Databricks login" in run.error
+
+
+# ---- the team behind the button (T38) -------------------------------------------------------
+
+
+def team_chat():
+    """The fake model plays each team member in turn: coordinator, one specialist, critic."""
+    return FakeChat(
+        [
+            call("ask_specialists", specialists=["theft"], reason="night losses?"),
+            call("list_findings", warehouse_id="W3", reason="see what detection found"),
+            call(
+                "submit_brief",
+                verdict="fits",
+                claim="This fits my pattern.",
+                evidence=["W3 findings [step 1]"],
+                confidence="medium",
+                reason="done",
+            ),
+            call("submit_review", objections=[], reason="checked"),
+            call("submit_case", **CASE, objections_answered="none raised"),
+        ]
+    )
+
+
+def test_the_button_can_run_the_team(engine):
+    later = Later()
+    manual = starter(engine, background=later, chat_factory=team_chat, mode="team")
+    started = manual.start("risk_score", "W3:P153")
+    # The run row is made up front with the team's kind, and the team fills in that same row.
+    assert [(r.kind, r.status) for r in runs(engine)] == [("team_investigation", "running")]
+    later.run_all()
+    (run,) = runs(engine)
+    assert (run.run_id, run.kind, run.status) == (started.run_id, "team_investigation", "finished")
+    with Session(engine) as session:
+        steps = session.scalars(select(AgentStep.agent).where(AgentStep.run_id == run.run_id))
+        agents = set(steps)
+    assert agents == {"coordinator", "theft", "critic"}
+    assert manual.start("risk_score", "W3:P153").outcome == "recent"  # the team's case is reused
+
+
+def test_a_slow_team_run_is_not_mistaken_for_a_stuck_one(engine):
+    later = Later()
+    manual = starter(engine, background=later, chat_factory=team_chat, mode="team")
+    first = manual.start("risk_score", "W3:P153")
+    with engine.begin() as connection:  # 12 minutes in: slow, but within the team's 10 + margin
+        connection.execute(
+            update(AgentRun).values(started_at=datetime.now(UTC) - timedelta(minutes=12))
+        )
+    assert manual.start("risk_score", "W3:P153").run_id == first.run_id

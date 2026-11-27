@@ -269,3 +269,9 @@ losses, so it may just be repeating "what lost stock last month will lose again"
 |---|---|
 | T36 | a simple rule (rank by units lost in the last 30 days) scored next to the model on the same test days, printed and logged to MLflow by `05_risk_model`, as information rather than a pass/fail check |
 | T37 | every planted scenario keeps running until the last history day, so the risk model's test month still has loss to predict |
+
+## Phase 12 — The team as the default (added after T37)
+
+| Step | What it builds |
+|---|---|
+| T38 | one `AGENT_MODE` setting, `team` by default, so the daily batch, the live watcher and the Investigate button all use the six-agent team; the single investigator stays as the fallback |

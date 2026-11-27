@@ -19,9 +19,9 @@
 # MAGIC on Databricks, reached with this workspace's own login.
 # MAGIC
 # MAGIC **How to run:** as the last task of `shrink-daily`, after `08_build_index`. By hand:
-# MAGIC attach **Serverless** compute and **Run all**. The `mode` box at the top picks `single`
-# MAGIC (one investigator) or `team` (six agents with a debate round, about 5 times the model
-# MAGIC calls).
+# MAGIC attach **Serverless** compute and **Run all**. The `mode` box at the top picks `team`
+# MAGIC (the default since T38: six agents with a debate round, about 5 times the model calls)
+# MAGIC or `single` (one investigator).
 
 # COMMAND ----------
 
@@ -60,9 +60,10 @@ from shrink.db.models import AgentStep, Investigation
 
 engine = make_engine(dbutils.secrets.get(scope="shrink-poc", key="supabase-db-url"))
 
-# "single" = one investigator per subject (Part A); "team" = six agents that split the work and
-# debate once (Part C, T29). A Job task can set this with a parameter named `mode`.
-dbutils.widgets.dropdown("mode", "single", ["single", "team"])
+# "team" = six agents that split the work and debate once (Part C, T29), the default since T38;
+# "single" = one investigator per subject (Part A). A Job task can set this with a parameter
+# named `mode`.
+dbutils.widgets.dropdown("mode", "team", ["team", "single"])
 MODE = dbutils.widgets.get("mode")
 chat = DatabricksToolChat()  # inside Databricks, the login is found automatically
 # The SQL tool (T28): lets the agent query the full history, not just the last 30 days. If the

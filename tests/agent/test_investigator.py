@@ -373,9 +373,9 @@ def test_batch_runs_each_subject_and_a_second_run_starts_none(engine):
         ]
 
     chat = FakeChat([reply for _ in range(7) for reply in finishing_reply()])
-    items = run_batch(engine, chat, log=lambda _: None)
+    items = run_batch(engine, chat, log=lambda _: None, mode="single")
     assert len(items) == 7 and all(item.status == "finished" for item in items)
-    assert run_batch(engine, FakeChat([]), log=lambda _: None) == []
+    assert run_batch(engine, FakeChat([]), log=lambda _: None, mode="single") == []
 
 
 def test_batch_limit(engine):

@@ -712,6 +712,17 @@ These carry on from `tasks.md`. Each one is one step and one commit, done in ord
 - **Done when:** in the browser, clicking Investigate on an uninvestigated row shows the steps
   appear one by one, then the cause and next action on that row.
 
+### T38 — The team behind every trigger
+- **Builds:** `mode.py` with the `AGENT_MODE` setting (`team` by default, or `single`), used by
+  the daily batch, the live watcher and the Investigate button; `investigate_team()` accepting
+  a run created first; the stuck-run limit raised from 10 to 15 minutes, because a team run may
+  take 10; `09_investigate`'s `mode` box defaulting to `team`. The single investigator stays as
+  the fallback.
+- **Covers:** FR-15, FR-16, FR-25, NFR-15
+- **Done when:** tests with the fake model show each trigger runs the agent the setting picks,
+  and the button's team run fills in the run it created. One real Investigate request on the PC
+  saves a team case file, and its time and model calls are reported.
+
 ---
 
 ## 8. Kept small on purpose
@@ -786,7 +797,8 @@ exists. The Cases tab (commit `894050d`) was a first try at this. T33 replaces i
   steps as in section 1.3.
 - **NFR-15 — Budget for clicks.** The API starts at most 5 investigations an hour, the same cap
   as the watcher (FR-16). A request over the cap gets a clear "try again later" answer, not an
-  error page. Manual runs use the single investigator only, never the team.
+  error page. Which agent runs follows the `AGENT_MODE` setting (T38): the team by default, or
+  the single investigator. Neither gets `run_sql` (NFR-14).
 
 ### 9.4 Checks
 

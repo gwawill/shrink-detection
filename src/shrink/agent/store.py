@@ -106,12 +106,12 @@ class RunStore:
                 )
             )
 
-    def open_run(self, subject: Subject, stale_minutes: int = 10) -> int | None:
+    def open_run(self, subject: Subject, stale_minutes: int = 15) -> int | None:
         """A run for this subject that is still going, or None.
 
         A run "running" for longer than `stale_minutes` is ignored: no investigation takes that
-        long (its limit is 2 minutes), so it must have died without being closed, for example
-        when the API was restarted mid-run."""
+        long (the single investigator's limit is 2 minutes, the team's 10), so it must have died
+        without being closed, for example when the API was restarted mid-run."""
         since = _now() - timedelta(minutes=stale_minutes)
         with self.engine.connect() as connection:
             return connection.scalar(

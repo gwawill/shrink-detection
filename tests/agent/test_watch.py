@@ -97,7 +97,7 @@ def test_hourly_limit_is_a_sliding_window():
 
 def test_only_alerts_after_start_are_investigated(engine):
     add_alerts(engine, "OLD")
-    watcher = Watcher(engine, FakeChat(finishing_replies(2)), log=lambda _: None)
+    watcher = Watcher(engine, FakeChat(finishing_replies(2)), log=lambda _: None, mode="single")
     assert watcher.check_once() == []  # the old alert is left alone
     add_alerts(engine, "NEW1", "NEW2")
     assert [status for _, status in watcher.check_once()] == ["finished", "finished"]
@@ -109,7 +109,11 @@ def test_only_alerts_after_start_are_investigated(engine):
 
 def test_alerts_beyond_the_hourly_limit_are_skipped(engine):
     watcher = Watcher(
-        engine, FakeChat(finishing_replies(2)), limit=HourlyLimit(most=2), log=lambda _: None
+        engine,
+        FakeChat(finishing_replies(2)),
+        limit=HourlyLimit(most=2),
+        log=lambda _: None,
+        mode="single",
     )
     add_alerts(engine, "A", "B", "C")
     assert [status for _, status in watcher.check_once()] == ["finished", "finished", "skipped"]
@@ -117,7 +121,7 @@ def test_alerts_beyond_the_hourly_limit_are_skipped(engine):
 
 def test_the_task_includes_the_new_alert_columns(engine):
     chat = FakeChat(finishing_replies(1))
-    watcher = Watcher(engine, chat, log=lambda _: None)
+    watcher = Watcher(engine, chat, log=lambda _: None, mode="single")
     add_alerts(engine, "L1")
     watcher.check_once()
     task = chat.sent[0]["messages"][1]["content"]
@@ -126,5 +130,5 @@ def test_the_task_includes_the_new_alert_columns(engine):
 
 def test_the_embedder_is_loaded_once_up_front(engine):
     made = []
-    Watcher(engine, FakeChat([]), embedder_factory=lambda: made.append(1) or "model")
+    Watcher(engine, FakeChat([]), embedder_factory=lambda: made.append(1) or "model", mode="single")
     assert made == [1]

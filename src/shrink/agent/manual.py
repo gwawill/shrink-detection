@@ -13,8 +13,8 @@ decides between three outcomes, in this order:
 At most 5 new runs start in any hour, the same cap as the live watcher. A sixth click gets
 `TooManyRuns`, which the API turns into a polite "try again later".
 
-Manual runs use the single investigator without `run_sql`: the team is too expensive for a
-click, and `run_sql` is for batch runs only (NFR-14).
+Which agent runs follows the AGENT_MODE setting (T38): the team by default, or the single
+investigator. Neither gets `run_sql`, which is for batch runs only (NFR-14).
 """
 
 import threading
@@ -25,7 +25,8 @@ from typing import Any
 from sqlalchemy import Engine
 
 from shrink.agent.client import ChatModel
-from shrink.agent.investigate import investigate, load_subject
+from shrink.agent.investigate import load_subject
+from shrink.agent.mode import agent_mode, investigator_for, run_kind
 from shrink.agent.store import RunStore
 from shrink.agent.watch import HourlyLimit
 
@@ -55,8 +56,11 @@ class ManualInvestigations:
         embedder_factory: Callable[[], Any] | None = None,
         limit: HourlyLimit | None = None,
         background: Callable[[Callable[[], None]], None] = in_a_thread,
+        mode: str | None = None,
     ):
         self.engine = engine
+        self.mode = agent_mode(mode)
+        self.investigate = investigator_for(self.mode)
         self.chat_factory = chat_factory
         self.embedder_factory = embedder_factory
         self.limit = limit or HourlyLimit()
@@ -79,15 +83,15 @@ class ManualInvestigations:
                 raise TooManyRuns(
                     f"{self.limit.most} investigations have already started in the last hour"
                 )
-            run_id = store.start_run("investigation", "manual", subject)
+            run_id = store.start_run(run_kind(self.mode), "manual", subject)
         self.background(lambda: self._run(subject.type, subject.id, run_id))
         return Started(run_id, "started")
 
     def _run(self, subject_type: str, subject_id: str, run_id: int) -> None:
-        # investigate() closes the run itself, even when the loop fails. This catches anything
-        # that goes wrong before the loop starts, so a run is never left "running".
+        # Both investigators close the run themselves, even when the loop fails. This catches
+        # anything that goes wrong before the loop starts, so a run is never left "running".
         try:
-            investigate(
+            self.investigate(
                 self.engine,
                 subject_type,
                 subject_id,

@@ -18,8 +18,9 @@ from dotenv import load_dotenv
 from sqlalchemy import Engine, select
 
 from shrink.agent.client import ChatModel, DatabricksToolChat
-from shrink.agent.investigate import default_embedder, investigate
+from shrink.agent.investigate import default_embedder
 from shrink.agent.loop import RunResult
+from shrink.agent.mode import agent_mode, investigator_for
 from shrink.agent.store import RunStore, Subject
 from shrink.db.models import Finding, RiskScore
 
@@ -73,11 +74,12 @@ def run_batch(
     embedder_factory: Callable[[], Any] | None = None,
     log: Callable[[str], None] = print,
     sql_runner: Any | None = None,
-    mode: str = "single",
+    mode: str | None = None,
 ) -> list[BatchItem]:
     """Investigate the selected subjects one after another. One failure does not stop the rest.
 
-    `mode` is "single" (the investigator, Part A) or "team" (the six-agent team, Part C, FR-19).
+    `mode` is "team" (the six-agent team, Part C, FR-19) or "single" (the investigator, Part A).
+    Without it, the AGENT_MODE setting decides, and the default is the team (T38).
 
     The embedder is created at most once, and shared by every investigation in the batch.
     """
@@ -88,11 +90,8 @@ def run_batch(
             shared["embedder"] = embedder_factory()
         return shared["embedder"]
 
-    if mode not in ("single", "team"):
-        raise ValueError(f"mode must be single or team, not {mode!r}")
-    from shrink.agent.team import investigate_team  # here: team.py imports this module's peers
-
-    run_one = investigate_team if mode == "team" else investigate
+    mode = agent_mode(mode)
+    run_one = investigator_for(mode)
     items = [BatchItem(subject) for subject in select_subjects(engine, limit)]
     log(f"{len(items)} subject(s) to investigate, mode {mode}")
     for number, item in enumerate(items, start=1):
@@ -119,7 +118,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Investigate the day's top subjects.")
     parser.add_argument("--limit", type=int, default=MAX_SUBJECTS)
     parser.add_argument("--dry-run", action="store_true", help="only list the subjects")
-    parser.add_argument("--mode", choices=["single", "team"], default="single")
+    parser.add_argument("--mode", choices=["team", "single"], help="default: AGENT_MODE, else team")
     args = parser.parse_args(argv)
     load_dotenv()
     from shrink.db.connection import make_engine

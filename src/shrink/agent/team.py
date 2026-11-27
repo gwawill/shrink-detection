@@ -457,12 +457,16 @@ def investigate_team(
     sql_runner: Any | None = None,
     on_step: Callable | None = None,
     budget: Budget | None = None,
+    run_id: int | None = None,
 ) -> tuple[int, RunResult | None]:
     """The team version of investigate(): same inputs, same saved shape, kind
-    `team_investigation`. Returns (run_id, result); the result's counts cover the whole team."""
+    `team_investigation`. Returns (run_id, result); the result's counts cover the whole team.
+
+    Pass `run_id` when the run row was already created, as the API does (T38)."""
     subject, row = load_subject(engine, subject_type, subject_id)
     store = RunStore(engine)
-    run_id = store.start_run("team_investigation", trigger, subject)
+    if run_id is None:
+        run_id = store.start_run("team_investigation", trigger, subject)
     budget = budget or Budget()
 
     def save_step(step):

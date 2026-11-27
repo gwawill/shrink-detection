@@ -23,7 +23,8 @@ from dotenv import load_dotenv
 from sqlalchemy import Engine, func, select
 
 from shrink.agent.client import ChatModel, DatabricksToolChat
-from shrink.agent.investigate import default_embedder, investigate
+from shrink.agent.investigate import default_embedder
+from shrink.agent.mode import agent_mode, investigator_for
 from shrink.db.models import Alert
 
 POLL_SECONDS = 5
@@ -56,9 +57,12 @@ class Watcher:
         embedder_factory: Callable[[], Any] | None = None,
         limit: HourlyLimit | None = None,
         log: Callable[[str], None] = print,
+        mode: str | None = None,
     ):
         self.engine = engine
         self.chat = chat
+        self.mode = agent_mode(mode)  # team or single (T38)
+        self.investigate = investigator_for(self.mode)
         self.limit = limit or HourlyLimit()
         self.log = log
         # Load the embedding model once, up front, so the first live investigation is not
@@ -89,7 +93,7 @@ class Watcher:
                 continue
             self.log(f"alert {alert_id}: investigating")
             started = time.monotonic()
-            run_id, result = investigate(
+            run_id, result = self.investigate(
                 self.engine,
                 "alert",
                 str(alert_id),
@@ -107,7 +111,10 @@ class Watcher:
         return outcomes
 
     def run(self, poll_seconds: float = POLL_SECONDS, sleep=time.sleep) -> None:
-        self.log(f"Watching for alerts after id {self.last_seen}, every {poll_seconds:g} s.")
+        self.log(
+            f"Watching for alerts after id {self.last_seen}, every {poll_seconds:g} s, "
+            f"mode {self.mode}."
+        )
         while True:
             self.check_once()
             sleep(poll_seconds)
