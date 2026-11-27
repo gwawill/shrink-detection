@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Engine, insert, select, update
+from sqlalchemy import Engine, func, insert, select, update
 
 from shrink.agent.loop import RunResult, Step
 from shrink.db.models import AgentRun, AgentStep, Investigation
@@ -122,6 +122,33 @@ class RunStore:
                 .where(AgentRun.started_at >= since)
                 .order_by(AgentRun.run_id.desc())
                 .limit(1)
+            )
+
+    def open_discovery(self, stale_minutes: int = 30) -> int | None:
+        """A discovery run that is still going, or None. Its limit is 20 minutes, so one
+        "running" for longer than `stale_minutes` died without being closed and is ignored."""
+        since = _now() - timedelta(minutes=stale_minutes)
+        with self.engine.connect() as connection:
+            return connection.scalar(
+                select(AgentRun.run_id)
+                .where(AgentRun.kind == "discovery")
+                .where(AgentRun.status == "running")
+                .where(AgentRun.started_at >= since)
+                .order_by(AgentRun.run_id.desc())
+                .limit(1)
+            )
+
+    def count_started(self, kind: str, trigger: str, hours: int = 24) -> int:
+        """How many runs of this kind and trigger started in the last `hours`. Counted in the
+        database, so the cap still holds after the API restarts."""
+        since = _now() - timedelta(hours=hours)
+        with self.engine.connect() as connection:
+            return connection.scalar(
+                select(func.count())
+                .select_from(AgentRun)
+                .where(AgentRun.kind == kind)
+                .where(AgentRun.trigger == trigger)
+                .where(AgentRun.started_at >= since)
             )
 
     def latest_case_run(self, subject: Subject, days: int = 7) -> int | None:

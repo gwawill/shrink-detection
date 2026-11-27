@@ -50,7 +50,9 @@ export default function RunDetail({ runId, onBack, backLabel = "← All runs", o
               What the agent did{" "}
               <span className="muted small">
                 {run.rounds} round(s), {run.tool_calls} tool call(s)
-                {run.stop_reason && run.stop_reason !== "finished" && ` · stopped: ${run.stop_reason}`}
+                {run.stop_reason &&
+                  run.stop_reason !== "finished" &&
+                  ` · stopped: ${run.stop_reason}`}
               </span>
             </h4>
             <ol className="timeline">
@@ -234,66 +236,57 @@ function lowerFirst(text) {
 // A discovery run's result (T31): the rules it proposes, each scored on the development period
 // (which the agent tuned on) and the held-out period (which it never saw). Read-only: a person
 // reads them and decides whether a rule should join detection.
+// The explorer's proposed rules (T31), as cards a manager can read (T39, FR-28): the theory in
+// plain words first, then how often the rule was right on data it never saw scores for. The
+// SQL and the development-period scores are for the curious, under "Details".
 function CandidateChecks({ checks, running }) {
   if (checks.length === 0) {
     return (
       <p className="muted">
         {running
           ? "No rules yet: the agent is still exploring."
-          : "The agent proposed no rules: nothing held up."}
+          : "The agent proposed no rules: none of its guesses held up on past data."}
       </p>
     );
   }
   return (
-    <section className="case">
+    <section className="rule-cards">
       <h4>Proposed rules</h4>
-      <table>
-        <thead>
-          <tr>
-            <th>Rule</th>
-            <th className="right">Precision</th>
-            <th className="right">Explained loss</th>
-            <th className="right">Overlap</th>
-          </tr>
-        </thead>
-        <tbody>
-          {checks.map((check) => (
-            <tr key={check.check_id}>
-              <td>
-                <strong>{check.name}</strong>
-                <p className="muted small">{check.hypothesis}</p>
-                <details>
-                  <summary className="small muted">SQL</summary>
-                  <pre>{check.sql}</pre>
-                </details>
-              </td>
-              <td className="right">
-                <ScorePair dev={check.dev_precision} held={check.heldout_precision} />
-              </td>
-              <td className="right">
-                <ScorePair dev={check.dev_explained_loss} held={check.heldout_explained_loss} />
-              </td>
-              <td className="right">
-                <ScorePair dev={check.dev_overlap} held={check.heldout_overlap} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="muted small">
-        Each score shows the held-out period first (data the agent never saw scores for), then
-        the development period in brackets. Good rules keep high precision and explained loss,
-        and low overlap, on held-out data.
-      </p>
+      {checks.map((check) => (
+        <article className="rule-card" key={check.check_id}>
+          <h5>{check.name}</h5>
+          <p>{check.hypothesis}</p>
+          <ul className="rule-scores">
+            <li>
+              <strong>{outOfTen(check.heldout_precision)}</strong> on later data: of the places it
+              flagged, how many really lost stock
+            </li>
+            <li>
+              <strong>{formatPercent(check.heldout_explained_loss)}</strong> of the lost money it
+              explains
+            </li>
+            <li>
+              <strong>{formatPercent(check.heldout_overlap)}</strong> already caught by the four
+              known patterns (lower means more new)
+            </li>
+          </ul>
+          <details>
+            <summary className="small muted">Details</summary>
+            <p className="small muted">
+              On the earlier data the explorer could test against: right{" "}
+              {formatPercent(check.dev_precision)} of the time, explaining{" "}
+              {formatPercent(check.dev_explained_loss)} of the loss, overlap{" "}
+              {formatPercent(check.dev_overlap)}.
+            </p>
+            <pre>{check.sql}</pre>
+          </details>
+        </article>
+      ))}
     </section>
   );
 }
 
-function ScorePair({ dev, held }) {
-  return (
-    <>
-      <strong>{formatPercent(held)}</strong>{" "}
-      <span className="muted small">({formatPercent(dev)})</span>
-    </>
-  );
+// 0.7 -> "Right 7 times out of 10".
+function outOfTen(share) {
+  return share == null ? "Not scored" : `Right ${Math.round(share * 10)} times out of 10`;
 }

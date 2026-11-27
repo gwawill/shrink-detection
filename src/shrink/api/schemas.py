@@ -161,6 +161,15 @@ class InvestigateOut(BaseModel):
     )
 
 
+class DiscoveryOut(BaseModel):
+    """The answer to "Look for new patterns" (T39, FR-27)."""
+
+    run_id: int
+    outcome: Literal["started", "running"] = Field(
+        description="started: a new discovery run; running: one was already going"
+    )
+
+
 class CheckOut(BaseModel):
     """A rule the discovery agent proposes, with its scores on both periods (T31)."""
 

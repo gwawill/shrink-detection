@@ -1,4 +1,7 @@
-"""Start an investigation from the dashboard (T34: FR-25, NFR-15).
+"""Start an investigation (T34: FR-25, NFR-15) or a discovery run (T39: FR-27, NFR-16) from
+the dashboard.
+
+Investigations:
 
 A manager clicks "Investigate" on a row, and the API calls `ManualInvestigations.start()`. It
 decides between three outcomes, in this order:
@@ -101,4 +104,62 @@ class ManualInvestigations:
                 run_id=run_id,
             )
         except Exception as error:
+            RunStore(self.engine).fail_run(run_id, f"{type(error).__name__}: {error}")
+
+
+# ---- discovery (T39) -----------------------------------------------------------------------
+
+DISCOVERIES_PER_DAY = 2
+
+
+class ManualDiscoveries:
+    """Start the explorer (Part D) from the dashboard's "Look for new patterns" button.
+
+    Only one discovery run goes at a time: a second click gets the run already going (SC-18).
+    At most 2 start from the dashboard in any 24 hours, because each one can take 20 minutes
+    and 25 model calls (NFR-16). Unlike investigations, the explorer does get `run_sql`: it is
+    a long background run, like a batch one (NFR-14's exception).
+    """
+
+    def __init__(
+        self,
+        engine: Engine,
+        chat_factory: Callable[[], ChatModel],
+        runner_factory: Callable[[], Any],
+        per_day: int = DISCOVERIES_PER_DAY,
+        background: Callable[[Callable[[], None]], None] = in_a_thread,
+    ):
+        self.engine = engine
+        self.chat_factory = chat_factory
+        self.runner_factory = runner_factory  # makes the SqlRunner, which needs Databricks
+        self.per_day = per_day
+        self.background = background
+        self.lock = threading.Lock()
+
+    def start(self) -> Started:
+        """Raises TooManyRuns when the daily cap is used up."""
+        store = RunStore(self.engine)
+        with self.lock:
+            if (run_id := store.open_discovery()) is not None:
+                return Started(run_id, "running")
+            if store.count_started("discovery", "manual") >= self.per_day:
+                raise TooManyRuns(
+                    f"{self.per_day} discovery runs have already started in the last 24 hours"
+                )
+            run_id = store.start_run("discovery", "manual")
+        self.background(lambda: self._run(run_id))
+        return Started(run_id, "started")
+
+    def _run(self, run_id: int) -> None:
+        from shrink.agent.discover import discover  # loads the backtest code only when needed
+
+        try:
+            discover(
+                self.engine,
+                self.chat_factory(),
+                self.runner_factory(),
+                trigger="manual",
+                run_id=run_id,
+            )
+        except Exception as error:  # discover() closes the run itself; this is for anything else
             RunStore(self.engine).fail_run(run_id, f"{type(error).__name__}: {error}")

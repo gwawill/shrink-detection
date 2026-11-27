@@ -19,6 +19,7 @@ from shrink.api.schemas import (
     AskIn,
     AskOut,
     CaseListOut,
+    DiscoveryOut,
     FindingOut,
     InvestigateIn,
     InvestigateOut,
@@ -56,10 +57,12 @@ def create_app(
     get_engine: Callable[[], Engine],
     get_answerer: Callable[[], Callable[[str], object]],
     get_investigations: Callable[[], object] | None = None,
+    get_discoveries: Callable[[], object] | None = None,
 ) -> FastAPI:
     """`get_engine()` returns the database engine; `get_answerer()` returns a function that
     turns a question into an `Answer`; `get_investigations()` returns a ManualInvestigations
-    (T34). All are called when needed, not at start-up."""
+    (T34) and `get_discoveries()` a ManualDiscoveries (T39). All are called when needed, not at
+    start-up."""
     app = FastAPI(
         title="Shrink Detection API",
         description="Where stock is lost, how, where it will be lost next, live alerts, and "
@@ -277,6 +280,22 @@ def create_app(
             ) from error
         return InvestigateOut(run_id=started.run_id, outcome=started.outcome)
 
+    @app.post("/discoveries", response_model=DiscoveryOut, tags=["agents"])
+    def start_discovery():
+        """Ask the explorer to look for a kind of loss the four rules miss. Answers at once with
+        the run, new or already going. At most 2 new runs in 24 hours (NFR-16)."""
+        from shrink.agent.manual import TooManyRuns
+
+        if get_discoveries is None:
+            raise HTTPException(status_code=503, detail="Discovery is not set up here.")
+        try:
+            started = get_discoveries().start()
+        except TooManyRuns as error:
+            raise HTTPException(
+                status_code=429, detail=f"{error}. Please try again tomorrow."
+            ) from error
+        return DiscoveryOut(run_id=started.run_id, outcome=started.outcome)
+
     @app.post("/ask", response_model=AskOut, tags=["questions"])
     def ask_question(body: AskIn):
         """Answer a question in plain English, only from the data, with numbered sources."""
@@ -319,4 +338,13 @@ def _investigations():
     return ManualInvestigations(_engine(), DatabricksToolChat, cache(default_embedder))
 
 
-app = create_app(_engine, _answerer, _investigations)
+@cache
+def _discoveries():
+    from shrink.agent.client import DatabricksToolChat
+    from shrink.agent.manual import ManualDiscoveries
+    from shrink.agent.sql import SqlRunner
+
+    return ManualDiscoveries(_engine(), DatabricksToolChat, SqlRunner)
+
+
+app = create_app(_engine, _answerer, _investigations, _discoveries)

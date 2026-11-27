@@ -1151,3 +1151,55 @@ tr.agent-row:hover {
   color: var(--warning);
   font-size: 0.84rem;
 }
+
+/* ---- Look for new patterns, and the explorer's rule cards (T39) -------------------------- */
+
+.discover-box {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+
+.discover-box p {
+  margin: 4px 0 0;
+}
+
+.discover-box .agent-more {
+  flex-shrink: 0;
+}
+
+.rule-cards h4 {
+  margin: 0 0 10px;
+}
+
+.rule-card {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.rule-card h5 {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+
+.rule-card p {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+
+.rule-scores {
+  margin: 0 0 8px;
+  padding-left: 18px;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}

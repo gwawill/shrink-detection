@@ -288,10 +288,14 @@ def discover(
     trigger: str = "manual",
     limits: Limits = LIMITS,
     on_step=None,
+    run_id: int | None = None,
 ) -> tuple[int, RunResult | None]:
-    """Run the explorer, then score each submitted rule on both periods and save it."""
+    """Run the explorer, then score each submitted rule on both periods and save it.
+
+    Pass `run_id` when the run row was already created, as the API does (T39)."""
     store = RunStore(engine)
-    run_id = store.start_run("discovery", trigger)
+    if run_id is None:
+        run_id = store.start_run("discovery", trigger)
 
     def save_step(step):
         store.add_step(run_id, step)
