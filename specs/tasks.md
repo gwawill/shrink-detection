@@ -463,3 +463,28 @@ scenarios, and so every existing detection number, stay the same.
   explorer ("Look for new patterns") and `check_agents`.
 - **Done when:** `04_detection` still passes with the S5 gaps labelled `unexplained`, and
   `check_agents` reports whether the explorer found the loader.
+
+## Phase 17 — Foot traffic around each warehouse (added after T55)
+
+Specified in `spec.md`, section 9, with FR-39 to FR-41, NFR-20, SC-26 and SC-27. Fake weekly
+foot traffic in the privacy-safe style of location-data companies, used only where people data
+can honestly help: night theft, and how busy each site is.
+
+### T56 — Weekly foot-traffic data
+- **Builds:** the generator writes `foot_traffic.parquet` (per warehouse and week: visits and
+  day/evening/night shares, with the weak S1 trace); the upload sends it and Bronze loads it.
+- **Covers:** FR-39, FR-40, NFR-20, SC-26, SC-27
+- **Done when:** tests prove events and answer keys are unchanged, every row is one
+  warehouse-week, and the S1 trace exists but stays weak.
+
+### T57 — Foot traffic in Silver, Gold and detection
+- **Builds:** a cleaned `silver_foot_traffic`; Gold lines each warehouse-week's foot traffic up
+  with its losses; the night-theft finding cites the night-share trend when it supports it.
+- **Covers:** FR-41
+- **Done when:** the pipeline checks pass, and S1's finding mentions the night-share rise.
+
+### T58 — Foot traffic in the risk model and on the map
+- **Builds:** night share as a risk-model input, compared honestly with and without it; and
+  weekly visits and night share in each warehouse's map panel.
+- **Covers:** FR-41
+- **Done when:** `05_risk_model` prints both scores, and the map panel shows the foot traffic.
