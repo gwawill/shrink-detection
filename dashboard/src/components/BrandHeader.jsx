@@ -38,9 +38,15 @@ function brandCss(colours) {
     .join("\n");
 }
 
-export default function BrandHeader() {
+// The brand for any component that needs it, such as the hero (T47); the neutral brand until
+// it arrives.
+export function useBrand() {
   const { data } = useApi("/brand");
-  const brand = data ?? NEUTRAL;
+  return data ?? NEUTRAL;
+}
+
+export default function BrandHeader() {
+  const brand = useBrand();
   const [logoFailed, setLogoFailed] = useState(false);
 
   useEffect(() => {

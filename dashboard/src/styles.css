@@ -1502,3 +1502,337 @@ tr.agent-row:hover {
 .place-sep {
   color: var(--muted);
 }
+
+/* ---- Page layout: header menu, hero, full-width sections, footer (T47) -------------------- */
+
+/* The page is a stack of full-width sections; each keeps its content in a centred container. */
+main {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.container {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Jumping to a section from the menu stops below the sticky header, not under it. */
+main > section {
+  scroll-margin-top: 80px;
+}
+
+.band {
+  padding: 10px 0;
+}
+
+.hero {
+  padding: 28px 0 10px;
+}
+
+/* The default style keeps its original look: no big headline, just the headline cards. */
+.hero-kicker,
+.hero-title,
+.hero-lede {
+  display: none;
+}
+
+.topnav {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.topnav a {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.topnav a:hover {
+  color: var(--text);
+}
+
+.site-footer {
+  margin-top: 40px;
+  padding: 28px 0 40px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.footer-inner p {
+  margin: 0 0 6px;
+  max-width: 460px;
+}
+
+.footer-title {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer-links a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: var(--text);
+}
+
+@media (max-width: 760px) {
+  .topnav {
+    display: none;
+  }
+}
+
+/* ---- The "athletic" layout (T47), modelled on big sportswear career sites ----------------- */
+
+/* Header: logo on the left, the menu in the middle, plain and white. The title moves into the
+   hero below, so the header holds only the logo. */
+:root[data-style="athletic"] .topbar-inner {
+  max-width: 1440px;
+  padding: 19px 48px;
+}
+
+:root[data-style="athletic"] .brand > div {
+  display: none;
+}
+
+:root[data-style="athletic"] .topnav {
+  gap: 32px;
+}
+
+:root[data-style="athletic"] .topnav a {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 500;
+  padding-bottom: 4px;
+  border-bottom: 2px solid transparent;
+}
+
+:root[data-style="athletic"] .topnav a:hover {
+  border-bottom-color: var(--text);
+}
+
+:root[data-style="athletic"] .container {
+  max-width: 1440px;
+  padding: 0 48px;
+}
+
+/* Hero: a full-width black banner with a huge uppercase headline. */
+:root[data-style="athletic"] .hero {
+  padding: 96px 0;
+  background: #111111;
+  color: #ffffff;
+}
+
+:root[data-style="athletic"] .hero-kicker,
+:root[data-style="athletic"] .hero-title,
+:root[data-style="athletic"] .hero-lede {
+  display: block;
+}
+
+:root[data-style="athletic"] .hero-kicker {
+  margin: 0 0 16px;
+  color: #cacacb;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-style="athletic"] .hero-title {
+  margin: 0;
+  color: #ffffff;
+  font-size: clamp(3rem, 9vw, 6rem);
+  line-height: 0.95;
+}
+
+:root[data-style="athletic"] .hero-lede {
+  margin: 20px 0 48px;
+  max-width: 560px;
+  color: #cacacb;
+  font-size: 1.15rem;
+  line-height: 1.5;
+}
+
+/* The headline numbers sit in the banner as dark tiles. */
+:root[data-style="athletic"] .hero .cards {
+  margin: 0;
+  gap: 2px;
+}
+
+:root[data-style="athletic"] .hero .card {
+  background: #1f1f21;
+  color: #ffffff;
+}
+
+:root[data-style="athletic"] .hero .card-label {
+  color: #cacacb;
+}
+
+:root[data-style="athletic"] .hero .card .muted {
+  color: #9e9ea0;
+}
+
+/* Sections: full width, lots of space, white and light grey in turn. */
+:root[data-style="athletic"] .band {
+  padding: 96px 0;
+  background: var(--bg);
+}
+
+:root[data-style="athletic"] .band-alt {
+  background: #f5f5f5;
+}
+
+/* Inside a section the old boxes disappear: the heading and content sit on the page itself. */
+:root[data-style="athletic"] .band .panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+
+:root[data-style="athletic"] .band .panel-header {
+  margin-bottom: 40px;
+}
+
+:root[data-style="athletic"] .band .panel-header h2 {
+  font-size: clamp(2.5rem, 6vw, 4.75rem);
+  line-height: 0.95;
+}
+
+:root[data-style="athletic"] .band .panel-header .muted {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+:root[data-style="athletic"] .band-alt .pattern {
+  background: #ffffff;
+  border: 0;
+}
+
+/* Footer: near-black, white text, roomy. */
+:root[data-style="athletic"] .site-footer {
+  margin: 0;
+  padding: 80px 0 120px;
+  border: 0;
+  background: #1f1f21;
+  color: #cacacb;
+  font-size: 0.875rem;
+}
+
+:root[data-style="athletic"] .footer-title {
+  color: #ffffff;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  text-transform: uppercase;
+}
+
+:root[data-style="athletic"] .footer-links a:hover {
+  color: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-style="athletic"] .hero {
+    background: #000000;
+    border-bottom: 1px solid #28282a;
+  }
+
+  :root[data-style="athletic"] .band-alt {
+    background: #111111;
+  }
+
+  :root[data-style="athletic"] .band-alt .pattern {
+    background: #1f1f21;
+  }
+}
+
+@media (max-width: 760px) {
+  :root[data-style="athletic"] .topbar-inner,
+  :root[data-style="athletic"] .container {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  :root[data-style="athletic"] .hero,
+  :root[data-style="athletic"] .band {
+    padding: 48px 0;
+  }
+}
+
+/* ---- The athletic header: clear over the banner, white once scrolled (T47) ---------------- */
+
+/* At the top of the page the header floats, see-through, over the black banner, with a white
+   logo and white menu. Once the page scrolls (App adds "is-solid"), it turns white with a black
+   logo, the way big brand sites do. */
+:root[data-style="athletic"] .topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  backdrop-filter: none;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+:root[data-style="athletic"] .topbar.is-solid {
+  background: var(--bg);
+  border-bottom-color: var(--line);
+}
+
+/* The logo file is black; invert(1) turns it white while the header is clear. */
+:root[data-style="athletic"] .topbar:not(.is-solid) .brand-logo {
+  filter: invert(1);
+}
+
+:root[data-style="athletic"] .topbar:not(.is-solid) .brand-mark {
+  background: #ffffff;
+  color: #111111;
+}
+
+:root[data-style="athletic"] .topbar:not(.is-solid) .topnav a {
+  color: #ffffff;
+}
+
+:root[data-style="athletic"] .topbar:not(.is-solid) .topnav a:hover {
+  border-bottom-color: #ffffff;
+}
+
+:root[data-style="athletic"] .topbar:not(.is-solid) .live {
+  background: transparent;
+  color: #ffffff;
+  border-color: rgb(255 255 255 / 0.4);
+}
+
+/* The header no longer takes up space, so the banner starts higher; add its height back. */
+:root[data-style="athletic"] .hero {
+  padding-top: calc(96px + 78px);
+}
+
+@media (max-width: 760px) {
+  :root[data-style="athletic"] .hero {
+    padding-top: calc(48px + 78px);
+  }
+}

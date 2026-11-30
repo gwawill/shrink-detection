@@ -341,6 +341,18 @@ brand as the fallback. Only labels change: the data, the scenarios and every sco
   while dock, finding and employee ids stay as they are, and on the dashboard no warehouse or
   product id appears outside tooltips.
 
+### T47 — A brand-website layout for the athletic style (added after T46)
+- **Builds:** the dashboard becomes a page of full-width parts: a header with the logo and a
+  menu that jumps to each section, a black "hero" banner with a huge uppercase headline and the
+  headline numbers, full-width sections in white and light grey (question box, loss patterns,
+  the tabbed tables) with big uppercase headings, and a dark footer. Modelled on the layout of
+  big sportswear career sites, with our own words and no photos. The default style keeps its
+  original look on the same layout.
+- **Covers:** FR-33
+- **Done when:** the dashboard build passes, and with the athletic brand the page shows the
+  menu, the hero, the alternating sections and the footer, with every table, button and agent
+  feature still working; with the neutral brand it looks as before.
+
 ### T44 — Branded agents, notes and answers
 - **Builds:** the agents' instructions, the incident-note and procedure prompts, and the
   question-box prompt use the brand's name and description. The upload sends the brand file to
