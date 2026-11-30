@@ -73,7 +73,6 @@ from shrink.pipeline.answer_check import (
 from shrink.pipeline.adopted import AdoptedRule, apply_adopted_rules
 from shrink.pipeline.config import CATALOG, SCHEMA, VOLUME_PATH, table_name
 from shrink.pipeline.detection import find_gap_findings
-from shrink.pipeline.foot_traffic import add_foot_traffic_evidence
 from shrink.pipeline.patterns import (
     ALL_FINDINGS_SCHEMA,
     build_findings,
@@ -194,15 +193,6 @@ if not adopted:
     print("No adopted rules.")
 findings = apply_adopted_rules(findings, rules)
 
-# T57: the night-theft finding cites the weekly foot traffic when it supports it (night visits
-# made up more of all visits in the weeks of the losses than in other weeks). Without the Gold
-# foot-traffic table (03_gold not run since T57), findings stay as they are.
-foot_table = table_name("gold", "foot_traffic")
-foot_weekly = spark.table(foot_table).toPandas() if spark.catalog.tableExists(foot_table) else None
-if foot_weekly is not None:
-    foot_weekly.attrs.clear()
-findings = add_foot_traffic_evidence(findings, foot_weekly)
-
 # COMMAND ----------
 
 (
@@ -267,14 +257,6 @@ checks = {
     f"false alarms under 10% ({len(wrong)} of {len(findings)} = {share:.0%})": share < 0.10,
     **{f"adopted rule {cid} ran ({problem})": False for cid, problem in rule_problems.items()},
 }
-# T57: the night-theft finding (S1) cites the foot traffic, once Gold has it.
-if foot_weekly is not None:
-    night = findings[
-        (findings["level"] == "warehouse") & (findings["pattern"] == "expensive_products")
-    ]
-    checks["S1's finding cites the night share of foot traffic"] = bool(
-        night["evidence"].str.contains("foot traffic: night visits").any()
-    )
 # The secret scenario (T30, T54): no built-in rule knows truck over-loading, so its products
 # should be flagged as "unexplained" (where the discovery agent starts looking), or
 # "discovered" once an adopted rule catches them (T41).

@@ -150,11 +150,11 @@ assert all(checks.values()), "Gold does not match the answer key; see FAIL lines
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Weekly foot traffic next to each week's losses (T57)
+# MAGIC ## Weekly site activity next to each week's losses (T57, T58)
 # MAGIC
-# MAGIC One row per warehouse and week: the foot traffic from Silver, plus the units and money
-# MAGIC that warehouse's counts found missing that week. Detection (04) compares the night share
-# MAGIC of visits inside and outside a finding's loss period, and the map (T58) shows the visits.
+# MAGIC One row per warehouse and week: the estimated visits to the whole site from Silver, plus
+# MAGIC the units and money that warehouse's counts found missing that week. T59 compares the
+# MAGIC visits with the work the books recorded, and T60 ranks the sites on the map.
 
 # COMMAND ----------
 
@@ -181,7 +181,7 @@ display(
     gold_foot.groupBy("warehouse_id")
     .agg(
         F.sum("visits").alias("visits"),
-        F.round(F.avg("night_share"), 4).alias("average_night_share"),
+        F.round(F.avg("visits")).alias("average_weekly_visits"),
         F.sum("loss_units").alias("loss_units"),
     )
     .orderBy("warehouse_id")

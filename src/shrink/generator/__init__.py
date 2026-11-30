@@ -59,7 +59,7 @@ def generate(cfg: GeneratorConfig | None = None, brand: Brand = NEUTRAL) -> Data
     delivered, quality_key = deliver(cfg, events)
     # T56: weekly foot traffic, built last from the finished history with its own random
     # numbers, so it changes nothing above.
-    foot_traffic = build_foot_traffic(cfg, world, events, answer_key)
+    foot_traffic = build_foot_traffic(cfg, world, events, answer_key, hidden_key)
     return Dataset(
         config=cfg,
         world=world,
