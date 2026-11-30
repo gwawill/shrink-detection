@@ -138,7 +138,9 @@ real company.
   category. Every part of the PoC that shows or writes a company name, a product name or a
   warehouse name reads it from there. If the file is missing, a built-in neutral brand is used.
 - **FR-33 — A branded dashboard.** The dashboard header shows the brand's logo and name, and its
-  colours follow the brand. The page title uses the brand name.
+  colours follow the brand. The page title uses the brand name. The brand can also pick the
+  dashboard's overall look: the original soft style, or an "athletic" style in the manner of
+  big sportswear sites (flat black and white, bold uppercase headlines, pill buttons).
 - **FR-34 — Branded data and text.** Generated products carry the brand's product-line names
   and a style code, generated warehouses carry the brand's warehouse names, and the agents'
   instructions, the incident notes and the question-box answers name the brand instead of "a

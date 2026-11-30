@@ -8,6 +8,7 @@ starter load the embedding model, so that only happens when someone first needs 
 """
 
 from collections.abc import Callable
+from dataclasses import asdict
 from functools import cache
 
 from fastapi import FastAPI, HTTPException, Query
@@ -18,6 +19,7 @@ from shrink.api.schemas import (
     AlertOut,
     AskIn,
     AskOut,
+    BrandOut,
     CaseListOut,
     CheckOut,
     DiscoveryOut,
@@ -32,6 +34,7 @@ from shrink.api.schemas import (
     StepOut,
     SummaryOut,
 )
+from shrink.brand import Brand, load_brand
 from shrink.db.models import (
     AgentRun,
     AgentStep,
@@ -59,11 +62,12 @@ def create_app(
     get_answerer: Callable[[], Callable[[str], object]],
     get_investigations: Callable[[], object] | None = None,
     get_discoveries: Callable[[], object] | None = None,
+    get_brand: Callable[[], Brand] = load_brand,
 ) -> FastAPI:
     """`get_engine()` returns the database engine; `get_answerer()` returns a function that
     turns a question into an `Answer`; `get_investigations()` returns a ManualInvestigations
-    (T34) and `get_discoveries()` a ManualDiscoveries (T39). All are called when needed, not at
-    start-up."""
+    (T34) and `get_discoveries()` a ManualDiscoveries (T39); `get_brand()` returns the brand
+    (T42). All are called when needed, not at start-up."""
     app = FastAPI(
         title="Shrink Detection API",
         description="Where stock is lost, how, where it will be lost next, live alerts, and "
@@ -84,6 +88,12 @@ def create_app(
         with get_engine().connect() as connection:
             connection.execute(select(1))
         return {"status": "ok"}
+
+    @app.get("/brand", response_model=BrandOut, tags=["status"])
+    def brand():
+        """The brand the dashboard wears: name, logo and colours (T42). Read from the
+        gitignored brand.local.json on every call, so an edit shows after a page refresh."""
+        return BrandOut(**asdict(get_brand()))
 
     @app.get("/findings", response_model=list[FindingOut], tags=["detection"])
     def findings(

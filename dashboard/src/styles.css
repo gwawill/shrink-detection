@@ -70,8 +70,7 @@ body {
   margin: 0;
   background:
     radial-gradient(1200px 500px at 10% -10%, rgb(91 91 247 / 0.1), transparent 60%),
-    radial-gradient(900px 400px at 100% 0%, rgb(155 92 246 / 0.08), transparent 60%),
-    var(--bg);
+    radial-gradient(900px 400px at 100% 0%, rgb(155 92 246 / 0.08), transparent 60%), var(--bg);
   background-attachment: fixed;
   min-height: 100vh;
 }
@@ -151,6 +150,27 @@ td,
   font-weight: 800;
   font-size: 0.95rem;
   box-shadow: 0 6px 16px -6px var(--accent);
+}
+
+/* T42: the brand's own logo. It sits on a white tile, so a dark logo stays visible in dark
+   mode too. */
+.brand-logo {
+  height: 40px;
+  width: auto;
+  max-width: 96px;
+  object-fit: contain;
+  padding: 5px 8px;
+  border-radius: 11px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.brand .brand-name {
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .brand h1 {
@@ -296,7 +316,6 @@ main {
   gap: 20px;
 }
 
-
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -407,7 +426,8 @@ main {
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   padding: 16px 16px 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tint) 7%, transparent), transparent 70%),
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tint) 7%, transparent), transparent 70%),
     var(--surface-2);
   display: flex;
   flex-direction: column;
@@ -745,7 +765,8 @@ button {
   padding: 18px 20px;
   border-radius: 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent),
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent),
     var(--surface);
 }
 
@@ -1032,7 +1053,6 @@ tr.clickable:focus-visible {
   }
 }
 
-
 /* ---- The agent's result under each row and card (T33) -------------------------------------- */
 
 /* The row and its agent line read as one item: no line between them. */
@@ -1242,4 +1262,223 @@ tr.agent-row:hover {
 
 .rule-decision .agent-message {
   text-align: right;
+}
+
+/* ---- The "athletic" brand style (T42) ----------------------------------------------------- */
+
+/* Turned on by "style": "athletic" in brand.local.json (the header sets data-style on <html>).
+   Modelled on big sportswear career sites: a plain white page, black text, greys for
+   secondary text, heavy condensed uppercase headlines, solid black buttons with small rounded
+   corners that turn grey on hover, flat square cards and no shadows. Layout, tables and the
+   pattern colours stay as they are. */
+:root[data-style="athletic"] {
+  /* Anton is a free heavy condensed font, the closest open match to the headline fonts such
+     sites use. Body text uses Helvetica, as they do. */
+  --display: "Anton", "Arial Narrow", Impact, sans-serif;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5f5f5;
+  --text: #111111;
+  --muted: #707072;
+  --line: #e5e5e5;
+  --button-hover: #555555;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --shadow: none;
+  --shadow-hover: none;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-feature-settings: normal;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-style="athletic"] {
+    --bg: #000000;
+    --surface: #111111;
+    --surface-2: #1a1a1a;
+    --text: #ffffff;
+    --muted: #9e9ea0;
+    --line: #39393b;
+    --button-hover: #cccccc;
+  }
+
+  /* A black logo would vanish on black, so show it in white. */
+  :root[data-style="athletic"] .brand-logo {
+    filter: invert(1);
+  }
+}
+
+:root[data-style="athletic"] body {
+  background: var(--bg);
+}
+
+/* Header: a solid bar, the logo on its own (no tile), then the title. */
+:root[data-style="athletic"] .topbar {
+  backdrop-filter: none;
+  background: var(--bg);
+}
+
+:root[data-style="athletic"] .topbar-inner {
+  padding: 18px 24px;
+}
+
+:root[data-style="athletic"] .brand {
+  gap: 18px;
+}
+
+:root[data-style="athletic"] .brand-logo {
+  height: 34px;
+  max-width: 110px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:root[data-style="athletic"] .brand-mark {
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root[data-style="athletic"] .brand .brand-name {
+  display: none; /* the logo already says who it is */
+}
+
+/* Headlines: heavy, condensed, uppercase. */
+:root[data-style="athletic"] h1,
+:root[data-style="athletic"] h2,
+:root[data-style="athletic"] h3,
+:root[data-style="athletic"] .card-value {
+  font-family: var(--display);
+  font-weight: 400; /* Anton is already very heavy */
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+
+:root[data-style="athletic"] .brand h1 {
+  font-size: 1.9rem;
+}
+
+:root[data-style="athletic"] h2 {
+  font-size: 1.6rem;
+}
+
+:root[data-style="athletic"] h3 {
+  font-size: 1.15rem;
+}
+
+:root[data-style="athletic"] .card-label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Cards: flat grey tiles, no glow, no lift on hover. */
+:root[data-style="athletic"] .card {
+  border: 0;
+  background: var(--surface-2);
+  padding: 22px 24px;
+}
+
+:root[data-style="athletic"] .card::after {
+  display: none;
+}
+
+:root[data-style="athletic"] .card:hover,
+:root[data-style="athletic"] .pattern:hover {
+  transform: none;
+}
+
+:root[data-style="athletic"] .card-value {
+  font-size: 2.6rem;
+}
+
+:root[data-style="athletic"] .pattern {
+  background: var(--surface);
+}
+
+/* Tabs: plain words with an underline under the active one. */
+:root[data-style="athletic"] .tabs {
+  width: 100%;
+  padding: 0;
+  gap: 28px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+
+:root[data-style="athletic"] .tab {
+  padding: 10px 0;
+  border-radius: 0;
+  font-size: 1rem;
+}
+
+:root[data-style="athletic"] .tab-active {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--text);
+}
+
+/* Buttons: solid black with white bold text, small rounded corners, grey on hover. In dark
+   mode the colours swap (white button, black text). */
+:root[data-style="athletic"] .ask {
+  border-radius: 5px;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
+
+:root[data-style="athletic"] .ask:focus-within {
+  border-color: var(--text);
+  box-shadow: none;
+}
+
+:root[data-style="athletic"] .ask button {
+  min-height: 44px;
+  padding: 0 28px;
+  border-radius: 5px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 700;
+  box-shadow: none;
+  transition: background 0.3s ease-in-out;
+}
+
+:root[data-style="athletic"] .ask button:hover:not(:disabled) {
+  transform: none;
+  background: var(--button-hover);
+}
+
+:root[data-style="athletic"] .agent-more,
+:root[data-style="athletic"] .show-more button {
+  border: 2px solid var(--text);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  padding: 5px 14px;
+  transition: all 0.3s ease-in-out;
+}
+
+:root[data-style="athletic"] .agent-more:hover,
+:root[data-style="athletic"] .show-more button:hover {
+  border-color: var(--button-hover);
+  background: var(--button-hover);
+  color: var(--bg);
+}
+
+:root[data-style="athletic"] .example {
+  border-radius: 5px;
+  color: var(--text);
+}
+
+:root[data-style="athletic"] .example:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+:root[data-style="athletic"] .chip,
+:root[data-style="athletic"] .pill,
+:root[data-style="athletic"] .risk-pill {
+  border-radius: 3px;
 }

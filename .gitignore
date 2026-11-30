@@ -2,6 +2,10 @@
 nike.md
 test-Command.txt
 
+# The real brand (T42, NFR-18): the brand file and the logo stay on this PC.
+brand.local.json
+dashboard/public/brand/
+
 # Secrets
 .env
 secrets/

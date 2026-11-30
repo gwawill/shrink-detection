@@ -1,0 +1,14 @@
+{
+  "name": "Stride Athletics",
+  "mark": "SA",
+  "description": "a sportswear distribution company",
+  "tagline": "Where stock is lost, how, and where it will be lost next",
+  "logo": "brand/logo.svg",
+  "style": "default",
+  "colours": {
+    "accent": "#5b5bf7",
+    "accent_2": "#9b5cf6",
+    "accent_dark": "#7c7cff",
+    "accent_2_dark": "#b38bfa"
+  }
+}

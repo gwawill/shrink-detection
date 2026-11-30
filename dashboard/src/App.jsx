@@ -1,6 +1,7 @@
 import { API_URL } from "./api";
 import { CaseProvider } from "./cases";
 import AskBox from "./components/AskBox";
+import BrandHeader from "./components/BrandHeader";
 import DataTabs from "./components/DataTabs";
 import PatternFindings from "./components/PatternFindings";
 import SummaryCards from "./components/SummaryCards";
@@ -14,15 +15,7 @@ export default function App() {
     <CaseProvider>
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand">
-            <div className="brand-mark" aria-hidden="true">
-              SD
-            </div>
-            <div>
-              <h1>Shrink Detection</h1>
-              <p>Where stock is lost, how, and where it will be lost next</p>
-            </div>
-          </div>
+          <BrandHeader />
           <div className="topbar-meta">
             <span className="muted small">Data from {API_URL}</span>
             <span className="live">

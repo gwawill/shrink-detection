@@ -63,6 +63,18 @@ class SummaryOut(BaseModel):
     riskiest: list[RiskScoreOut]
 
 
+class BrandOut(BaseModel):
+    """The brand the dashboard wears (T42, FR-33)."""
+
+    name: str
+    mark: str = Field(description="one to three letters, shown when there is no logo")
+    description: str
+    tagline: str
+    logo: str | None = Field(description="a path inside dashboard/public, or none")
+    style: str = Field(description="the dashboard's look: default or athletic")
+    colours: dict[str, str] = Field(description="accent, accent_2 and their _dark versions")
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=500, examples=["Why is W3 losing stock?"])
 
