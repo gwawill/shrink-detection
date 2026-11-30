@@ -36,7 +36,11 @@ from dotenv import load_dotenv
 from shrink.agent.loop import Limits, Tool, ToolOutput, run_agent, to_json
 from shrink.agent.sql_check import ALLOWED_TABLES, MAX_ROWS, check_sql
 from shrink.agent.tools import format_rows
+from shrink.brand import load_brand
 from shrink.pipeline.config import CATALOG, SCHEMA
+
+# How the instructions name the business, from the brand file (T44).
+COMPANY = load_brand().description
 
 WAIT_SECONDS = 50  # the API's longest wait; it also covers a sleeping warehouse waking up
 
@@ -150,8 +154,8 @@ class SqlRunner:
 
 # ---- a small analyst agent, to try the tool on its own (SC-11) ------------------------------
 
-ANALYST_INSTRUCTIONS = """\
-You are a data analyst for a sportswear distribution company with five warehouses (W1 to W5).
+ANALYST_INSTRUCTIONS = f"""\
+You are a data analyst for {COMPANY} with five warehouses (W1 to W5).
 "Shrink" is stock that the books say we have but the shelf does not. Answer the question by
 querying the data: call describe_tables first, then run_sql. If a query fails, read the error,
 fix the query and try again. Use only numbers from your query results. Then call submit_answer.

@@ -34,7 +34,11 @@ from shrink.agent.client import ChatModel, DatabricksToolChat
 from shrink.agent.loop import Limits, RunResult, Tool, ToolOutput, run_agent, to_json
 from shrink.agent.sql_check import check_rule
 from shrink.agent.store import RunStore
+from shrink.brand import load_brand
 from shrink.db.models import CandidateCheck
+
+# How the instructions name the business, from the brand file (T44).
+COMPANY = load_brand().description
 
 LIMITS = Limits(rounds=20, tool_calls=45, model_calls=25, seconds=1200)  # specs/agent.md 1.4
 MAX_BACKTESTS = 15
@@ -42,8 +46,8 @@ MAX_RULES = 3
 MIN_THEORIES = 3  # backtests needed before an empty "nothing holds up" submission is accepted
 RULE_ROW_LIMIT = 2000  # more than the 1,000 warehouse-product pairs there are
 
-INSTRUCTIONS = """\
-You are a loss-prevention data analyst at a sportswear distribution company with five
+INSTRUCTIONS = f"""\
+You are a loss-prevention data analyst at {COMPANY} with five
 warehouses (W1 to W5). "Shrink" is stock the books say we have but the shelf does not.
 
 The detection rules know four patterns: expensive products stolen on the night shift, one

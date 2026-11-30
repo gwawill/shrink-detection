@@ -92,12 +92,21 @@ def plan_uploads(
     return plan
 
 
-def sync_folder(client, source: Path, volume: str = DEFAULT_VOLUME, dry_run: bool = False):
+def sync_folder(
+    client,
+    source: Path,
+    volume: str = DEFAULT_VOLUME,
+    dry_run: bool = False,
+    extra: dict[str, Path] | None = None,
+):
     """Upload new or changed files from `source` into `volume`. Returns the plan it carried out.
 
     `client` is a `databricks.sdk.WorkspaceClient` (or anything with the same `.files` methods).
+    `extra` adds files from elsewhere, by their path in the Volume, such as the brand file
+    (T44): {"_brand/brand.local.json": Path("brand.local.json")}. Missing ones are skipped.
     """
     files = local_files(source)
+    files.update({remote: path for remote, path in (extra or {}).items() if path.is_file()})
     local_hashes = {path: sha256_of(file) for path, file in files.items()}
     manifest = _read_manifest(client, volume)
     present = {path for path in local_hashes if _exists(client, f"{volume}/{path}")}

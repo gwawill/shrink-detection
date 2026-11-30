@@ -16,8 +16,14 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from shrink.pipeline.config import VOLUME_PATH
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BRAND_FILE = PROJECT_ROOT / "brand.local.json"
+# Where the upload puts a copy of the brand file (T44). The leading underscore keeps Bronze from
+# loading it as a table, and the agents' SQL tool cannot read files in the Volume.
+VOLUME_BRAND_PATH = "_brand/brand.local.json"
+VOLUME_BRAND_FILE = Path(f"{VOLUME_PATH}/{VOLUME_BRAND_PATH}")
 
 # A colour must be "#" plus six hex digits, such as "#fa5400". The dashboard puts these
 # straight into its styles, so nothing else is allowed through.
@@ -136,10 +142,15 @@ def parse_brand(values: dict) -> Brand:
 
 
 def load_brand(path: Path | None = None) -> Brand:
-    """The brand in `path` (by default `brand.local.json` at the project root), or the neutral
-    brand if that file does not exist. A file that exists but is broken raises ValueError,
-    rather than quietly falling back, so a typo is noticed."""
-    path = BRAND_FILE if path is None else Path(path)
+    """The brand in `path`, or the neutral brand if that file does not exist. A file that exists
+    but is broken raises ValueError, rather than quietly falling back, so a typo is noticed.
+
+    Without `path`, it looks in two places (T44): `brand.local.json` at the project root (on
+    the PC), then the copy the upload puts in the Volume (on Databricks, where the gitignored
+    file is not in the Git folder)."""
+    if path is None:
+        path = next((p for p in (BRAND_FILE, VOLUME_BRAND_FILE) if p.is_file()), BRAND_FILE)
+    path = Path(path)
     if not path.is_file():
         return NEUTRAL
     try:

@@ -14,16 +14,20 @@ from dataclasses import dataclass, field
 import pandas as pd
 from sqlalchemy import Engine, or_, select
 
+from shrink.brand import load_brand
 from shrink.db.models import Finding, RiskScore
 from shrink.rag.index import Embedder, finding_summary
 from shrink.rag.search import search
+
+# How the prompt names the business, from the brand file (T44).
+COMPANY = load_brand().description
 
 SEARCH_K = 6
 MAX_TABLE_ROWS = 4
 DONT_KNOW = "I don't know based on the available data."
 
 ANSWER_SYSTEM = (
-    "You are a loss-prevention assistant for a sportswear distribution company. Answer the "
+    f"You are a loss-prevention assistant for {COMPANY}. Answer the "
     "question using ONLY the numbered sources you are given. After each claim, cite the source "
     "number in square brackets, like [2]. Explain the most likely cause of the stock loss in "
     "plain language, in at most 120 words. If the sources do not contain the answer, reply "

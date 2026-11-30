@@ -136,3 +136,18 @@ def test_notes_go_up_and_live_events_stay_on_the_pc(client, source):
 def test_no_notes_folder_yet_is_fine(client, source):
     plan = sync_folder(client, source, VOLUME)
     assert not any(path.startswith("notes/") for path in plan.upload)
+
+
+def test_the_brand_file_goes_up_into_its_own_hidden_folder(client, source, tmp_path):
+    """T44: the gitignored brand file is uploaded to `_brand/`, so notebooks can use it. Bronze
+    skips folders that start with an underscore."""
+    brand_file = tmp_path / "brand.local.json"
+    brand_file.write_text('{"name": "Acme"}')
+    extra = {"_brand/brand.local.json": brand_file}
+    sync_folder(client, source, VOLUME, extra=extra)
+    assert f"{VOLUME}/_brand/brand.local.json" in data_uploads(client)
+
+
+def test_a_missing_brand_file_is_simply_skipped(client, source, tmp_path):
+    sync_folder(client, source, VOLUME, extra={"_brand/brand.local.json": tmp_path / "none"})
+    assert not any("_brand" in path for path in data_uploads(client))

@@ -35,6 +35,10 @@ from shrink.agent.investigate import default_embedder, load_subject, task_text
 from shrink.agent.loop import Limits, RunResult, Tool, ToolOutput, run_agent, to_json
 from shrink.agent.store import RunStore
 from shrink.agent.tools import CONFIDENCE, InvestigatorTools, check_choice
+from shrink.brand import load_brand
+
+# How the instructions name the business, from the brand file (T44).
+COMPANY = load_brand().description
 
 # ---- the roles ----------------------------------------------------------------------------
 
@@ -91,7 +95,7 @@ Rules:
 def specialist_instructions(name: str) -> str:
     pattern, looks_like, where = SPECIALISTS[name]
     return f"""\
-You are the {name} specialist in a loss-prevention team at a sportswear distribution company
+You are the {name} specialist in a loss-prevention team at {COMPANY}
 with five warehouses (W1 to W5). Your only question: is this loss caused by your pattern,
 {pattern}? It looks like this: {looks_like}.
 
@@ -113,7 +117,7 @@ matters; an empty list is fine when the briefs hold up.
 {COMMON_RULES}"""
 
 COORDINATOR_INSTRUCTIONS = f"""\
-You lead a loss-prevention team at a sportswear distribution company. You have no data tools:
+You lead a loss-prevention team at {COMPANY}. You have no data tools:
 your specialists investigate, a critic checks their work, and you decide.
 
 1. Read the subject, then call ask_specialists with the specialists worth asking (1 to 4):

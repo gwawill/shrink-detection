@@ -19,12 +19,16 @@ from shrink.agent.client import ChatModel, DatabricksToolChat
 from shrink.agent.loop import Limits, RunResult, run_agent, to_json
 from shrink.agent.store import RunStore, Subject
 from shrink.agent.tools import InvestigatorTools, format_rows
+from shrink.brand import load_brand
 from shrink.db.models import Alert, Finding, RiskScore
+
+# How the instructions name the business, from the brand file (T44).
+COMPANY = load_brand().description
 
 LIMITS = Limits(rounds=8, tool_calls=12, model_calls=10, seconds=120)  # specs/agent.md 1.4
 
-INSTRUCTIONS = """\
-You are a loss-prevention investigator at a sportswear distribution company with five
+INSTRUCTIONS = f"""\
+You are a loss-prevention investigator at {COMPANY} with five
 warehouses (W1 to W5). "Shrink" is stock that the books say we have but the shelf does not.
 You are given one thing to investigate. Find out the most likely cause, using your tools.
 

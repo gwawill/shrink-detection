@@ -17,18 +17,24 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import pandas as pd
 
+from shrink.brand import load_brand
+
+# How the prompts name the business, from the brand file (T44), such as "a sportswear
+# distribution company" for the neutral brand.
+COMPANY = load_brand().description
+
 NOTES_PER_SCENARIO = 3
 NOISE_NOTES = 10
 
 INCIDENT_SYSTEM = (
-    "You write short internal incident reports for a sportswear distribution company's "
-    "warehouses. Write 60 to 110 words of plain text: no title, no headings, no bullet points, "
+    "You write short internal incident reports for the warehouses of "
+    f"{COMPANY}. Write 60 to 110 words of plain text: no title, no headings, no bullet points, "
     "no greeting or signature. Use only the facts you are given; do not invent other products, "
     "people, numbers or causes, and do not state a conclusion the facts do not support."
 )
 PROCEDURE_SYSTEM = (
-    "You write standard operating procedures for a sportswear distribution company's "
-    "warehouses. Write 110 to 180 words of plain text in short paragraphs, no title or headings. "
+    "You write standard operating procedures for the warehouses of "
+    f"{COMPANY}. Write 110 to 180 words of plain text in short paragraphs, no title or headings. "
     "Use only the points you are given and explain them clearly."
 )
 

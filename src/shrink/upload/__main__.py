@@ -9,6 +9,7 @@ from pathlib import Path
 from databricks.sdk import WorkspaceClient
 from dotenv import load_dotenv
 
+from shrink.brand import BRAND_FILE, VOLUME_BRAND_PATH
 from shrink.upload.sync import DEFAULT_VOLUME, sync_folder
 
 
@@ -25,7 +26,9 @@ def main(argv: list[str] | None = None) -> None:
 
     load_dotenv()
     client = WorkspaceClient()
-    plan = sync_folder(client, args.source, args.volume, dry_run=args.dry_run)
+    # T44: the gitignored brand file goes up too, so notebooks on Databricks use the brand.
+    extra = {VOLUME_BRAND_PATH: BRAND_FILE}
+    plan = sync_folder(client, args.source, args.volume, dry_run=args.dry_run, extra=extra)
 
     verb = "Would upload" if args.dry_run else "Uploaded"
     for path in plan.upload:
