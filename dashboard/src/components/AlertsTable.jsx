@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { useApi } from "../api";
 import { AgentResult } from "../cases";
 import { formatDateTime, formatPercent } from "../format";
+import { Place } from "../names";
 import { Status } from "./Panel";
 import { ShowMore, useFirstRows } from "./ShowMore";
 
@@ -47,7 +48,7 @@ export default function AlertsTable() {
                       </td>
                       <td>
                         <strong>
-                          {a.warehouse_id} · {a.product_id}
+                          <Place warehouseId={a.warehouse_id} productId={a.product_id} />
                         </strong>
                       </td>
                       <td className="right">{a.quantity}</td>

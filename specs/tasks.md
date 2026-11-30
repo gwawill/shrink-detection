@@ -315,6 +315,19 @@ brand as the fallback. Only labels change: the data, the scenarios and every sco
   answer key are identical with and without the brand file, apart from names; and after the
   re-run, the SC-2 detection checks and the risk-model printout give the same numbers as before.
 
+### T45 — Product and warehouse names on the dashboard (added after T43, built before T44)
+- **Builds:** migration `0005` with two small Supabase tables, `products` and `warehouses`;
+  `06_publish` copies them from the newest Bronze version; `GET /names` returns every name by
+  id; and the dashboard shows names next to ids in the risk table, alerts, findings, pattern
+  cards and headline cards.
+- **Covers:** FR-35, SC-23
+- **Why:** T43 put the brand's names into the data, but Gold, Supabase and the API carry only
+  ids, so the names never reached the screen.
+- **You do:** run `uv run alembic upgrade head`, then run `shrink-daily`.
+- **Done when:** tests cover the publish and `GET /names`; after the Job, `06_publish` passes
+  its check that every id in findings and risk scores has a name; and the dashboard shows names
+  such as "Nike Pegasus 7 · P070".
+
 ### T44 — Branded agents, notes and answers
 - **Builds:** the agents' instructions, the incident-note and procedure prompts, and the
   question-box prompt use the brand's name and description. The upload sends the brand file to

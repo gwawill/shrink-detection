@@ -3,7 +3,7 @@
 # MAGIC # 06 Publish: copy the finished results to Supabase
 # MAGIC
 # MAGIC The API and dashboard read from Supabase (an always-on Postgres database), not from
-# MAGIC Databricks. This notebook copies four small tables across:
+# MAGIC Databricks. This notebook copies six small tables across:
 # MAGIC
 # MAGIC | Databricks table | Supabase table |
 # MAGIC |---|---|
@@ -11,12 +11,16 @@
 # MAGIC | `gold_risk_scores` | `risk_scores` |
 # MAGIC | `gold_daily_position`, last 30 days | `recent_positions` |
 # MAGIC | `silver_stock_events`, last 30 days, without sales | `recent_events` |
+# MAGIC | `bronze_products`, newest version (T45) | `products` |
+# MAGIC | `bronze_warehouses`, newest version (T45) | `warehouses` |
+# MAGIC
+# MAGIC The last two give the dashboard a name for every product and warehouse id.
 # MAGIC
 # MAGIC The two "recent" tables are for the investigation agent (T25). It needs a slice of the
 # MAGIC history to dig into, and reads only Supabase, so it never has to wake Databricks. "The
 # MAGIC last 30 days" counts back from the newest event in Silver, not from today.
 # MAGIC
-# MAGIC Each run replaces all four Supabase tables in one transaction, so readers never see a
+# MAGIC Each run replaces all six Supabase tables in one transaction, so readers never see a
 # MAGIC half-done mix. The Supabase address and password come from the Databricks secret scope
 # MAGIC `shrink-poc`, so they never appear in code or git.
 # MAGIC
@@ -46,9 +50,11 @@ from shrink.db.publish import (
     EVENT_FIELDS,
     FINDING_FIELDS,
     POSITION_FIELDS,
+    PRODUCT_FIELDS,
     RECENT_DAYS,
     RECENT_SKIPPED_EVENT_TYPES,
     RISK_FIELDS,
+    WAREHOUSE_FIELDS,
     publish,
 )
 from shrink.pipeline.config import table_name
@@ -106,13 +112,32 @@ recent_positions = (
 )
 print(f"Newest event {newest}: recent slice from {days_from} ({RECENT_DAYS} business days)")
 
-counts = publish(engine, findings, risk_scores, recent_positions, recent_events)
+
+def newest_rows(name, fields):
+    """T45: the rows of the newest upload of a Bronze reference table, one per id. Bronze keeps
+    every uploaded version (with its file time), so take the newest file time only. A column
+    the data does not have yet (style_code, before T43's data) is published as empty."""
+    bronze = spark.table(table_name("bronze", name))
+    latest = bronze.agg(F.max("_source_modified_at")).first()[0]
+    rows = bronze.where(F.col("_source_modified_at") == F.lit(latest))
+    columns = [F.col(f) if f in rows.columns else F.lit(None).alias(f) for f in fields]
+    return rows.select(*columns).dropDuplicates([fields[0]]).toPandas()
+
+
+products = newest_rows("products", PRODUCT_FIELDS)
+warehouses = newest_rows("warehouses", WAREHOUSE_FIELDS)
+
+counts = publish(
+    engine, findings, risk_scores, recent_positions, recent_events, products, warehouses
+)
 
 expected = {
     "findings": len(findings),
     "risk_scores": len(risk_scores),
     "recent_positions": len(recent_positions),
     "recent_events": len(recent_events),
+    "products": len(products),
+    "warehouses": len(warehouses),
 }
 checks = {
     f"{table}: {counts[table]:,} in Supabase, {rows:,} in Databricks": counts[table] == rows
@@ -121,6 +146,20 @@ checks = {
 checks[f"recent_events has no {', '.join(RECENT_SKIPPED_EVENT_TYPES)} events"] = not set(
     recent_events["event_type"]
 ) & set(RECENT_SKIPPED_EVENT_TYPES)
+
+# SC-23: every id the dashboard shows has a name.
+shown_products = set(findings["product_id"].dropna()) | set(risk_scores["product_id"])
+shown_warehouses = set(findings["warehouse_id"].dropna()) | set(risk_scores["warehouse_id"])
+missing_products = shown_products - set(products["product_id"])
+missing_warehouses = shown_warehouses - set(warehouses["warehouse_id"])
+checks[
+    f"every product id has a name (missing: {sorted(missing_products)[:5]})"
+] = not missing_products
+checks[
+    f"every warehouse id has a name (missing: {sorted(missing_warehouses)})"
+] = not missing_warehouses
+print(f"Example names: {products['name'].head(3).tolist()}, {warehouses['name'].head(2).tolist()}")
+
 for name, passed in checks.items():
     print(f"{'PASS' if passed else 'FAIL'}  {name}")
 assert all(checks.values()), "Supabase does not match Databricks; see FAIL lines above."

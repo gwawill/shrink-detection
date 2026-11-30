@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { useApi } from "../api";
 import { AgentResult } from "../cases";
 import { formatMoney, formatNumber, patternLabel } from "../format";
+import { Place } from "../names";
 import { Status } from "./Panel";
 import { ShowMore, useFirstRows } from "./ShowMore";
 
@@ -35,7 +36,7 @@ export default function ProductFindings() {
                 <tr className="has-agent">
                   <td>
                     <strong>
-                      {f.warehouse_id} · {f.product_id}
+                      <Place warehouseId={f.warehouse_id} productId={f.product_id} />
                     </strong>
                   </td>
                   <td>

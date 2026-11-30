@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { useApi } from "../api";
 import { AgentResult } from "../cases";
 import { formatPercent } from "../format";
+import { Named, useNames } from "../names";
 import { Status } from "./Panel";
 import { ShowMore, useFirstRows } from "./ShowMore";
 
@@ -9,6 +10,7 @@ import { ShowMore, useFirstRows } from "./ShowMore";
 // underneath (T33). Shown inside DataTabs.
 export default function RiskTable() {
   const { data, error, loading } = useApi("/risk-scores?limit=20");
+  const { product, warehouse } = useNames();
   const rows = useFirstRows(data);
   const version = data?.[0]?.model_version;
   return (
@@ -37,9 +39,13 @@ export default function RiskTable() {
                       {r.risk_rank}
                     </span>
                   </td>
-                  <td>{r.warehouse_id}</td>
                   <td>
-                    <strong>{r.product_id}</strong>
+                    <Named name={warehouse(r.warehouse_id)} id={r.warehouse_id} />
+                  </td>
+                  <td>
+                    <strong>
+                      <Named name={product(r.product_id)} id={r.product_id} />
+                    </strong>
                   </td>
                   <td>
                     <div className="bar" title={formatPercent(r.risk_score)}>

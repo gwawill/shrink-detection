@@ -177,3 +177,31 @@ def test_publish_also_replaces_the_recent_tables_when_given():
         engine, findings_frame(1), scores_frame(1), positions.iloc[:1], events.iloc[:0]
     )
     assert counts["recent_positions"] == 1 and counts["recent_events"] == 0
+
+
+def test_publish_also_replaces_the_name_tables_when_given():
+    """T45: products and warehouses are published so the dashboard can show names."""
+    from shrink.db.models import Product, Warehouse
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(
+        engine, tables=[t.__table__ for t in (Finding, RiskScore, Product, Warehouse)]
+    )
+    products = pd.DataFrame(
+        {
+            "product_id": ["P001", "P002"],
+            "name": ["Acme Rocket 4", "Acme Breeze Tee 2"],
+            "category": ["running shoes", "tops"],
+            "style_code": ["AB1234-001", None],  # data from before T43 has no style code
+            "unit_price": [120.0, 30.0],
+            "_source_file": "products.parquet",  # extra column from Databricks: ignored
+        }
+    )
+    warehouses = pd.DataFrame({"warehouse_id": ["W1"], "name": ["Acme Hub 1"], "city": ["Town 1"]})
+    counts = publish(engine, findings_frame(1), scores_frame(1), None, None, products, warehouses)
+    assert counts == {"findings": 1, "risk_scores": 1, "products": 2, "warehouses": 1}
+    with engine.connect() as connection:
+        tee = connection.execute(select(Product).where(Product.product_id == "P002")).one()
+        assert tee.name == "Acme Breeze Tee 2" and tee.style_code is None
+    counts = publish(engine, findings_frame(1), scores_frame(1), None, None, products.iloc[:1])
+    assert counts["products"] == 1

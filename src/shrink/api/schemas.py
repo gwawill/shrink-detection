@@ -75,6 +75,25 @@ class BrandOut(BaseModel):
     colours: dict[str, str] = Field(description="accent, accent_2 and their _dark versions")
 
 
+class ProductNameOut(BaseModel):
+    name: str
+    category: str
+    style_code: str | None
+
+
+class WarehouseNameOut(BaseModel):
+    name: str
+    city: str
+
+
+class NamesOut(BaseModel):
+    """Every product's and warehouse's name, by id, so the dashboard can show names next to
+    ids (T45, FR-35)."""
+
+    products: dict[str, ProductNameOut]
+    warehouses: dict[str, WarehouseNameOut]
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=500, examples=["Why is W3 losing stock?"])
 

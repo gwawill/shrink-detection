@@ -4,6 +4,8 @@
 |------------------|-------------------------------------------------|-----------------------|
 | findings         | one finding from gold_shrink_findings           | the publish step      |
 | risk_scores      | one warehouse + product risk score              | the publish step      |
+| products         | one product's name, category and style code     | the publish step      |
+| warehouses       | one warehouse's name and city                   | the publish step      |
 | alerts           | one high-risk live event                        | live consumer (T14)   |
 | rag_chunks       | one piece of text and its embedding, for search | RAG index (T15)       |
 | recent_positions | one warehouse + product + day, last 30 days     | the publish step      |
@@ -86,6 +88,28 @@ class RiskScore(Base):
     published_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class Product(Base):
+    """One product's name and details, so the dashboard can show names next to ids (T45)."""
+
+    __tablename__ = "products"
+
+    product_id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String)
+    category: Mapped[str] = mapped_column(String)
+    style_code: Mapped[str | None] = mapped_column(String)  # empty for data from before T43
+    unit_price: Mapped[float] = mapped_column(Float)
+
+
+class Warehouse(Base):
+    """One warehouse's name and city (T45)."""
+
+    __tablename__ = "warehouses"
+
+    warehouse_id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String)
+    city: Mapped[str] = mapped_column(String)
 
 
 class Alert(Base):

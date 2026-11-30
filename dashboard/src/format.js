@@ -44,12 +44,17 @@ export const PATTERN_SHORT = {
 
 export const patternShort = (pattern) => PATTERN_SHORT[pattern] ?? pattern;
 
-// Where a finding is, in one short phrase.
-export function findingPlace(finding) {
+// Where a finding is, in one short phrase. With `names` (from useNames, T45), warehouses and
+// products are shown by name, such as "Memphis Distribution Center · dock W1-D2".
+export function findingPlace(finding, names = null) {
+  const wh = (id) => names?.warehouse(id) ?? id;
+  const pr = (id) => names?.product(id) ?? id;
   if (finding.level === "rule") return finding.rules; // T41: "rule 2: Returns without sales"
-  if (finding.employee_id) return `${finding.warehouse_id} · employee ${finding.employee_id}`;
-  if (finding.dock_id) return `${finding.warehouse_id} · dock ${finding.dock_id}`;
-  if (finding.to_warehouse_id) return `${finding.warehouse_id} → ${finding.to_warehouse_id}`;
-  if (finding.product_id) return `${finding.warehouse_id} · ${finding.product_id}`;
-  return finding.warehouse_id;
+  if (finding.employee_id) return `${wh(finding.warehouse_id)} · employee ${finding.employee_id}`;
+  if (finding.dock_id) return `${wh(finding.warehouse_id)} · dock ${finding.dock_id}`;
+  if (finding.to_warehouse_id) {
+    return `${wh(finding.warehouse_id)} → ${wh(finding.to_warehouse_id)}`;
+  }
+  if (finding.product_id) return `${wh(finding.warehouse_id)} · ${pr(finding.product_id)}`;
+  return wh(finding.warehouse_id);
 }

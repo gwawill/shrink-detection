@@ -1482,3 +1482,28 @@ tr.agent-row:hover {
 :root[data-style="athletic"] .risk-pill {
   border-radius: 3px;
 }
+
+/* ---- Names next to ids (T45) -------------------------------------------------------------- */
+
+/* "Nike Pegasus 7" with "P070" in small grey text underneath. */
+.named {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.named-id {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.place-pair {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.place-sep {
+  color: var(--muted);
+}

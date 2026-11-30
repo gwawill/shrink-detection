@@ -1,9 +1,11 @@
 import { useApi } from "../api";
 import { formatDateTime, formatMoney, formatNumber } from "../format";
+import { useNames } from "../names";
 
 // The headline numbers across the top.
 export default function SummaryCards() {
   const { data, error } = useApi("/summary", 15000);
+  const { product, warehouse } = useNames(); // before any early return: hooks always run
   if (error) return <p className="error">Could not reach the API: {error}</p>;
   if (!data) return <p className="muted">Loading…</p>;
 
@@ -26,8 +28,12 @@ export default function SummaryCards() {
     {
       key: "risk",
       label: "Highest risk now",
-      value: top ? `${top.warehouse_id} · ${top.product_id}` : "–",
-      note: top ? `${Math.round(top.risk_score * 100)}% risk next 30 days` : "",
+      // T45: the product's name if it has one, with the warehouse in the note underneath.
+      value: top ? (product(top.product_id) ?? `${top.warehouse_id} · ${top.product_id}`) : "–",
+      note: top
+        ? `${warehouse(top.warehouse_id) ?? top.warehouse_id} · ` +
+          `${Math.round(top.risk_score * 100)}% risk next 30 days`
+        : "",
     },
     {
       key: "alerts",

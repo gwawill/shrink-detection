@@ -1,12 +1,14 @@
 import { useApi } from "../api";
 import { AgentResult } from "../cases";
 import { findingPlace, formatMoney, formatNumber, patternLabel } from "../format";
+import { useNames } from "../names";
 import Panel from "./Panel";
 
 // How stock is being lost: one card per pattern finding (T10), biggest loss first, each with
 // the agent's result at the bottom (T33).
 export default function PatternFindings() {
   const { data, error, loading } = useApi("/findings?limit=200");
+  const names = useNames();
   const patterns = (data ?? [])
     .filter((f) => f.level !== "product")
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
@@ -24,7 +26,7 @@ export default function PatternFindings() {
             <span className="chip" data-pattern={f.pattern}>
               {patternLabel(f.pattern)}
             </span>
-            <h3 className="place">{findingPlace(f)}</h3>
+            <h3 className="place">{findingPlace(f, names)}</h3>
             <p>{f.evidence}</p>
             <div className="pattern-stats">
               <span>

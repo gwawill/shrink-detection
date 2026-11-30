@@ -462,3 +462,34 @@ def test_starting_an_investigation_errors(engine):
 def test_without_a_starter_investigations_are_unavailable(client):
     body = {"subject_type": "risk_score", "subject_id": "W3:P009"}
     assert client.post("/investigations", json=body).status_code == 503
+
+
+def test_names_by_id(engine):
+    """T45: every product's and warehouse's name, by id; empty before the first publish."""
+    from shrink.db.models import Product, Warehouse
+
+    Base.metadata.create_all(engine, tables=[Product.__table__, Warehouse.__table__])
+    client = TestClient(create_app(lambda: engine, lambda: fake_answerer))
+    assert client.get("/names").json() == {"products": {}, "warehouses": {}}
+
+    with engine.begin() as connection:
+        connection.execute(
+            insert(Product),
+            [
+                {
+                    "product_id": "P153",
+                    "name": "Acme Rocket 4",
+                    "category": "running shoes",
+                    "style_code": "AB1234-001",
+                    "unit_price": 120.0,
+                }
+            ],
+        )
+        connection.execute(
+            insert(Warehouse), [{"warehouse_id": "W3", "name": "Acme Hub 3", "city": "Town 3"}]
+        )
+    body = client.get("/names").json()
+    assert body["products"] == {
+        "P153": {"name": "Acme Rocket 4", "category": "running shoes", "style_code": "AB1234-001"}
+    }
+    assert body["warehouses"] == {"W3": {"name": "Acme Hub 3", "city": "Town 3"}}

@@ -26,6 +26,7 @@ from shrink.api.schemas import (
     FindingOut,
     InvestigateIn,
     InvestigateOut,
+    NamesOut,
     PatternTotal,
     RiskScoreOut,
     RunDetailOut,
@@ -42,7 +43,9 @@ from shrink.db.models import (
     CandidateCheck,
     Finding,
     Investigation,
+    Product,
     RiskScore,
+    Warehouse,
 )
 
 # Pattern-level findings first (they explain the "how"), then products by dollar value.
@@ -94,6 +97,19 @@ def create_app(
         """The brand the dashboard wears: name, logo and colours (T42). Read from the
         gitignored brand.local.json on every call, so an edit shows after a page refresh."""
         return BrandOut(**asdict(get_brand()))
+
+    @app.get("/names", response_model=NamesOut, tags=["status"])
+    def names():
+        """Every product's and warehouse's name, by id (T45). The dashboard loads this once and
+        shows names next to ids. Empty until the publish step has copied the names."""
+        products = rows(
+            select(Product.product_id, Product.name, Product.category, Product.style_code)
+        )
+        warehouses = rows(select(Warehouse.warehouse_id, Warehouse.name, Warehouse.city))
+        return NamesOut(
+            products={p.pop("product_id"): p for p in products},
+            warehouses={w.pop("warehouse_id"): w for w in warehouses},
+        )
 
     @app.get("/findings", response_model=list[FindingOut], tags=["detection"])
     def findings(
