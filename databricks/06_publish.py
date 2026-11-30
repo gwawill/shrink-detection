@@ -54,6 +54,7 @@ from shrink.db.publish import (
     RECENT_DAYS,
     RECENT_SKIPPED_EVENT_TYPES,
     RISK_FIELDS,
+    SITE_ACTIVITY_FIELDS,
     WAREHOUSE_FIELDS,
     publish,
 )
@@ -127,8 +128,24 @@ def newest_rows(name, fields):
 products = newest_rows("products", PRODUCT_FIELDS)
 warehouses = newest_rows("warehouses", WAREHOUSE_FIELDS)
 
+# T60: weekly site activity, for ranking warehouses on the map. Gold has it once 03_gold has
+# run since T57; without it, the Supabase table is left as it is.
+activity_table = table_name("gold", "foot_traffic")
+site_activity = (
+    spark.table(activity_table).select(*SITE_ACTIVITY_FIELDS).toPandas()
+    if spark.catalog.tableExists(activity_table)
+    else None
+)
+
 counts = publish(
-    engine, findings, risk_scores, recent_positions, recent_events, products, warehouses
+    engine,
+    findings,
+    risk_scores,
+    recent_positions,
+    recent_events,
+    products,
+    warehouses,
+    site_activity,
 )
 
 expected = {
@@ -139,6 +156,8 @@ expected = {
     "products": len(products),
     "warehouses": len(warehouses),
 }
+if site_activity is not None:
+    expected["site_activity"] = len(site_activity)
 checks = {
     f"{table}: {counts[table]:,} in Supabase, {rows:,} in Databricks": counts[table] == rows
     for table, rows in expected.items()

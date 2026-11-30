@@ -268,6 +268,8 @@ function Legend() {
 // The panel next to the map: one warehouse's losses, patterns, top risks, alerts and routes.
 function WarehouseSummary({ warehouse, routes, byId }) {
   const { product } = useNames();
+  // How many warehouses have a rank, for "#2 of 5".
+  const rankedCount = [...byId.values()].filter((w) => w.activity_rank != null).length;
   const { data: risks } = useApi(`/risk-scores?warehouse_id=${warehouse.warehouse_id}&limit=3`);
   const shortRoutes = routes.filter(
     (r) =>
@@ -302,6 +304,41 @@ function WarehouseSummary({ warehouse, routes, byId }) {
           <dd>{warehouse.top_risk == null ? "–" : formatPercent(warehouse.top_risk)}</dd>
         </div>
       </dl>
+
+      {/* T60: the site's activity and its rank among the warehouses, like a location-data
+          company's rankings. Loss per 1,000 visits keeps a busy site from being blamed just
+          for being busy. */}
+      {warehouse.weekly_visits != null && (
+        <>
+          <h4>Site activity</h4>
+          <dl className="map-facts">
+            <div>
+              <dt>Visits per week</dt>
+              <dd>{formatNumber(warehouse.weekly_visits)}</dd>
+            </div>
+            <div>
+              <dt>Busiest site rank</dt>
+              <dd>
+                #{warehouse.activity_rank} <span className="map-rank-of">of {rankedCount}</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Lost per 1,000 visits</dt>
+              <dd>{formatMoney(warehouse.loss_per_1000_visits)}</dd>
+            </div>
+            <div>
+              <dt>Loss rate rank</dt>
+              <dd>
+                #{warehouse.loss_rate_rank} <span className="map-rank-of">of {rankedCount}</span>
+              </dd>
+            </div>
+          </dl>
+          <p className="muted small">
+            Estimated from anonymous visit data. A rank of #1 on loss rate means this site loses the
+            most for how busy it is.
+          </p>
+        </>
+      )}
 
       <h4>Loss patterns</h4>
       {warehouse.patterns.length > 0 ? (

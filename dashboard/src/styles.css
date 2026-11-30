@@ -2662,3 +2662,10 @@ main > section {
   box-shadow: 0 0 0 1px var(--line);
   transform: rotate(-45deg);
 }
+
+/* T60: "of 5" after a rank, in small grey text. */
+.map-rank-of {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}

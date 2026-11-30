@@ -13,7 +13,15 @@ import math
 import pandas as pd
 from sqlalchemy import Engine, delete, func, insert, select
 
-from shrink.db.models import Finding, Product, RecentEvent, RecentPosition, RiskScore, Warehouse
+from shrink.db.models import (
+    Finding,
+    Product,
+    RecentEvent,
+    RecentPosition,
+    RiskScore,
+    SiteActivity,
+    Warehouse,
+)
 
 FINDING_FIELDS = [
     column.name for column in Finding.__table__.columns if column.name != "published_at"
@@ -25,6 +33,7 @@ POSITION_FIELDS = [column.name for column in RecentPosition.__table__.columns]
 EVENT_FIELDS = [column.name for column in RecentEvent.__table__.columns]
 PRODUCT_FIELDS = [column.name for column in Product.__table__.columns]  # T45
 WAREHOUSE_FIELDS = [column.name for column in Warehouse.__table__.columns]  # T45
+SITE_ACTIVITY_FIELDS = [column.name for column in SiteActivity.__table__.columns]  # T60
 
 # "The last 30 days" counts back from the newest event in Silver, not from today: the fake
 # history ends in mid-2025, while live events arrive with today's date.
@@ -60,11 +69,12 @@ def publish(
     recent_events: pd.DataFrame | None = None,
     products: pd.DataFrame | None = None,
     warehouses: pd.DataFrame | None = None,
+    site_activity: pd.DataFrame | None = None,
 ) -> dict[str, int]:
     """Replace the published tables. Returns the row counts now in Supabase.
 
-    The recent tables and the name tables (T45) are only replaced when they are given, so older
-    callers keep working.
+    The recent tables, the name tables (T45) and the site activity (T60) are only replaced when
+    they are given, so older callers keep working.
     """
     tables = [(Finding, findings, FINDING_FIELDS), (RiskScore, risk_scores, RISK_FIELDS)]
     if recent_positions is not None:
@@ -75,6 +85,8 @@ def publish(
         tables.append((Product, products, PRODUCT_FIELDS))
     if warehouses is not None:
         tables.append((Warehouse, warehouses, WAREHOUSE_FIELDS))
+    if site_activity is not None:
+        tables.append((SiteActivity, site_activity, SITE_ACTIVITY_FIELDS))
 
     with engine.begin() as connection:  # one transaction: all or nothing
         for model, frame, fields in tables:

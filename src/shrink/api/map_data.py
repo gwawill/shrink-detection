@@ -13,7 +13,7 @@ A route is `short` when detection flagged it; the map draws those in a warning c
 from sqlalchemy import Engine, and_, func, select
 from sqlalchemy.orm import aliased
 
-from shrink.db.models import Alert, Finding, RecentEvent, RiskScore, Warehouse
+from shrink.db.models import Alert, Finding, RecentEvent, RiskScore, SiteActivity, Warehouse
 from shrink.shared.places import CITY_COORDINATES
 
 
@@ -113,7 +113,45 @@ def map_warehouses(engine: Engine) -> list[dict]:
                 "top_risk": risks.get(warehouse_id),
             }
         )
+    _add_ranking(engine, result)
     return result
+
+
+def _add_ranking(engine: Engine, warehouses: list[dict]) -> None:
+    """T60: rank the sites, like a location-data company's rankings. For each warehouse:
+    average weekly visits, its activity rank (1 = busiest), its money lost per 1,000 visits
+    (money lost divided by all its visits, times 1,000), and its rank by that (1 = worst). A
+    busy site then is not blamed just for being busy. Warehouses without site activity get
+    empty values and no rank."""
+    activity = {
+        row["warehouse_id"]: row
+        for row in _all(
+            engine,
+            select(
+                SiteActivity.warehouse_id,
+                func.sum(SiteActivity.visits).label("visits"),
+                func.count().label("weeks"),
+            ).group_by(SiteActivity.warehouse_id),
+        )
+    }
+    for warehouse in warehouses:
+        row = activity.get(warehouse["warehouse_id"])
+        visits = int(row["visits"]) if row and row["visits"] else 0
+        warehouse["weekly_visits"] = round(visits / row["weeks"]) if visits else None
+        warehouse["loss_per_1000_visits"] = (
+            round(warehouse["lost_value"] / visits * 1000, 2) if visits else None
+        )
+    for field, rank in (
+        ("weekly_visits", "activity_rank"),
+        ("loss_per_1000_visits", "loss_rate_rank"),
+    ):
+        ranked = sorted(
+            (w for w in warehouses if w[field] is not None), key=lambda w: w[field], reverse=True
+        )
+        for position, warehouse in enumerate(ranked, start=1):
+            warehouse[rank] = position
+        for warehouse in warehouses:
+            warehouse.setdefault(rank, None)
 
 
 def map_routes(engine: Engine) -> list[dict]:

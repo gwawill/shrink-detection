@@ -8,7 +8,15 @@ from sqlalchemy import create_engine, insert
 from sqlalchemy.pool import StaticPool
 
 from shrink.api.app import create_app
-from shrink.db.models import Alert, Base, Finding, RecentEvent, RiskScore, Warehouse
+from shrink.db.models import (
+    Alert,
+    Base,
+    Finding,
+    RecentEvent,
+    RiskScore,
+    SiteActivity,
+    Warehouse,
+)
 
 
 def finding(finding_id, level, pattern, warehouse_id, value, units, **extra):
@@ -64,7 +72,7 @@ def client():
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent)
+    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent, SiteActivity)
     Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
     with engine.begin() as c:
         c.execute(
@@ -155,7 +163,7 @@ def test_a_warehouse_with_nothing_to_report_still_appears_with_zeros():
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent)
+    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent, SiteActivity)
     Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
     with engine.begin() as c:
         c.execute(
@@ -185,7 +193,7 @@ def test_an_empty_database_gives_an_empty_map():
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent)
+    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent, SiteActivity)
     Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
     body = TestClient(create_app(lambda: engine, lambda: None)).get("/map").json()
     assert body == {"warehouses": [], "routes": []}
@@ -196,7 +204,7 @@ def test_an_unpublished_location_falls_back_to_the_city():
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
-    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent)
+    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent, SiteActivity)
     Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
     with engine.begin() as c:
         c.execute(
@@ -210,3 +218,49 @@ def test_an_unpublished_location_falls_back_to_the_city():
     w1, w2 = body["warehouses"]
     assert (w1["latitude"], w1["longitude"], w1["location_from_city"]) == (35.1495, -90.049, True)
     assert (w2["latitude"], w2["location_from_city"]) == (None, False)
+
+
+def test_sites_are_ranked_by_activity_and_by_loss_per_visit():
+    """T60: average weekly visits, activity rank (1 = busiest), and money lost per 1,000 visits
+    (money lost divided by all visits, times 1,000) with its rank (1 = worst)."""
+    engine = create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent, SiteActivity)
+    Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
+    with engine.begin() as c:
+        c.execute(
+            insert(Warehouse),
+            [
+                {"warehouse_id": w, "name": f"Hub {w}", "city": "Memphis"}
+                for w in ("W1", "W2", "W3")
+            ],
+        )
+        # W1: busy and loses a lot in total; W2: quiet but loses more per visit; W3: no activity.
+        c.execute(
+            insert(Finding),
+            [
+                finding("PW1", "warehouse", "expensive_products", "W1", 3000.0, 30),
+                finding("PW2", "warehouse", "one_dock", "W2", 2000.0, 20),
+                finding("PW3", "warehouse", "one_dock", "W3", 500.0, 5),
+            ],
+        )
+        c.execute(
+            insert(SiteActivity),
+            [
+                {"warehouse_id": "W1", "week_start": date(2025, 1, 1), "visits": 4000},
+                {"warehouse_id": "W1", "week_start": date(2025, 1, 8), "visits": 6000},
+                {"warehouse_id": "W2", "week_start": date(2025, 1, 1), "visits": 1000},
+                {"warehouse_id": "W2", "week_start": date(2025, 1, 8), "visits": 1000},
+            ],
+        )
+    body = TestClient(create_app(lambda: engine, lambda: None)).get("/map").json()
+    by_id = {w["warehouse_id"]: w for w in body["warehouses"]}
+    w1, w2, w3 = by_id["W1"], by_id["W2"], by_id["W3"]
+    assert (w1["weekly_visits"], w1["activity_rank"]) == (5000, 1)
+    assert (w2["weekly_visits"], w2["activity_rank"]) == (1000, 2)
+    # 3000 / 10000 * 1000 = 300; 2000 / 2000 * 1000 = 1000: the quiet site loses more per visit.
+    assert (w1["loss_per_1000_visits"], w1["loss_rate_rank"]) == (300.0, 2)
+    assert (w2["loss_per_1000_visits"], w2["loss_rate_rank"]) == (1000.0, 1)
+    assert w3["weekly_visits"] is None and w3["activity_rank"] is None
+    assert w3["loss_per_1000_visits"] is None and w3["loss_rate_rank"] is None

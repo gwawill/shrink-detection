@@ -113,6 +113,13 @@ class MapWarehouseOut(BaseModel):
     patterns: list[str] = Field(description="loss patterns found at this warehouse")
     alerts: int = Field(description="live alerts")
     top_risk: float | None = Field(description="its highest risk score, if scored")
+    # T60: ranking the sites by their estimated activity.
+    weekly_visits: int | None = Field(None, description="average estimated visits per week")
+    activity_rank: int | None = Field(None, description="1 = the busiest site")
+    loss_per_1000_visits: float | None = Field(
+        None, description="money lost divided by all its visits, times 1,000"
+    )
+    loss_rate_rank: int | None = Field(None, description="1 = the most lost per visit")
 
 
 class MapRouteOut(BaseModel):

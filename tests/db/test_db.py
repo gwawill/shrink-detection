@@ -217,3 +217,30 @@ def test_publish_also_replaces_the_name_tables_when_given():
         assert hubs["W2"].latitude is None  # pandas NaN became SQL NULL
     counts = publish(engine, findings_frame(1), scores_frame(1), None, None, products.iloc[:1])
     assert counts["products"] == 1
+
+
+def test_publish_also_replaces_the_site_activity_when_given():
+    """T60: weekly site visits per warehouse, for ranking sites on the map."""
+    from shrink.db.models import SiteActivity
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(
+        engine, tables=[t.__table__ for t in (Finding, RiskScore, SiteActivity)]
+    )
+    activity = pd.DataFrame(
+        {
+            "warehouse_id": ["W1", "W1", "W2"],
+            "week_start": [date(2025, 1, 1), date(2025, 1, 8), date(2025, 1, 1)],
+            "visits": [4000, 4200, 2500],
+            "loss_units": [3, 0, 1],  # extra column from Gold: ignored
+        }
+    )
+    counts = publish(engine, findings_frame(1), scores_frame(1), None, None, None, None, activity)
+    assert counts["site_activity"] == 3
+    with engine.connect() as connection:
+        total = sum(row.visits for row in connection.execute(select(SiteActivity)))
+    assert total == 10700
+    counts = publish(
+        engine, findings_frame(1), scores_frame(1), None, None, None, None, activity.iloc[:1]
+    )
+    assert counts["site_activity"] == 1

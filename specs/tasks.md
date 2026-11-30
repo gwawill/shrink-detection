@@ -495,7 +495,15 @@ sites.
 - **Done when:** tests prove events and answer keys are unchanged, every row is one
   warehouse-week with at least 50 visits, and nothing about night shares remains.
 
-### T59 — Activity against recorded work
+### T59 — Activity against recorded work (dropped)
+- **Status:** dropped after measuring it. A warehouse records about 9,900 units a week, the
+  planted stories move only 8 to 25 units a week differently from the books (0.1% to 0.25%),
+  and the normal week-to-week swing in units per visit is about 13%: the signal is 50 to 100
+  times smaller than the noise. Comparing site activity with recorded work can only catch
+  large-scale record faking, which no planted story does, and planting one just to fit the
+  method would be dishonest. FR-40 is not built.
+
+### T59 (original plan, kept for the record)
 - **Builds:** Gold's weekly table adds the units the books say were handled and the units per
   visit; detection adds one sentence to a finding when its warehouse's units per visit drift
   well away from its own normal during the loss period.

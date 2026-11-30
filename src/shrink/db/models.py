@@ -6,6 +6,7 @@
 | risk_scores      | one warehouse + product risk score              | the publish step      |
 | products         | one product's name, category and style code     | the publish step      |
 | warehouses       | one warehouse's name and city                   | the publish step      |
+| site_activity    | one warehouse-week's estimated site visits      | the publish step      |
 | alerts           | one high-risk live event                        | live consumer (T14)   |
 | rag_chunks       | one piece of text and its embedding, for search | RAG index (T15)       |
 | recent_positions | one warehouse + product + day, last 30 days     | the publish step      |
@@ -113,6 +114,16 @@ class Warehouse(Base):
     # Empty for data generated before T51.
     latitude: Mapped[float | None] = mapped_column(Float)
     longitude: Mapped[float | None] = mapped_column(Float)
+
+
+class SiteActivity(Base):
+    """One warehouse-week's estimated visits to the whole site (T60), for ranking sites."""
+
+    __tablename__ = "site_activity"
+
+    warehouse_id: Mapped[str] = mapped_column(String, primary_key=True)
+    week_start: Mapped[date] = mapped_column(Date, primary_key=True)
+    visits: Mapped[int] = mapped_column(Integer)
 
 
 class Alert(Base):
