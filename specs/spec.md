@@ -121,3 +121,37 @@ on purpose, so we can check whether the system finds them.
 - **SC-6 — One demo, start to finish.** Following the README from a clean checkout, someone can
   generate data, run the pipeline, train the model, start the stream, and see results on the
   dashboard.
+
+## 7. A real brand (added after T41)
+
+So far the PoC belongs to an unnamed "sportswear distribution company", with made-up product
+names such as "Swift Running Shoes 4". This part lets the PoC carry a real brand's name, logo,
+colours and product lines, so it reads like the system it models. The data stays fake; only the
+labels change.
+
+The brand lives in one local file that git never sees. Without that file, everything falls back
+to a neutral made-up brand, so a fresh checkout still works and the repository itself names no
+real company.
+
+- **FR-32 — One brand file.** A brand file holds the company name, a short description of the
+  business, the dashboard colours, the warehouse names, and the product lines for each product
+  category. Every part of the PoC that shows or writes a company name, a product name or a
+  warehouse name reads it from there. If the file is missing, a built-in neutral brand is used.
+- **FR-33 — A branded dashboard.** The dashboard header shows the brand's logo and name, and its
+  colours follow the brand. The page title uses the brand name.
+- **FR-34 — Branded data and text.** Generated products carry the brand's product-line names
+  and a style code, generated warehouses carry the brand's warehouse names, and the agents'
+  instructions, the incident notes and the question-box answers name the brand instead of "a
+  sportswear distribution company".
+- **NFR-18 — The brand stays out of git.** The brand file and the logo image are gitignored,
+  like `nike.md`. No committed code, data or test contains the brand's logo, colours or
+  product-line names. On Databricks, the brand file reaches
+  the notebooks through the Volume upload, not through the Git folder.
+- **SC-21 — Same data, new names.** With the brand file in place, the generator gives exactly
+  the same events, quantities, prices and planted scenarios as without it (same seed). Only
+  product and warehouse names differ. So every detection and model check that passed before
+  still passes, with the same numbers.
+- **SC-22 — Brand everywhere, or nowhere.** With the brand file, the dashboard, products,
+  warehouses, agent runs, incident notes and answers all show the brand. With the file removed,
+  they all show the neutral brand, and a search of the tracked files finds none of the brand
+  file's product-line names.

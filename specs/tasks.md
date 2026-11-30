@@ -286,3 +286,42 @@ to SC-20. Today the explorer runs only from the command line, and its rules are 
 | T39 | `POST /discoveries` and a "Look for new patterns" button, one run at a time and 2 a day; rule cards in plain words |
 | T40 | migration `0004` and "Use this rule" / "Stop using", allowed only for rules right 5+ times out of 10 on held-out data |
 | T41 | `04_detection` runs adopted rules daily, so their findings reach the dashboard and the agents |
+
+## Phase 14 — A real brand (added after T41)
+
+Specified in `spec.md`, section 7, with FR-32 to FR-34, NFR-18, SC-21 and SC-22. The PoC gets a
+real brand's name, logo, colours and product lines from one gitignored file, with a neutral
+brand as the fallback. Only labels change: the data, the scenarios and every score stay the same.
+
+### T42 — Brand file and branded dashboard
+- **Builds:** a small brand loader (`shrink.brand`) that reads `brand.local.json` from the
+  project root, or the built-in neutral brand when that file is missing; a gitignored
+  `brand.local.json` filled in for the real brand; `GET /brand` in the API; and a dashboard
+  header with the logo, the brand name and the brand colours. The logo is a gitignored file in
+  `dashboard/public/brand/`; without it the header shows the name only.
+- **Covers:** FR-32, FR-33, NFR-18
+- **You do:** put the logo image into `dashboard/public/brand/` yourself.
+- **Done when:** tests show the loader returns the local brand when the file exists and the
+  neutral brand when it does not; `git status` shows neither the brand file nor the logo; and
+  the dashboard shows the logo, name and colours with the file, and the neutral brand without it.
+
+### T43 — Branded products and warehouses
+- **Builds:** the generator takes product-line names per category and warehouse names from the
+  brand, and gives each product a style code. It makes exactly the same random choices as
+  before (the same draws, in the same order), so only the names change.
+- **Covers:** FR-34, SC-21
+- **You do:** re-run the generator and the upload, then run `shrink-daily` and `shrink-weekly`.
+- **Done when:** a test proves that, with the same seed, the events, quantities, prices and
+  answer key are identical with and without the brand file, apart from names; and after the
+  re-run, the SC-2 detection checks and the risk-model printout give the same numbers as before.
+
+### T44 — Branded agents, notes and answers
+- **Builds:** the agents' instructions, the incident-note and procedure prompts, and the
+  question-box prompt use the brand's name and description. The upload sends the brand file to
+  the Volume, so `09_investigate` on Databricks uses it too. The incident notes are rewritten
+  once with the brand (a few dozen model calls).
+- **Covers:** FR-34, NFR-18, SC-22
+- **You do:** re-run the note writer and the upload, then run `shrink-daily`.
+- **Done when:** tests show every prompt names the brand from the loader; a real team
+  investigation and a real question-box answer name the brand; and a search of the tracked files
+  finds none of the brand file's product-line names.
