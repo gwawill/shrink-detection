@@ -45,6 +45,7 @@ HIDDEN_WAREHOUSE = 3  # W4
 N_PRODUCTS = 8
 OVERLOAD_CHANCE = 0.85  # how often the loader puts extra units on one of these shipments
 EXTRA_UNITS = (1, 5)  # 1 to 4 extra units each time (the upper bound is not included)
+MIN_LEFT = 1  # the loader never takes the shelf's last unit, so later counts stay above zero
 
 
 @dataclass(frozen=True)
@@ -106,26 +107,43 @@ def overload_shipments(
         & (day < plan.window.end_day)
     ].sort_values(["event_time", "_row"], kind="stable")
 
-    stolen: dict[int, int] = {}
-    thefts: dict[str, list[tuple[datetime, int]]] = {p: [] for p in product_ids}
-    for index, row in shipments.iterrows():
-        events.at[index, "employee_id"] = plan.employee
-        if rng.random() < OVERLOAD_CHANCE:
-            units = int(rng.integers(*EXTRA_UNITS))
-            stolen[int(row["_row"])] = units
-            events.at[index, "scenario_id"] = SCENARIO_ID
-            thefts[row["product_id"]].append((row["event_time"], units))
-
-    # The shelf now holds less than the books think: lower every later count of each product.
+    # Every count of each product, before any change: (time, units really on the shelf).
     counts = events[
         (events["event_type"] == "counted")
         & (events["warehouse_id"] == warehouse_id)
         & events["product_id"].isin(product_ids)
     ]
+    honest_counts: dict[str, list[tuple[datetime, int]]] = {p: [] for p in product_ids}
+    for when, product, quantity in zip(
+        counts["event_time"], counts["product_id"], counts["quantity"], strict=True
+    ):
+        honest_counts[product].append((when, int(quantity)))
+
+    stolen: dict[int, int] = {}
+    thefts: dict[str, list[tuple[datetime, int]]] = {p: [] for p in product_ids}
+    for index, row in shipments.iterrows():
+        events.at[index, "employee_id"] = plan.employee
+        if rng.random() < OVERLOAD_CHANCE:
+            wanted = int(rng.integers(*EXTRA_UNITS))
+            # The loader can only take units the shelf really has. The main simulation does not
+            # know about the theft, so check every later count: after all thefts so far plus
+            # this one, at least MIN_LEFT units must still be there. (Without this, counts would
+            # hit zero and the gaps would no longer add up to the answer key.)
+            product = row["product_id"]
+            taken = sum(units for _, units in thefts[product])
+            later = [qty for when, qty in honest_counts[product] if when > row["event_time"]]
+            room = min(later) - taken - MIN_LEFT if later else wanted
+            units = min(wanted, room)
+            if units > 0:
+                stolen[int(row["_row"])] = units
+                events.at[index, "scenario_id"] = SCENARIO_ID
+                thefts[product].append((row["event_time"], units))
+
+    # The shelf now holds less than the books think: lower every later count of each product.
     for index, row in counts.iterrows():
         gone = sum(units for when, units in thefts[row["product_id"]] if when < row["event_time"])
         if gone:
-            events.at[index, "quantity"] = max(0, int(row["quantity"]) - gone)
+            events.at[index, "quantity"] = int(row["quantity"]) - gone
     return stolen
 
 

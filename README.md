@@ -197,7 +197,7 @@ uv run python -m shrink.upload
 hundred duplicates and 30 broken rows, planted for Silver to clean), 17,435 live events in
 `data/generated/live/`, and the four planted scenarios: S1 night theft (542 units), S2 fake
 write-offs (378), S3 transfer leakage (238), S4 bad receiving (592). With `--with-hidden`,
-the secret fifth scenario adds truck over-loading at W4 (about 260 units; see Part D). Every
+the secret fifth scenario adds truck over-loading at W4 (about 145 units; see Part D). Every
 scenario starts on
 its own day and keeps going until the last history day (T37). The upload sends only new or
 changed files; running it again uploads nothing.
@@ -372,7 +372,7 @@ consumer and producer, which also stay on the PC.
   `hidden/` locally and `_hidden/` in the Volume, where no agent tool can read it. Since T54 the
   scenario is **truck over-loading**: one evening-shift loader at W4 puts extra units on
   outgoing trucks for an outside driver and records only the ordered quantity, so later counts
-  of 8 mid-priced products come up short (about 260 units over the history). Detection labels
+  of 8 mid-priced products come up short (about 145 units over the history). Detection labels
   these losses `unexplained`; the explorer's job is to connect them to the loader.
 
   Truck over-loading adds no events, so switching it on or off keeps every event id. **But the

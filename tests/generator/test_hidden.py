@@ -8,7 +8,12 @@ import pytest
 from positions import positions_for
 
 from shrink.generator import GeneratorConfig, generate, write_dataset
-from shrink.pipeline.answer_check import merge_hidden, planted_losses, visible_losses
+from shrink.pipeline.answer_check import (
+    check_gaps,
+    merge_hidden,
+    planted_losses,
+    visible_losses,
+)
 from shrink.pipeline.detection import find_gap_findings
 from shrink.pipeline.patterns import build_findings, false_alarms, hidden_found_as_unexplained
 from shrink.upload.sync import local_files
@@ -104,9 +109,21 @@ def test_counts_drop_by_exactly_the_units_stolen_before_them(plain, hidden, s5):
             (thefts["product_id"] == row["product_id"]) & (thefts["time"] < row["event_time"])
         ]["units"].sum()
         honest = plain.events.at[index, "quantity"]
-        assert row["quantity"] == max(0, honest - stolen)
+        # Exactly the stolen units, never cut off at zero: the loader only takes units the
+        # shelf really has, so the gaps add up to the answer key.
+        assert row["quantity"] == honest - stolen
+        assert row["quantity"] >= 1 or honest == 0
         checked += stolen > 0
     assert checked > 0  # some counts really were lowered
+
+
+def test_gold_gaps_add_up_to_the_answer_key(hidden):
+    """The same check 03_gold runs: the gaps at every planted product, S5 included, add up to
+    the answer key, and gaps elsewhere are only counting noise."""
+    key = merge_hidden(hidden.answer_key, hidden.hidden_key)
+    times = dict(zip(hidden.events["event_id"], hidden.events["event_time"], strict=True))
+    checks = check_gaps(positions_for(hidden), planted_losses(key, times))
+    assert all(checks.values()), checks
 
 
 def test_the_four_patterns_leave_it_unexplained(hidden, s5):
