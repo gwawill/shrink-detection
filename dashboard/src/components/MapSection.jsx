@@ -6,8 +6,10 @@
 // short are drawn thick in the warning colour. Clicking a warehouse fills the panel on the right.
 //
 // The map itself comes from Leaflet, a small free map library, through react-leaflet (its React
-// version). The background "tiles" (the map pictures) come from CARTO's free basemaps, built on
-// OpenStreetMap data; they need no account or key (NFR-19). Without internet the dots, lines and
+// version). The background "tiles" (the map pictures) come from OpenStreetMap's own tile
+// server, which needs no account or key, only the credit line on the map (NFR-19). Its usage
+// policy allows light use like this PoC's. styles.css turns the tiles grey (and dark in dark
+// mode) with a CSS filter, so the map matches the page. Without internet the dots, lines and
 // panel still work, on a blank background.
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useState } from "react";
@@ -19,13 +21,9 @@ import Panel from "./Panel";
 
 const REFRESH_MS = 30000;
 const WARNING = "#ff5000"; // the one strong colour: high risk, and routes arriving short
-const TILES = {
-  light: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-  dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-};
+const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ' +
-  '&copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 // The risk bands the dots are coloured by, darkest for the riskiest.
 const RISK_BANDS = [
@@ -74,7 +72,7 @@ export default function MapSection() {
             scrollWheelZoom={false}
             attributionControl
           >
-            <TileLayer url={dark ? TILES.dark : TILES.light} attribution={ATTRIBUTION} />
+            <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
             <FitToWarehouses warehouses={warehouses} />
             {routes
               .filter((r) => !r.short)
@@ -159,15 +157,26 @@ function RouteLine({ route, byId }) {
 
 // Zooms the map so every warehouse fits, once the data has arrived. "useMap" gives this small
 // component the Leaflet map it sits inside.
+//
+// Leaflet measures its box once, when it starts. If the page is still laying out at that moment
+// (fonts loading, the panel arriving), it measures the wrong size and zooms out far too much.
+// So this asks it to measure again ("invalidateSize") before fitting, and repeats both
+// whenever the box changes size, which a ResizeObserver (a browser feature that reports size
+// changes) tells it.
 function FitToWarehouses({ warehouses }) {
   const map = useMap();
   const key = warehouses.map((w) => w.warehouse_id).join(",");
   useEffect(() => {
-    if (warehouses.length === 0) return;
-    map.fitBounds(
-      warehouses.map((w) => [w.latitude, w.longitude]),
-      { padding: [48, 48], maxZoom: 6 },
-    );
+    if (warehouses.length === 0) return undefined;
+    const points = warehouses.map((w) => [w.latitude, w.longitude]);
+    const fit = () => {
+      map.invalidateSize();
+      map.fitBounds(points, { padding: [48, 48], maxZoom: 6 });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
     // Only when the set of warehouses changes, not on every refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, key]);

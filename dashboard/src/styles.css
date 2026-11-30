@@ -2575,3 +2575,16 @@ main > section {
 :root[data-style="athletic"] .leaflet-tooltip-top::before {
   border-top-color: #111111;
 }
+
+/* OpenStreetMap's tiles are colourful; a filter makes them soft grey, so the orange warnings
+   and the dots stand out (T53). Only the tiles are filtered, never the dots or lines. */
+.map .leaflet-tile-pane {
+  filter: grayscale(1) contrast(0.9) brightness(1.05);
+}
+
+@media (prefers-color-scheme: dark) {
+  /* In dark mode, invert the grey tiles to near-black. */
+  .map .leaflet-tile-pane {
+    filter: grayscale(1) invert(1) contrast(0.85) brightness(0.9);
+  }
+}
