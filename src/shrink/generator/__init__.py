@@ -16,6 +16,7 @@ from shrink.brand import NEUTRAL, Brand
 from shrink.generator.config import GeneratorConfig
 from shrink.generator.delivery import deliver
 from shrink.generator.events import SimulationStats, simulate_events
+from shrink.generator.foot_traffic import build_foot_traffic
 from shrink.generator.world import World, build_world
 
 __all__ = ["Dataset", "GeneratorConfig", "generate", "write_dataset"]
@@ -32,6 +33,7 @@ class Dataset:
     answer_key: dict | None  # None when no shrink was planted
     hidden_key: dict | None  # the secret S5 answer key (T30); None unless plant_hidden
     quality_key: dict  # every duplicate and broken row in delivered_events
+    foot_traffic: pd.DataFrame  # weekly visits per warehouse (T56)
 
     def tables(self) -> dict[str, pd.DataFrame]:
         """Every table to save, by file name (without the .parquet ending)."""
@@ -42,6 +44,7 @@ class Dataset:
             "employees": self.world.employees,
             "products": self.world.products,
             "stock_events": self.delivered_events,
+            "foot_traffic": self.foot_traffic,
         }
 
 
@@ -54,6 +57,9 @@ def generate(cfg: GeneratorConfig | None = None, brand: Brand = NEUTRAL) -> Data
     world = build_world(cfg, rng, fake, brand)
     events, live_events, stats, answer_key, hidden_key = simulate_events(cfg, world, rng)
     delivered, quality_key = deliver(cfg, events)
+    # T56: weekly foot traffic, built last from the finished history with its own random
+    # numbers, so it changes nothing above.
+    foot_traffic = build_foot_traffic(cfg, world, events, answer_key)
     return Dataset(
         config=cfg,
         world=world,
@@ -64,6 +70,7 @@ def generate(cfg: GeneratorConfig | None = None, brand: Brand = NEUTRAL) -> Data
         answer_key=answer_key,
         hidden_key=hidden_key,
         quality_key=quality_key,
+        foot_traffic=foot_traffic,
     )
 
 

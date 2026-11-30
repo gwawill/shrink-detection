@@ -15,7 +15,15 @@ CHECKPOINT_ROOT = f"{VOLUME_PATH}/_checkpoints"
 # The raw tables the generator writes. Each one is uploaded into its own folder in the Volume
 # and loaded into its own Bronze table. (`answer_key.json` is not a table; the detection steps
 # read it straight from the Volume.)
-RAW_TABLES = ("stock_events", "products", "warehouses", "employees", "docks", "shifts")
+RAW_TABLES = (
+    "stock_events",
+    "products",
+    "warehouses",
+    "employees",
+    "docks",
+    "shifts",
+    "foot_traffic",  # T56: weekly visits per warehouse
+)
 
 
 def table_name(layer: str, name: str) -> str:
