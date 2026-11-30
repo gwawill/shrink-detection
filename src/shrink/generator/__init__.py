@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 from faker import Faker
 
+from shrink.brand import NEUTRAL, Brand
 from shrink.generator.config import GeneratorConfig
 from shrink.generator.delivery import deliver
 from shrink.generator.events import SimulationStats, simulate_events
@@ -44,12 +45,13 @@ class Dataset:
         }
 
 
-def generate(cfg: GeneratorConfig | None = None) -> Dataset:
+def generate(cfg: GeneratorConfig | None = None, brand: Brand = NEUTRAL) -> Dataset:
+    """Build everything in memory. `brand` only changes product and warehouse names (T43)."""
     cfg = cfg or GeneratorConfig()
     rng = np.random.default_rng(cfg.seed)
     fake = Faker("en_US")
     fake.seed_instance(cfg.seed)
-    world = build_world(cfg, rng, fake)
+    world = build_world(cfg, rng, fake, brand)
     events, live_events, stats, answer_key, hidden_key = simulate_events(cfg, world, rng)
     delivered, quality_key = deliver(cfg, events)
     return Dataset(

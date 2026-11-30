@@ -7,8 +7,8 @@ neutral brand below is used, so a fresh checkout still works.
 Only the labels change with the brand. The data, the planted scenarios and every score stay the
 same.
 
-Later steps add the brand's product lines and warehouse names (T43) and use the description in
-the agents' and notes' prompts (T44).
+T43 adds the brand's product lines (per product category) and warehouse names, which the data
+generator uses. T44 uses the description in the agents' and notes' prompts.
 """
 
 import json
@@ -40,6 +40,12 @@ class Brand:
     # Optional colour overrides for the dashboard: accent and accent_2 for light mode, the
     # `_dark` versions for dark mode. Missing ones keep the dashboard's own colours.
     colours: dict[str, str] = field(default_factory=dict)
+    # T43: product-line names for each product category, such as
+    # {"running shoes": ["Pegasus", "Vomero"]}. A category that is not listed keeps the
+    # generator's own made-up names.
+    product_lines: dict[str, list[str]] = field(default_factory=dict)
+    # T43: warehouse names and cities, in order (W1 first). Empty means the generator's own.
+    warehouses: list[dict[str, str]] = field(default_factory=list)
 
 
 NEUTRAL = Brand(
@@ -57,6 +63,42 @@ def _text(values: dict, key: str, default: str, limit: int) -> str:
     if len(value) > limit:
         raise ValueError(f"brand: {key!r} must be at most {limit} characters")
     return value.strip()
+
+
+def _name(value, what: str) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > 60:
+        raise ValueError(f"brand: each {what} must be a text of 1 to 60 characters")
+    return value.strip()
+
+
+def _product_lines(value) -> dict[str, list[str]]:
+    """{"category": ["line", ...]}. Which categories exist is checked by the generator, which
+    owns the list of categories."""
+    if not isinstance(value, dict):
+        raise ValueError("brand: 'product_lines' must map each category to a list of names")
+    lines = {}
+    for category, names in value.items():
+        if not isinstance(names, list) or not names:
+            raise ValueError(f"brand: product_lines[{category!r}] must be a non-empty list")
+        lines[str(category)] = [_name(name, "product line") for name in names]
+    return lines
+
+
+def _warehouses(value) -> list[dict[str, str]]:
+    """[{"name": ..., "city": ...}, ...], W1 first."""
+    if not isinstance(value, list):
+        raise ValueError("brand: 'warehouses' must be a list of {name, city}")
+    warehouses = []
+    for item in value:
+        if not isinstance(item, dict):
+            raise ValueError("brand: each warehouse must be an object with a name and a city")
+        warehouses.append(
+            {
+                "name": _name(item.get("name"), "warehouse name"),
+                "city": _name(item.get("city"), "city"),
+            }
+        )
+    return warehouses
 
 
 def parse_brand(values: dict) -> Brand:
@@ -81,6 +123,8 @@ def parse_brand(values: dict) -> Brand:
     if style not in STYLES:
         raise ValueError(f"brand: 'style' must be one of {', '.join(STYLES)}")
     return Brand(
+        product_lines=_product_lines(values.get("product_lines", {})),
+        warehouses=_warehouses(values.get("warehouses", [])),
         name=name,
         mark=_text(values, "mark", name[:2].upper(), 3),
         description=_text(values, "description", NEUTRAL.description, 200),

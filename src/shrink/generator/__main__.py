@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from shrink.brand import load_brand
 from shrink.generator import GeneratorConfig, generate, write_dataset
 
 
@@ -22,13 +23,17 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
+    # T43: product and warehouse names come from brand.local.json if it exists.
+    brand = load_brand()
+    print(f"Brand: {brand.name}")
     dataset = generate(
         GeneratorConfig(
             seed=args.seed,
             days=args.days,
             plant_shrink=not args.honest,
             plant_hidden=args.with_hidden,
-        )
+        ),
+        brand,
     )
     paths = write_dataset(dataset, args.out)
     tables = {**dataset.tables(), "live_events": dataset.live_events}
