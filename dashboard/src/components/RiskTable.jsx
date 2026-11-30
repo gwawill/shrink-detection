@@ -21,7 +21,7 @@ export default function RiskTable() {
         whether the evidence backs it up.
       </p>
       <Status loading={loading} error={error}>
-        <table>
+        <table className="risk-list">
           <thead>
             <tr>
               <th className="col-rank">#</th>

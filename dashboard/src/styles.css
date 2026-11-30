@@ -2184,3 +2184,145 @@ main > section {
 :root[data-style="athletic"] .pattern .agent-side {
   margin-top: auto;
 }
+
+/* ---- Compact results list for the tables (T49) -------------------------------------------- */
+
+/* The risk column gets a fixed, modest width instead of half the page, so the bar no longer
+   stretches across the screen and the name columns have room. */
+:root[data-style="athletic"] .col-bar {
+  width: 280px;
+}
+
+:root[data-style="athletic"] .bar {
+  max-width: 280px;
+  margin-left: auto;
+}
+
+:root[data-style="athletic"] .rank,
+:root[data-style="athletic"] .rank-top {
+  font-size: 1.15rem;
+}
+
+:root[data-style="athletic"] td {
+  padding-top: 16px;
+  padding-bottom: 12px;
+}
+
+/* The agent's note under a row: indented under the names (not under the rank), kept to a
+   readable width, and short: two lines of cause, one line of next step. */
+:root[data-style="athletic"] tr.agent-row td {
+  padding: 0 12px 18px 68px;
+}
+
+:root[data-style="athletic"] tr.agent-row .agent-line {
+  max-width: 880px;
+  padding-top: 0;
+  gap: 4px;
+  font-size: 0.88rem;
+}
+
+:root[data-style="athletic"] tr.agent-row .agent-line .confidence {
+  top: 0;
+}
+
+:root[data-style="athletic"] tr.agent-row .agent-cause,
+:root[data-style="athletic"] tr.agent-row .agent-next {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* "AGENT" is one of the cause's lines, so 3 here means two lines of text. */
+:root[data-style="athletic"] tr.agent-row .agent-cause {
+  -webkit-line-clamp: 3;
+}
+
+:root[data-style="athletic"] tr.agent-row .agent-next {
+  -webkit-line-clamp: 1;
+}
+
+:root[data-style="athletic"] tr.agent-row .agent-side {
+  margin-top: 4px;
+}
+
+/* ---- The other tabs in the athletic style (T49) ------------------------------------------- */
+
+/* Agent notes start under the first column. Only the risk list has a rank column to step
+   past, so only it indents further. */
+:root[data-style="athletic"] tr.agent-row td {
+  padding-left: 12px;
+}
+
+:root[data-style="athletic"] .risk-list tr.agent-row td {
+  padding-left: 68px;
+}
+
+/* Pattern names everywhere: small uppercase text with a little coloured dot, as on the cards. */
+:root[data-style="athletic"] .chip {
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Run status: a plain outlined tag like the confidence tag; only a failure keeps a red word. */
+:root[data-style="athletic"] .status {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+:root[data-style="athletic"] .status-failed {
+  color: var(--danger);
+}
+
+:root[data-style="athletic"] .status-running {
+  border-color: var(--text);
+}
+
+/* The agent log: hovering a run underlines only its title, not every cell. */
+:root[data-style="athletic"] tr.clickable:hover td {
+  text-decoration: none;
+}
+
+:root[data-style="athletic"] tr.clickable:hover td strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* "Look for new kinds of loss": a flat grey panel with a bold heading, no stripe or tint. */
+:root[data-style="athletic"] .discover-box {
+  margin-bottom: 40px;
+  padding: 32px;
+  border: 0;
+  border-radius: 0;
+  background: var(--surface-2);
+  gap: 32px;
+}
+
+:root[data-style="athletic"] .discover-box strong {
+  display: block;
+  font-family: var(--display);
+  font-size: 1.6rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+:root[data-style="athletic"] .discover-box p {
+  max-width: 640px;
+  margin-top: 8px;
+  font-size: 0.95rem;
+}
+
+/* Small grey cells (dates, event ids, triggers) stay quiet. */
+:root[data-style="athletic"] .muted-cell {
+  font-size: 0.82rem;
+}

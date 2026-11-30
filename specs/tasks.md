@@ -365,6 +365,16 @@ brand as the fallback. Only labels change: the data, the scenarios and every sco
   tables and buttons show the new look while every button still works; the default style is
   unchanged.
 
+### T49 — A compact results list for the tables (added after T48)
+- **Builds:** in the athletic style, the risk column gets a fixed width instead of half the
+  page, ranks are smaller, and the agent's note under each row is indented under the names,
+  kept to a readable width, and cut to two lines of cause and one of next step. The other tabs
+  follow: agent notes start under the first column, pattern names are small uppercase text,
+  run status is a plain outlined tag, and "Look for new kinds of loss" is a flat grey panel.
+- **Covers:** FR-33
+- **Done when:** the dashboard build passes and all four tabs read as compact lists in the same
+  style, with every link and button still working.
+
 ### T44 — Branded agents, notes and answers
 - **Builds:** the agents' instructions, the incident-note and procedure prompts, and the
   question-box prompt use the brand's name and description. The upload sends the brand file to
