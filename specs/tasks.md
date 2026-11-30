@@ -353,6 +353,18 @@ brand as the fallback. Only labels change: the data, the scenarios and every sco
   menu, the hero, the alternating sections and the footer, with every table, button and agent
   feature still working; with the neutral brand it looks as before.
 
+### T48 — Cards and lists in the athletic style (added after T47)
+- **Builds:** pattern cards become flat white tiles with the loss as a big headline number, the
+  place in bold, the pattern as small uppercase text with a dot, and units and dates on one
+  grey line; the agent's result loses its tinted box. Tables read like a results list: thin
+  lines, plain bold ranks, a thin black risk line, no coloured badges. "See evidence",
+  "Investigate" and "Re-check" become text links; "Show all", "Look for new patterns" and "Use
+  this rule" become solid black buttons. Athletic style only.
+- **Covers:** FR-33
+- **Done when:** the dashboard build passes, and with the athletic brand the cards, tabs,
+  tables and buttons show the new look while every button still works; the default style is
+  unchanged.
+
 ### T44 — Branded agents, notes and answers
 - **Builds:** the agents' instructions, the incident-note and procedure prompts, and the
   question-box prompt use the brand's name and description. The upload sends the brand file to

@@ -114,7 +114,9 @@ export function AgentResult({ type, id }) {
           <ConfidencePill level={found.confidence} />
           {shownRun === null && (
             <button type="button" className="agent-more" onClick={() => setShownRun(found.run_id)}>
-              Evidence ▸
+              {/* T48: the athletic style shows a text link instead of a small button. */}
+              <span className="label-default">Evidence ▸</span>
+              <span className="label-athletic">See evidence →</span>
             </button>
           )}
         </div>

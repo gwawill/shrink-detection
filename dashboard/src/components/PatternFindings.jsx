@@ -27,10 +27,14 @@ export default function PatternFindings() {
             <span className="chip" data-pattern={f.pattern}>
               {patternLabel(f.pattern)}
             </span>
+            {/* T48: the loss as the card's headline; only the athletic style shows it. */}
+            <p className="pattern-value">
+              {formatMoney(f.value)} <span>lost</span>
+            </p>
             <h3 className="place">{findingPlace(f, names)}</h3>
             <p>{nameText(f.evidence)}</p>
             <div className="pattern-stats">
-              <span>
+              <span className="pattern-stat-value">
                 <strong>{formatMoney(f.value)}</strong> lost
               </span>
               <span>{formatNumber(f.units)} units</span>
