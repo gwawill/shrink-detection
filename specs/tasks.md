@@ -454,9 +454,10 @@ scenarios, and so every existing detection number, stay the same.
   patterns do not explain these losses, so they show as `unexplained`.
 
 ### T55 — Checks, notes and README for the new scenario
-- **Builds:** `check_agents` marks the explorer against the new answer key (a rule passes if it
-  flags the over-loaded products and holds up on held-out data); the README describes the new
-  scenario and its numbers.
+- **Builds:** the README describes the new scenario, its size, and the one-time live restart
+  when switching from the old return-fraud data. `check_agents` needs no change: it marks the
+  explorer only from the hidden key's warehouse, products and incidents, which the new key still
+  has (a rule passes if it flags the over-loaded products and holds up on held-out data).
 - **Covers:** SC-14, SC-15
 - **You do:** regenerate with `--with-hidden`, upload, run `shrink-daily`, then run the
   explorer ("Look for new patterns") and `check_agents`.

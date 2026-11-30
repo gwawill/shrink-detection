@@ -196,7 +196,9 @@ uv run python -m shrink.upload
 **Expect:** about 429,000 rows in `stock_events.parquet` (428,134 real events plus a few
 hundred duplicates and 30 broken rows, planted for Silver to clean), 17,435 live events in
 `data/generated/live/`, and the four planted scenarios: S1 night theft (542 units), S2 fake
-write-offs (378), S3 transfer leakage (238), S4 bad receiving (592). Every scenario starts on
+write-offs (378), S3 transfer leakage (238), S4 bad receiving (592). With `--with-hidden`,
+the secret fifth scenario adds truck over-loading at W4 (about 260 units; see Part D). Every
+scenario starts on
 its own day and keeps going until the last history day (T37). The upload sends only new or
 changed files; running it again uploads nothing.
 
@@ -365,11 +367,18 @@ consumer and producer, which also stay on the PC.
 - **New data:** change the seed (`uv run python -m shrink.generator --seed 7`), upload, and run
   B2 to B4 again. Bronze reloads replaced files and Silver keeps only the newest version.
 - **Send the live events again:** `uv run python -m shrink.streaming.produce --from-start`.
-- **Plant the secret fifth scenario (T30)** for the discovery agent:
+- **Plant the secret fifth scenario (T30, T54)** for the discovery agent:
   `uv run python -m shrink.generator --with-hidden`, then upload. Its answer key goes to
-  `hidden/` locally and `_hidden/` in the Volume, where no agent tool can read it. Extra history
-  events shift the live events' ids, so the live stream must start over completely. Otherwise
-  the live days get duplicates or a hole, and 03's gap checks fail on the live days:
+  `hidden/` locally and `_hidden/` in the Volume, where no agent tool can read it. Since T54 the
+  scenario is **truck over-loading**: one evening-shift loader at W4 puts extra units on
+  outgoing trucks for an outside driver and records only the ordered quantity, so later counts
+  of 8 mid-priced products come up short (about 260 units over the history). Detection labels
+  these losses `unexplained`; the explorer's job is to connect them to the loader.
+
+  Truck over-loading adds no events, so switching it on or off keeps every event id. **But the
+  first time after T54**, if your data still has the old return-fraud scenario, the fake returns
+  disappear and every later event id shifts, so the live stream must start over completely.
+  Otherwise the live days get duplicates or a hole, and 03's gap checks fail on the live days:
   1. **Empty the Kafka topic.** Kafka keeps old messages even after Bronze forgets them. In the
      Aiven console: **Topics** → `stock-events` → delete it, then **Create topic** `stock-events`
      again with default settings.
