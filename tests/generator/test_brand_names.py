@@ -22,7 +22,16 @@ TEST_BRAND = parse_brand(
             "running shoes": ["Rocket", "Comet"],
             "tops": ["Breeze Tee"],
         },
-        "warehouses": [{"name": f"Acme Hub {i}", "city": f"Town {i}"} for i in range(1, 9)],
+        # Made-up towns have no known location, so each gives its own (T51).
+        "warehouses": [
+            {
+                "name": f"Acme Hub {i}",
+                "city": f"Town {i}",
+                "latitude": 30 + i,
+                "longitude": -100 + i,
+            }
+            for i in range(1, 9)
+        ],
     }
 )
 
@@ -121,3 +130,53 @@ def test_every_category_can_be_branded():
         "accessories",
         "equipment",
     }
+
+
+# ---- warehouse locations for the map (T51: FR-36) -----------------------------------------
+
+
+def test_every_neutral_warehouse_sits_at_its_city(plain):
+    from shrink.generator.world import CITY_COORDINATES
+
+    for row in plain.world.warehouses.itertuples():
+        assert (row.latitude, row.longitude) == CITY_COORDINATES[row.city]
+
+
+def test_brand_coordinates_are_used_when_given(branded):
+    warehouses = branded.world.warehouses
+    assert list(warehouses["latitude"]) == [31.0, 32.0, 33.0, 34.0, 35.0]
+    assert list(warehouses["longitude"]) == [-99.0, -98.0, -97.0, -96.0, -95.0]
+
+
+def test_a_brand_warehouse_in_a_known_city_takes_the_city_location():
+    from shrink.generator.world import CITY_COORDINATES
+
+    cities = ["Memphis", "Reno", "Dallas", "Atlanta", "Phoenix"]
+    brand = parse_brand(
+        {"name": "Acme", "warehouses": [{"name": f"Acme {c}", "city": c} for c in cities]}
+    )
+    warehouses = generate(SMALL, brand).world.warehouses
+    for row in warehouses.itertuples():
+        assert (row.latitude, row.longitude) == CITY_COORDINATES[row.city]
+
+
+def test_an_unknown_city_without_coordinates_is_refused():
+    brand = parse_brand(
+        {"name": "Acme", "warehouses": [{"name": f"Hub {i}", "city": "Nowhere"} for i in range(5)]}
+    )
+    with pytest.raises(ValueError, match="give it a latitude and longitude"):
+        generate(SMALL, brand)
+
+
+@pytest.mark.parametrize(
+    "warehouse, message",
+    [
+        ({"latitude": 95, "longitude": 0}, "from -90 to 90"),
+        ({"latitude": 0, "longitude": 200}, "from -180 to 180"),
+        ({"latitude": "north", "longitude": 0}, "must be a number"),
+        ({"latitude": 35.0}, "both a latitude and a longitude"),
+    ],
+)
+def test_broken_coordinates_are_refused(warehouse, message):
+    with pytest.raises(ValueError, match=message):
+        parse_brand({"name": "Acme", "warehouses": [{"name": "Hub", "city": "Town", **warehouse}]})

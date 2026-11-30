@@ -103,13 +103,16 @@ class Product(Base):
 
 
 class Warehouse(Base):
-    """One warehouse's name and city (T45)."""
+    """One warehouse's name, city (T45) and location on the map (T51)."""
 
     __tablename__ = "warehouses"
 
     warehouse_id: Mapped[str] = mapped_column(String, primary_key=True)
     name: Mapped[str] = mapped_column(String)
     city: Mapped[str] = mapped_column(String)
+    # Empty for data generated before T51.
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
 
 
 class Alert(Base):

@@ -197,11 +197,23 @@ def test_publish_also_replaces_the_name_tables_when_given():
             "_source_file": "products.parquet",  # extra column from Databricks: ignored
         }
     )
-    warehouses = pd.DataFrame({"warehouse_id": ["W1"], "name": ["Acme Hub 1"], "city": ["Town 1"]})
+    warehouses = pd.DataFrame(
+        {
+            "warehouse_id": ["W1", "W2"],
+            "name": ["Acme Hub 1", "Acme Hub 2"],
+            "city": ["Town 1", "Town 2"],
+            # T51: a location; empty for data generated before T51.
+            "latitude": [35.1495, float("nan")],
+            "longitude": [-90.049, float("nan")],
+        }
+    )
     counts = publish(engine, findings_frame(1), scores_frame(1), None, None, products, warehouses)
-    assert counts == {"findings": 1, "risk_scores": 1, "products": 2, "warehouses": 1}
+    assert counts == {"findings": 1, "risk_scores": 1, "products": 2, "warehouses": 2}
     with engine.connect() as connection:
         tee = connection.execute(select(Product).where(Product.product_id == "P002")).one()
         assert tee.name == "Acme Breeze Tee 2" and tee.style_code is None
+        hubs = {w.warehouse_id: w for w in connection.execute(select(Warehouse))}
+        assert (hubs["W1"].latitude, hubs["W1"].longitude) == (35.1495, -90.049)
+        assert hubs["W2"].latitude is None  # pandas NaN became SQL NULL
     counts = publish(engine, findings_frame(1), scores_frame(1), None, None, products.iloc[:1])
     assert counts["products"] == 1

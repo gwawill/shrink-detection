@@ -28,6 +28,19 @@ CITIES = (
     "Phoenix",
 )
 
+# Where each city is, as (latitude, longitude), for the map (T51). The city centre is close
+# enough: the map shows one dot per warehouse.
+CITY_COORDINATES = {
+    "Memphis": (35.1495, -90.0490),
+    "Indianapolis": (39.7684, -86.1581),
+    "Reno": (39.5296, -119.8138),
+    "Allentown": (40.6084, -75.4902),
+    "Dallas": (32.7767, -96.7970),
+    "Atlanta": (33.7490, -84.3880),
+    "Columbus": (39.9612, -82.9988),
+    "Phoenix": (33.4484, -112.0740),
+}
+
 # Category name and its price range in dollars.
 CATEGORIES = (
     ("running shoes", 80, 220),
@@ -77,8 +90,9 @@ def style_code(product_number: int) -> str:
     return f"{letters}{digits:04d}-{colour}"
 
 
-def _warehouse_labels(cfg: GeneratorConfig, brand: Brand) -> tuple[list[str], list[str]]:
-    """Names and cities for W1, W2, ...: the brand's if it lists them, otherwise our own."""
+def _warehouse_labels(cfg: GeneratorConfig, brand: Brand) -> pd.DataFrame:
+    """Name, city, latitude and longitude for W1, W2, ...: the brand's if it lists warehouses,
+    otherwise our own. A brand warehouse without coordinates takes its city's (T51)."""
     if brand.warehouses:
         if len(brand.warehouses) < cfg.n_warehouses:
             raise ValueError(
@@ -86,9 +100,25 @@ def _warehouse_labels(cfg: GeneratorConfig, brand: Brand) -> tuple[list[str], li
                 f"{cfg.n_warehouses} are needed."
             )
         chosen = brand.warehouses[: cfg.n_warehouses]
-        return [w["name"] for w in chosen], [w["city"] for w in chosen]
-    cities = list(CITIES[: cfg.n_warehouses])
-    return [f"{city} Distribution Center" for city in cities], cities
+    else:
+        chosen = [
+            {"name": f"{city} Distribution Center", "city": city}
+            for city in CITIES[: cfg.n_warehouses]
+        ]
+    rows = []
+    for w in chosen:
+        latitude, longitude = w.get("latitude"), w.get("longitude")
+        if latitude is None or longitude is None:
+            if w["city"] not in CITY_COORDINATES:
+                raise ValueError(
+                    f"The brand's warehouse {w['name']!r} is in {w['city']!r}, whose location "
+                    "is not known; give it a latitude and longitude in the brand file."
+                )
+            latitude, longitude = CITY_COORDINATES[w["city"]]
+        rows.append(
+            {"name": w["name"], "city": w["city"], "latitude": latitude, "longitude": longitude}
+        )
+    return pd.DataFrame(rows)
 
 
 def build_world(
@@ -106,10 +136,8 @@ def build_world(
         raise ValueError(f"The brand names unknown categories {sorted(unknown)}; use: {known}.")
 
     warehouse_ids = [f"W{i}" for i in range(1, cfg.n_warehouses + 1)]
-    warehouse_names, warehouse_cities = _warehouse_labels(cfg, brand)
-    warehouses = pd.DataFrame(
-        {"warehouse_id": warehouse_ids, "name": warehouse_names, "city": warehouse_cities}
-    )
+    warehouses = _warehouse_labels(cfg, brand)
+    warehouses.insert(0, "warehouse_id", warehouse_ids)
 
     docks = pd.DataFrame(
         [

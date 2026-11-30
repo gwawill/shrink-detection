@@ -90,18 +90,34 @@ def _product_lines(value) -> dict[str, list[str]]:
     return lines
 
 
-def _warehouses(value) -> list[dict[str, str]]:
-    """[{"name": ..., "city": ...}, ...], W1 first."""
+def _coordinate(item: dict, key: str, limit: float) -> float | None:
+    value = item.get(key)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float) or abs(value) > limit:
+        raise ValueError(f"brand: a warehouse's {key} must be a number from -{limit} to {limit}")
+    return float(value)
+
+
+def _warehouses(value) -> list[dict]:
+    """[{"name": ..., "city": ..., "latitude": ..., "longitude": ...}, ...], W1 first. The
+    coordinates are optional (T51): without them the generator uses the city's."""
     if not isinstance(value, list):
         raise ValueError("brand: 'warehouses' must be a list of {name, city}")
     warehouses = []
     for item in value:
         if not isinstance(item, dict):
             raise ValueError("brand: each warehouse must be an object with a name and a city")
+        latitude = _coordinate(item, "latitude", 90)
+        longitude = _coordinate(item, "longitude", 180)
+        if (latitude is None) != (longitude is None):
+            raise ValueError("brand: give a warehouse both a latitude and a longitude, or neither")
         warehouses.append(
             {
                 "name": _name(item.get("name"), "warehouse name"),
                 "city": _name(item.get("city"), "city"),
+                "latitude": latitude,
+                "longitude": longitude,
             }
         )
     return warehouses

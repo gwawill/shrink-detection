@@ -158,6 +158,10 @@ checks[
 checks[
     f"every warehouse id has a name (missing: {sorted(missing_warehouses)})"
 ] = not missing_warehouses
+
+# SC-24 (T51): every warehouse has a place on the map.
+unplaced = sorted(warehouses.loc[warehouses["latitude"].isna(), "warehouse_id"])
+checks[f"every warehouse has a location (missing: {unplaced})"] = not unplaced
 print(f"Example names: {products['name'].head(3).tolist()}, {warehouses['name'].head(2).tolist()}")
 
 for name, passed in checks.items():
