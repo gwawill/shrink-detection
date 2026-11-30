@@ -165,3 +165,37 @@ real company.
   file's product-line names.
 - **SC-23 — Every id has its name.** After a publish, every warehouse and product id in the
   findings and risk scores has a name in the serving database, and the dashboard shows it.
+
+## 8. A map of where stock is lost (added after T50)
+
+Location-data companies show their numbers on a map: each site as a dot sized and coloured by
+how much happens there, so the busy, weak or risky places stand out at a glance, and a click
+on a site opens its details. Shrink is about *where* stock goes missing, so the same view fits:
+every warehouse on a map, sized by the money it has lost and coloured by its risk, with the
+transfer routes between warehouses drawn as lines and the routes that arrive short in a
+warning colour.
+
+The map adds no new kind of data. It uses the warehouses' cities, the findings, the risk scores
+and the live alerts that the PoC already has.
+
+- **FR-36 — Warehouse locations.** Every warehouse has a latitude and longitude (its city's),
+  set by the generator for the neutral brand and by the brand file for a real brand. They are
+  published to the serving database with the warehouse names. Like names, they are labels: the
+  events, prices and planted scenarios stay the same (SC-21).
+- **FR-37 — Map data.** The API returns, for each warehouse, its location, the money lost in
+  its findings, how many findings and live alerts it has, and its highest risk score; and for
+  each transfer route between two warehouses, how many transfers arrived short and the units
+  lost.
+- **FR-38 — The map on the dashboard.** A map section near the top of the dashboard shows each
+  warehouse as a dot on a map of the region, sized by money lost and coloured by risk, with the
+  transfer routes as lines and short-arriving routes in a warning colour. Clicking a warehouse
+  shows its summary: loss, patterns, top risks and live alerts, with names, not ids. The map
+  follows the brand's style.
+- **NFR-19 — Free map tiles, no key.** The map background comes from a free tile service that
+  needs no account or key, with its attribution shown on the map. Without internet the dots,
+  lines and summaries still show, on a blank background.
+- **SC-24 — Every warehouse in its place.** After a publish, every warehouse with findings or
+  risk scores appears on the map at its city, and its dot size and colour match its loss and
+  highest risk.
+- **SC-25 — The planted route shows.** The planted transfer scenario's route (from the answer
+  key) is drawn in the warning colour, and no route without short transfers is.

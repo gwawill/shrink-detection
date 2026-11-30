@@ -394,3 +394,41 @@ brand as the fallback. Only labels change: the data, the scenarios and every sco
 - **Done when:** tests show every prompt names the brand from the loader; a real team
   investigation and a real question-box answer name the brand; and a search of the tracked files
   finds none of the brand file's product-line names.
+
+## Phase 15 — A map of where stock is lost (added after T50)
+
+Specified in `spec.md`, section 8, with FR-36 to FR-38, NFR-19, SC-24 and SC-25. The idea comes
+from location-data products: sites as dots on a map, sized and coloured by what happens there,
+with a click for the details. The earlier idea of employee names and dock labels is not dropped;
+it will get its own number when we come back to it.
+
+### T51 — Warehouse locations
+- **Builds:** a latitude and longitude for each warehouse: the generator knows its cities'
+  coordinates, and the brand file can give its own warehouses' coordinates. Both go into the
+  warehouses file, then into Bronze, and `06_publish` copies them to Supabase (migration `0006`
+  adds two columns to `warehouses`).
+- **Covers:** FR-36
+- **You do:** run `uv run alembic upgrade head`; regenerate and upload the data; run
+  `shrink-daily` (`01_bronze` may stop once on the new columns; use "Repair run").
+- **Done when:** a test proves the events and answer keys stay identical (SC-21) and every
+  warehouse has coordinates; after the Job, `06_publish` passes a check that every warehouse in
+  Supabase has a location.
+
+### T52 — Map data from the API
+- **Builds:** `GET /map`, returning each warehouse's location, money lost, number of findings
+  and live alerts, and highest risk score, and each transfer route with its short transfers and
+  units lost, read from the findings Supabase already has.
+- **Covers:** FR-37
+- **Done when:** tests with a small database prove the totals per warehouse and the routes are
+  right, and a warehouse with nothing to report still appears with zeros.
+
+### T53 — The map on the dashboard
+- **Builds:** a "Map" section under the hero, with its own menu link: a map (Leaflet, a small
+  free map library, with free map tiles) showing each warehouse as a dot sized by money lost
+  and coloured by risk, transfer routes as lines with short-arriving ones in a warning colour,
+  and a summary panel when a warehouse is clicked. In the athletic style the map and panel are
+  black and white with the warning colour as the only colour.
+- **Covers:** FR-38, NFR-19, SC-24, SC-25
+- **Done when:** the dashboard build passes; on the real data every warehouse sits at its city,
+  the planted transfer route is the one drawn in the warning colour, and clicking a warehouse
+  shows its summary with names, not ids.
