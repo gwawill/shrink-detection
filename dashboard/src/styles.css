@@ -2576,15 +2576,89 @@ main > section {
   border-top-color: #111111;
 }
 
-/* OpenStreetMap's tiles are colourful; a filter makes them soft grey, so the orange warnings
-   and the dots stand out (T53). Only the tiles are filtered, never the dots or lines. */
-.map .leaflet-tile-pane {
-  filter: grayscale(1) contrast(0.9) brightness(1.05);
+/* The map tiles keep OpenStreetMap's own colours (T53 first turned them grey; changed on
+   request). The credit line stays, as OpenStreetMap's licence requires, but small and quiet. */
+.map .leaflet-control-attribution {
+  padding: 0 6px;
+  background: rgb(255 255 255 / 0.6);
+  color: #707072;
+  font-size: 0.68rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  /* In dark mode, invert the grey tiles to near-black. */
-  .map .leaflet-tile-pane {
-    filter: grayscale(1) invert(1) contrast(0.85) brightness(0.9);
-  }
+.map .leaflet-control-attribution a {
+  color: inherit;
+}
+
+/* ---- Warehouse pins on the map (T53 follow-up) ------------------------------------------- */
+
+/* The marker box Leaflet places on the map. Its bottom centre is the warehouse's exact spot. */
+.wh-marker {
+  overflow: visible;
+}
+
+/* The pin: a square with three round corners, turned 45 degrees so the sharp corner points
+   down at the spot. --pin is the risk colour and --size the marker size, set per pin. */
+.wh-pin {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--size) * 0.47);
+  width: calc(var(--size) * 0.75);
+  height: calc(var(--size) * 0.75);
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--pin);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  transform: translate(-50%, -50%) rotate(-45deg);
+  cursor: pointer;
+}
+
+/* The white hole in the middle of the pin. */
+.wh-pin-hole {
+  position: absolute;
+  inset: 32%;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.wh-marker.is-selected .wh-pin {
+  border-width: 3px;
+  box-shadow:
+    0 0 0 2px #111111,
+    0 3px 8px rgb(0 0 0 / 0.4);
+}
+
+/* The label beside the pin: city in bold, then the loss. */
+.wh-label {
+  position: absolute;
+  left: calc(100% + 2px);
+  top: 2px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  color: #111111;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  pointer-events: none; /* clicks go to the pin, not the label */
+}
+
+.wh-label strong {
+  font-weight: 700;
+}
+
+.wh-marker.is-selected .wh-label {
+  background: #111111;
+  color: #ffffff;
+}
+
+/* A small pin for the legend. */
+.map-legend-pin {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--pin);
+  box-shadow: 0 0 0 1px var(--line);
+  transform: rotate(-45deg);
 }

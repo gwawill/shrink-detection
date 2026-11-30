@@ -8,12 +8,20 @@
 // The map itself comes from Leaflet, a small free map library, through react-leaflet (its React
 // version). The background "tiles" (the map pictures) come from OpenStreetMap's own tile
 // server, which needs no account or key, only the credit line on the map (NFR-19). Its usage
-// policy allows light use like this PoC's. styles.css turns the tiles grey (and dark in dark
-// mode) with a CSS filter, so the map matches the page. Without internet the dots, lines and
-// panel still work, on a blank background.
+// policy allows light use like this PoC's. The tiles keep their own colours. Without internet
+// the dots, lines and panel still work, on a blank background.
+import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useState } from "react";
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  Polyline,
+  TileLayer,
+  Tooltip,
+  useMap,
+} from "react-leaflet";
 import { useApi } from "../api";
 import { formatMoney, formatNumber, formatPercent, patternLabel } from "../format";
 import { useNames } from "../names";
@@ -34,14 +42,47 @@ const RISK_BANDS = [
 
 const riskColour = (risk) => RISK_BANDS.find((band) => (risk ?? 0) >= band.min).colour;
 
-// Dot size grows with the square root of the money lost, so the area (what the eye compares)
-// grows in step with the money. 8 px for nothing lost, up to 34 px for the biggest loss.
-const radius = (value, biggest) => 8 + 26 * Math.sqrt(biggest > 0 ? (value ?? 0) / biggest : 0);
+// The halo grows with the square root of the money lost, so its area (what the eye compares)
+// grows in step with the money. 10 px for nothing lost, up to 40 px for the biggest loss.
+const radius = (value, biggest) => 10 + 30 * Math.sqrt(biggest > 0 ? (value ?? 0) / biggest : 0);
+
+// "$121,428" -> "$121K", short enough for a label on the map.
+const compactMoney = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 0,
+});
+
+// Text that goes into the pin's HTML is escaped, so a name can never break the page.
+const escapeHtml = (text) =>
+  String(text).replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+
+// A map pin drawn with HTML and CSS (a Leaflet "divIcon"): a teardrop in the risk colour, with
+// a short label beside it. The icon's anchor is the pin's tip, so the tip sits exactly on the
+// warehouse. The selected warehouse's pin is a little bigger, with a white ring.
+function pinIcon(warehouse, selected) {
+  const label = escapeHtml(warehouse.city ?? warehouse.warehouse_id);
+  const money = escapeHtml(compactMoney.format(warehouse.lost_value ?? 0));
+  const size = selected ? 34 : 28;
+  return L.divIcon({
+    className: `wh-marker${selected ? " is-selected" : ""}`,
+    html:
+      `<span class="wh-pin" style="--pin:${riskColour(warehouse.top_risk)};--size:${size}px">` +
+      `<span class="wh-pin-hole"></span></span>` +
+      `<span class="wh-label"><strong>${label}</strong> ${money}</span>`,
+    iconSize: [size, size],
+    // The tip of the teardrop: centred horizontally, at the bottom.
+    iconAnchor: [size / 2, size],
+  });
+}
 
 export default function MapSection() {
   const { data, error, loading } = useApi("/map", REFRESH_MS);
   const [selectedId, setSelectedId] = useState(null);
-  const dark = useDarkMode();
 
   const warehouses = useMemo(
     () => (data?.warehouses ?? []).filter((w) => w.latitude != null && w.longitude != null),
@@ -59,7 +100,7 @@ export default function MapSection() {
   return (
     <Panel
       title="Where stock is lost on the map"
-      subtitle="Each warehouse sized by the money it has lost and coloured by its highest risk. Lines are transfer routes; orange ones arrive short."
+      subtitle="Each pin is a warehouse, coloured by its highest risk, with a halo sized by the money it has lost. Lines are transfer routes; orange ones arrive short. Click a pin for details."
       loading={loading}
       error={error}
     >
@@ -74,6 +115,7 @@ export default function MapSection() {
           >
             <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
             <FitToWarehouses warehouses={warehouses} />
+            <NoLeafletCredit />
             {routes
               .filter((r) => !r.short)
               .map((r) => (
@@ -92,28 +134,36 @@ export default function MapSection() {
                   byId={byId}
                 />
               ))}
+            {/* A pale halo under each warehouse shows the size of its loss. It ignores clicks, so
+                it never gets in the way of the pins. */}
             {warehouses.map((w) => (
               <CircleMarker
-                key={w.warehouse_id}
+                key={`halo-${w.warehouse_id}`}
                 center={[w.latitude, w.longitude]}
                 radius={radius(w.lost_value, biggest)}
+                interactive={false}
                 pathOptions={{
-                  color: shown?.warehouse_id === w.warehouse_id ? (dark ? "#fff" : "#111") : "#fff",
-                  weight: shown?.warehouse_id === w.warehouse_id ? 3 : 1.5,
+                  stroke: false,
                   fillColor: riskColour(w.top_risk),
-                  fillOpacity: 0.9,
+                  fillOpacity: 0.18,
                 }}
+              />
+            ))}
+            {/* The pin marks the exact spot; its label names the city and the loss. */}
+            {warehouses.map((w) => (
+              <Marker
+                key={w.warehouse_id}
+                position={[w.latitude, w.longitude]}
+                icon={pinIcon(w, shown?.warehouse_id === w.warehouse_id)}
+                zIndexOffset={shown?.warehouse_id === w.warehouse_id ? 1000 : 0}
+                title={`${w.name ?? w.warehouse_id}: ${formatMoney(w.lost_value)} lost`}
                 eventHandlers={{ click: () => setSelectedId(w.warehouse_id) }}
-              >
-                <Tooltip direction="top" offset={[0, -6]}>
-                  {w.name ?? w.warehouse_id} · {formatMoney(w.lost_value)} lost
-                </Tooltip>
-              </CircleMarker>
+              />
             ))}
           </MapContainer>
           {approximate && (
             <p className="map-note">
-              Dots sit at city centres until the next pipeline run publishes each warehouse's
+              Pins sit at city centres until the next pipeline run publishes each warehouse's
               location.
             </p>
           )}
@@ -183,19 +233,30 @@ function FitToWarehouses({ warehouses }) {
   return null;
 }
 
+// Leaflet adds its own name and a small flag in front of the map credit. Its licence does not
+// require that, so it is removed. The OpenStreetMap credit after it stays: OpenStreetMap's
+// licence requires it to be shown with the map.
+function NoLeafletCredit() {
+  const map = useMap();
+  useEffect(() => {
+    map.attributionControl?.setPrefix(false);
+  }, [map]);
+  return null;
+}
+
 function Legend() {
   return (
     <div className="map-legend" aria-label="Map legend">
-      <span className="map-legend-item">
-        <span className="map-legend-size" aria-hidden="true" />
-        Bigger dot: more money lost
-      </span>
       {RISK_BANDS.map((band) => (
         <span className="map-legend-item" key={band.label}>
-          <span className="map-legend-dot" style={{ background: band.colour }} aria-hidden="true" />
+          <span className="map-legend-pin" style={{ "--pin": band.colour }} aria-hidden="true" />
           Highest risk {band.label}
         </span>
       ))}
+      <span className="map-legend-item">
+        <span className="map-legend-size" aria-hidden="true" />
+        Bigger halo: more money lost
+      </span>
       <span className="map-legend-item">
         <span className="map-legend-line" aria-hidden="true" />
         Transfers arriving short
@@ -288,18 +349,4 @@ function WarehouseSummary({ warehouse, routes, byId }) {
       )}
     </aside>
   );
-}
-
-// True while the computer is in dark mode, so the map can use dark tiles.
-function useDarkMode() {
-  const query = "(prefers-color-scheme: dark)";
-  const [dark, setDark] = useState(() => window.matchMedia?.(query).matches ?? false);
-  useEffect(() => {
-    const media = window.matchMedia?.(query);
-    if (!media) return undefined;
-    const update = () => setDark(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return dark;
 }
