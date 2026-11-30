@@ -100,8 +100,11 @@ class MapWarehouseOut(BaseModel):
     warehouse_id: str
     name: str | None
     city: str | None
-    latitude: float | None = Field(description="empty until the location is published (T51)")
+    latitude: float | None = Field(description="empty if neither it nor its city is known")
     longitude: float | None
+    location_from_city: bool = Field(
+        False, description="the location is its city's, because none is published yet (T53)"
+    )
     lost_value: float = Field(
         description="money lost: its pattern findings plus the product losses no pattern explains"
     )

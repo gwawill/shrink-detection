@@ -3,6 +3,7 @@ import { CaseProvider } from "./cases";
 import AskBox from "./components/AskBox";
 import BrandHeader, { useBrand } from "./components/BrandHeader";
 import DataTabs from "./components/DataTabs";
+import MapSection from "./components/MapSection";
 import PatternFindings from "./components/PatternFindings";
 import SummaryCards from "./components/SummaryCards";
 import { NamesProvider } from "./names";
@@ -10,6 +11,7 @@ import { NamesProvider } from "./names";
 // The menu in the header. Each link jumps to its section further down the page (T47).
 const SECTIONS = [
   { id: "overview", label: "Overview" },
+  { id: "map", label: "Map" },
   { id: "ask", label: "Ask" },
   { id: "patterns", label: "Patterns" },
   { id: "details", label: "Risks & alerts" },
@@ -48,6 +50,11 @@ export default function App() {
         </header>
         <main>
           <Hero />
+          <section id="map" className="band band-alt">
+            <div className="container">
+              <MapSection />
+            </div>
+          </section>
           <section id="ask" className="band">
             <div className="container">
               <AskBox />

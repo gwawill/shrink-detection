@@ -189,3 +189,24 @@ def test_an_empty_database_gives_an_empty_map():
     Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
     body = TestClient(create_app(lambda: engine, lambda: None)).get("/map").json()
     assert body == {"warehouses": [], "routes": []}
+
+
+def test_an_unpublished_location_falls_back_to_the_city():
+    """T53: until the pipeline publishes a warehouse's location, the map uses its city's."""
+    engine = create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent)
+    Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
+    with engine.begin() as c:
+        c.execute(
+            insert(Warehouse),
+            [
+                {"warehouse_id": "W1", "name": "Hub", "city": "Memphis"},
+                {"warehouse_id": "W2", "name": "Hub", "city": "Nowhere"},
+            ],
+        )
+    body = TestClient(create_app(lambda: engine, lambda: None)).get("/map").json()
+    w1, w2 = body["warehouses"]
+    assert (w1["latitude"], w1["longitude"], w1["location_from_city"]) == (35.1495, -90.049, True)
+    assert (w2["latitude"], w2["location_from_city"]) == (None, False)

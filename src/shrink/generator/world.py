@@ -12,6 +12,7 @@ from faker import Faker
 
 from shrink.brand import NEUTRAL, Brand
 from shrink.generator.config import GeneratorConfig
+from shrink.shared.places import CITY_COORDINATES  # the map location of each city (T51)
 
 # Shift name, start hour, end hour. The night shift runs past midnight and ends at 05:00,
 # which leaves a quiet hour (05:00 to 06:00) for full stock counts.
@@ -27,19 +28,6 @@ CITIES = (
     "Columbus",
     "Phoenix",
 )
-
-# Where each city is, as (latitude, longitude), for the map (T51). The city centre is close
-# enough: the map shows one dot per warehouse.
-CITY_COORDINATES = {
-    "Memphis": (35.1495, -90.0490),
-    "Indianapolis": (39.7684, -86.1581),
-    "Reno": (39.5296, -119.8138),
-    "Allentown": (40.6084, -75.4902),
-    "Dallas": (32.7767, -96.7970),
-    "Atlanta": (33.7490, -84.3880),
-    "Columbus": (39.9612, -82.9988),
-    "Phoenix": (33.4484, -112.0740),
-}
 
 # Category name and its price range in dollars.
 CATEGORIES = (

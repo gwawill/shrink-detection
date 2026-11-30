@@ -2375,3 +2375,203 @@ main > section {
 :root[data-style="athletic"] .result-list tr.agent-row .agent-line {
   max-width: 880px;
 }
+
+/* ---- The map (T53) ------------------------------------------------------------------------ */
+
+/* The map on the left, the selected warehouse's summary on the right; stacked on phones. */
+.map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .map-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.map {
+  height: 520px;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2); /* shows while the tiles load, or without internet */
+  z-index: 0; /* keep the map under the sticky header */
+}
+
+.map-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-legend-dot,
+.map-legend-size {
+  display: inline-block;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.map-legend-dot {
+  width: 12px;
+  height: 12px;
+}
+
+.map-legend-size {
+  width: 18px;
+  height: 18px;
+  background: var(--muted);
+}
+
+.map-legend-line {
+  display: inline-block;
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ff5000;
+}
+
+/* The summary panel. */
+.map-summary {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.map-summary h4 {
+  margin: 22px 0 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.map-summary-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.map-summary-title {
+  margin: 4px 0 10px;
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.map-summary-value {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.map-summary-value span {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.map-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 20px 0 0;
+}
+
+.map-facts dt {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.map-facts dd {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.map-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.map-list li:last-child {
+  border-bottom: 0;
+}
+
+/* The athletic style: square, flat, big headline number. */
+:root[data-style="athletic"] .map {
+  border-radius: 0;
+}
+
+:root[data-style="athletic"] .map-summary {
+  padding: 32px;
+  border: 0;
+  border-radius: 0;
+}
+
+:root[data-style="athletic"] .map-summary-title {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+:root[data-style="athletic"] .map-summary-value {
+  font-family: var(--display);
+  font-size: 3rem;
+  font-weight: 400;
+}
+
+:root[data-style="athletic"] .map-summary-value span {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* Leaflet's tooltips and zoom buttons, in the page's own font and colours. */
+.leaflet-container {
+  font: inherit;
+}
+
+:root[data-style="athletic"] .leaflet-tooltip {
+  border-radius: 3px;
+  border: 0;
+  background: #111111;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-style="athletic"] .leaflet-tooltip-top::before {
+  border-top-color: #111111;
+}

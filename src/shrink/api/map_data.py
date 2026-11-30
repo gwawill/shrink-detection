@@ -14,6 +14,7 @@ from sqlalchemy import Engine, and_, func, select
 from sqlalchemy.orm import aliased
 
 from shrink.db.models import Alert, Finding, RecentEvent, RiskScore, Warehouse
+from shrink.shared.places import CITY_COORDINATES
 
 
 def _all(engine: Engine, query) -> list[dict]:
@@ -103,8 +104,7 @@ def map_warehouses(engine: Engine) -> list[dict]:
                 "warehouse_id": warehouse_id,
                 "name": place.get("name"),
                 "city": place.get("city"),
-                "latitude": place.get("latitude"),
-                "longitude": place.get("longitude"),
+                **_location(place),
                 "lost_value": float(loss.get("value", 0.0)),
                 "lost_units": int(loss.get("units", 0)),
                 "findings": int(products_short.get(warehouse_id, 0)),
@@ -177,6 +177,18 @@ def map_routes(engine: Engine) -> list[dict]:
         routes.values(),
         key=lambda r: (_id_order(r["from_warehouse_id"]), _id_order(r["to_warehouse_id"])),
     )
+
+
+def _location(place: dict) -> dict:
+    """The warehouse's published location; until it is published (T51), its city's, marked as
+    `location_from_city` so the map can say the dot is approximate. None if neither is known."""
+    latitude, longitude = place.get("latitude"), place.get("longitude")
+    if latitude is not None and longitude is not None:
+        return {"latitude": latitude, "longitude": longitude, "location_from_city": False}
+    city = CITY_COORDINATES.get(place.get("city") or "")
+    if city:
+        return {"latitude": city[0], "longitude": city[1], "location_from_city": True}
+    return {"latitude": None, "longitude": None, "location_from_city": False}
 
 
 def _id_order(warehouse_id: str):
