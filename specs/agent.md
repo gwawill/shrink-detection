@@ -504,9 +504,16 @@ normal step of its own.
 
 To test discovery honestly, we plant a scenario that the explorer cannot know about in advance.
 
-- **What it is:** return fraud. One employee at one warehouse records customer returns that never
-  happened. The books say stock came back, the shelf disagrees, and the next count shows a gap.
-  The fake returns tend to land on products with few recent sales, which is the clue to find.
+- **What it is (since T54):** truck over-loading. One loader at one warehouse works with an
+  outside driver. When this loader prepares an outgoing shipment, they put a few extra units on
+  the truck but record only the ordered quantity. The books say 20 left, but 24 really did, so
+  the next count shows a gap. The clue to find: products shipped by this one loader keep coming
+  up short at the next count, the same products shipped by colleagues do not, and the gaps grow
+  with how much this loader ships. None of the four detection patterns watches outgoing
+  shipments.
+- **Before T54** the scenario was return fraud (an employee recording customer returns that
+  never happened). It was replaced because a warehouse employee gains nothing from fake returns
+  alone, so the story had no motive.
 - **How it is planted:** the generator gets a `--with-hidden` option. The scenario uses its own
   random stream, so the four existing scenarios stay exactly the same (NFR-4). It is placed away
   from the other scenarios' employees and products.
@@ -516,7 +523,7 @@ To test discovery honestly, we plant a scenario that the explorer cannot know ab
   blocks Volume paths. Only the checks read it.
 - **What else changes:** the existing SC-1 and SC-2 checks also read the hidden key, so the new
   gaps count as planted rather than as false alarms. The four pattern checks should not catch
-  return fraud, so its gaps should appear in `findings` labelled `unexplained`. The first Part D
+  the hidden scenario, so its gaps should appear in `findings` labelled `unexplained`. The first Part D
   step confirms that before anything is built on it.
 
 Turning the scenario on means generating the data again and re-running the whole pipeline once.

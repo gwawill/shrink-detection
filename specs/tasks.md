@@ -240,7 +240,7 @@ still shows every step in order. "Agent" means a language model working in a loo
 | T27 | the Agents tab on the dashboard, and the `/runs` API |
 | T28 | the SQL tool: agents write their own read-only SQL |
 | T29 | the investigation team: coordinator, four specialists and a critic, with one debate round |
-| T30 | the secret fifth scenario (return fraud) and backtesting |
+| T30 | the secret fifth scenario (return fraud; replaced by truck over-loading in T54) and backtesting |
 | T31 | the discovery agent, which proposes and scores new rules |
 | T32 | `check_agents`, which marks every agent against the answer keys |
 
@@ -432,3 +432,33 @@ it will get its own number when we come back to it.
 - **Done when:** the dashboard build passes; on the real data every warehouse sits at its city,
   the planted transfer route is the one drawn in the warning colour, and clicking a warehouse
   shows its summary with names, not ids.
+
+## Phase 16 — A realistic secret scenario (added after T53)
+
+Specified in `specs/agent.md`, section 5.2. The secret fifth scenario, S5, tests whether the
+explorer agent can find a kind of loss no rule knows. Until now it was return fraud, which had
+no motive in a warehouse. It becomes truck over-loading: one loader at W4 puts extra units on
+outgoing trucks for an outside driver and records only the ordered quantity. The four main
+scenarios, and so every existing detection number, stay the same.
+
+### T54 — Truck over-loading as the secret scenario
+- **Builds:** `hidden.py` plants truck over-loading instead of return fraud: at W4, on some of
+  one evening-shift loader's shipments, a few extra units leave unrecorded, so the next counts of
+  those products come up short. It keeps its own random numbers and runs only to the last
+  history day (live days stay clean), and the hidden answer key names the loader, the products
+  and the units lost.
+- **Covers:** FR-27 (the explorer's test), NFR-4
+- **Done when:** tests prove the four main scenarios and their answer key are identical with and
+  without the hidden scenario; that the extra units only follow the loader's shipments at W4;
+  that counts after them come up short by exactly the stolen units; and that the four detection
+  patterns do not explain these losses, so they show as `unexplained`.
+
+### T55 — Checks, notes and README for the new scenario
+- **Builds:** `check_agents` marks the explorer against the new answer key (a rule passes if it
+  flags the over-loaded products and holds up on held-out data); the README describes the new
+  scenario and its numbers.
+- **Covers:** SC-14, SC-15
+- **You do:** regenerate with `--with-hidden`, upload, run `shrink-daily`, then run the
+  explorer ("Look for new patterns") and `check_agents`.
+- **Done when:** `04_detection` still passes with the S5 gaps labelled `unexplained`, and
+  `check_agents` reports whether the explorer found the loader.
