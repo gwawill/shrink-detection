@@ -328,6 +328,19 @@ brand as the fallback. Only labels change: the data, the scenarios and every sco
   its check that every id in findings and risk scores has a name; and the dashboard shows names
   such as "Nike Pegasus 7 · P070".
 
+### T46 — Names instead of ids everywhere on the dashboard (added after T45)
+- **Builds:** the dashboard shows names only, with the id as a tooltip, and swaps every whole
+  warehouse or product id for its name inside texts too: pattern evidence, case files, run
+  titles, the step timeline, and question-box answers and sources. Products that share a name
+  also show their style code. The question box turns names back into ids before asking, because
+  the answer step finds places by id. Agents, rules and data keep using ids.
+- **Covers:** FR-35
+- **Why:** after T45, ids still showed under each name and inside every sentence written by
+  detection, the agents and the question box; and 61 of the 200 products share a name.
+- **Done when:** the dashboard build passes, a check of the swap shows whole ids become names
+  while dock, finding and employee ids stay as they are, and on the dashboard no warehouse or
+  product id appears outside tooltips.
+
 ### T44 — Branded agents, notes and answers
 - **Builds:** the agents' instructions, the incident-note and procedure prompts, and the
   question-box prompt use the brand's name and description. The upload sends the brand file to

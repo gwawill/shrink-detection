@@ -146,9 +146,11 @@ real company.
   instructions, the incident notes and the question-box answers name the brand instead of "a
   sportswear distribution company".
 - **FR-35 — Names on the dashboard (added after T43).** Wherever the dashboard shows a
-  warehouse or product, it shows its name next to its id, such as "Nike Pegasus 7 · P070".
-  The product and warehouse tables are published to the serving database for this. The ids stay,
-  because the agents and the SQL rules work with ids.
+  warehouse or product, it shows its name instead of its id, such as "Nike Pegasus 7" for
+  P070, including inside texts written by detection, the agents and the question box. The id
+  stays available as a tooltip. Products that share a name also show their style code. The
+  product and warehouse tables are published to the serving database for this. The ids stay in
+  the data, because the agents and the SQL rules work with ids.
 - **NFR-18 — The brand stays out of git.** The brand file and the logo image are gitignored,
   like `nike.md`. No committed code, data or test contains the brand's logo, colours or
   product-line names. On Databricks, the brand file reaches

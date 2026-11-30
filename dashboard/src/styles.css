@@ -1483,25 +1483,20 @@ tr.agent-row:hover {
   border-radius: 3px;
 }
 
-/* ---- Names next to ids (T45) -------------------------------------------------------------- */
+/* ---- Names instead of ids (T45, T46) ------------------------------------------------------ */
 
-/* "Nike Pegasus 7" with "P070" in small grey text underneath. */
+/* A name; its id appears as a tooltip on hover, shown by a dotted underline. */
 .named {
-  display: inline-flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-
-.named-id {
-  color: var(--muted);
-  font-size: 0.76rem;
-  font-weight: 500;
+  text-decoration: underline dotted color-mix(in srgb, var(--muted) 50%, transparent);
+  text-underline-offset: 3px;
+  cursor: help;
 }
 
 .place-pair {
   display: inline-flex;
-  align-items: flex-start;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
 }
 
 .place-sep {

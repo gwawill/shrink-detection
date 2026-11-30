@@ -7,6 +7,7 @@
 // can read, without passing it down by hand through each component in between.
 import { createContext, useContext, useMemo, useState } from "react";
 import { postJson, useApi } from "./api";
+import { useNameText } from "./names";
 import RunDetail, { ConfidencePill } from "./components/RunDetail";
 
 const REFRESH_MS = 10000;
@@ -34,6 +35,7 @@ export function CaseProvider({ children }) {
 export function AgentResult({ type, id }) {
   const { caseFor, reload } = useContext(CaseContext);
   const found = caseFor(type, id);
+  const nameText = useNameText(); // T46: names instead of ids in the agent's sentences
   const [shownRun, setShownRun] = useState(null); // the run whose steps are open, if any
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
@@ -97,11 +99,11 @@ export function AgentResult({ type, id }) {
         <div className="agent-text">
           <p className="agent-cause">
             <span className="agent-tag">Agent</span>
-            {found.likely_cause}
+            {nameText(found.likely_cause)}
           </p>
           {found.next_action && (
             <p className="agent-next">
-              <strong>Next:</strong> {found.next_action}
+              <strong>Next:</strong> {nameText(found.next_action)}
             </p>
           )}
           {found.status !== "finished" && (

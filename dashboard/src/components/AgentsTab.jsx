@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { postJson, useApi } from "../api";
 import { formatDateTime } from "../format";
+import { useNameText } from "../names";
 import { Status } from "./Panel";
 import RunDetail, { ConfidencePill, PatternChip, StatusPill, subjectLabel } from "./RunDetail";
 import { ShowMore, useFirstRows } from "./ShowMore";
@@ -15,6 +16,7 @@ export default function AgentsTab() {
   const [starting, setStarting] = useState(false);
   const [message, setMessage] = useState(null);
   const { data, error, loading } = useApi("/runs?limit=50", REFRESH_MS);
+  const nameText = useNameText(); // T46
   const rows = useFirstRows(data);
 
   async function lookForPatterns() {
@@ -82,7 +84,7 @@ export default function AgentsTab() {
                   >
                     <td>{formatDateTime(run.started_at)}</td>
                     <td>
-                      <strong>{subjectLabel(run)}</strong>
+                      <strong>{subjectLabel(run, nameText)}</strong>
                     </td>
                     <td className="muted-cell">{run.trigger}</td>
                     <td>

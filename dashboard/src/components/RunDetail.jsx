@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson, postJson } from "../api";
 import { formatDateTime, formatPercent, patternLabel } from "../format";
+import { useNameText } from "../names";
 import { Status } from "./Panel";
 
 const POLL_MS = 2000;
@@ -10,6 +11,7 @@ const FULL_RELOAD_EVERY = 3; // also re-read the run itself (status, case file) 
 export default function RunDetail({ runId, onBack, backLabel = "← All runs", onFinished }) {
   const { run, steps, error, loading, reload } = useRun(runId);
   const running = run?.status === "running";
+  const nameText = useNameText(); // T46: names instead of ids in every sentence
 
   // Tell the caller once the run is over, so it can show the new case file straight away (T35).
   const status = run?.status;
@@ -27,7 +29,7 @@ export default function RunDetail({ runId, onBack, backLabel = "← All runs", o
           <>
             <header className="run-header">
               <div>
-                <h3>{subjectLabel(run)}</h3>
+                <h3>{subjectLabel(run, nameText)}</h3>
                 <p className="muted small">
                   Run {run.run_id} · {run.trigger} · started {formatDateTime(run.started_at)}
                   {run.finished_at && ` · took ${seconds(run.started_at, run.finished_at)} s`}
@@ -132,29 +134,30 @@ function useRun(runId) {
 }
 
 function CaseFile({ caseFile }) {
+  const nameText = useNameText();
   return (
     <section className="case">
       <div className="case-top">
         <PatternChip pattern={caseFile.pattern} />
         <ConfidencePill level={caseFile.confidence} />
       </div>
-      <p className="case-cause">{caseFile.likely_cause}</p>
+      <p className="case-cause">{nameText(caseFile.likely_cause)}</p>
       {caseFile.confidence_reason && (
-        <p className="muted small">Why this confidence: {caseFile.confidence_reason}</p>
+        <p className="muted small">Why this confidence: {nameText(caseFile.confidence_reason)}</p>
       )}
       {caseFile.evidence?.length > 0 && (
         <>
           <h4>Evidence</h4>
           <ul className="evidence">
             {caseFile.evidence.map((claim) => (
-              <li key={claim}>{claim}</li>
+              <li key={claim}>{nameText(claim)}</li>
             ))}
           </ul>
         </>
       )}
       {caseFile.next_action && (
         <p className="next-action">
-          <strong>Next action:</strong> {caseFile.next_action}
+          <strong>Next action:</strong> {nameText(caseFile.next_action)}
         </p>
       )}
     </section>
@@ -169,6 +172,7 @@ const STEP_KIND = {
 };
 
 function StepLine({ step }) {
+  const nameText = useNameText();
   const label = step.result_summary?.match(/^\[step \d+\]/)?.[0];
   const summary = label ? step.result_summary.slice(label.length).trim() : step.result_summary;
   return (
@@ -183,9 +187,9 @@ function StepLine({ step }) {
           {STEP_KIND[step.kind] ?? step.kind}
           {step.tool_name && step.kind !== "result" && <code> {step.tool_name}</code>}
         </strong>
-        {step.reason && <span className="muted"> because {lowerFirst(step.reason)}</span>}
+        {step.reason && <span className="muted"> because {nameText(lowerFirst(step.reason))}</span>}
       </p>
-      {summary && step.kind !== "result" && <p className="step-summary">{summary}</p>}
+      {summary && step.kind !== "result" && <p className="step-summary">{nameText(summary)}</p>}
       {step.arguments && Object.keys(step.arguments).length > 0 && (
         <details>
           <summary className="small muted">Details</summary>
@@ -199,8 +203,12 @@ function StepLine({ step }) {
 
 // ---- small pieces shared with the runs list ----------------------------------------------
 
-export function subjectLabel(run) {
-  if (run.subject_type === "risk_score") return `Risk score ${run.subject_id.replace(":", " · ")}`;
+// `nameText` (from useNameText, T46) turns ids into names, such as "Risk score Nike Reno
+// Distribution Center · Nike Pegasus 7".
+export function subjectLabel(run, nameText = (text) => text) {
+  if (run.subject_type === "risk_score") {
+    return `Risk score ${nameText(run.subject_id.replace(":", " · "))}`;
+  }
   if (run.subject_type === "alert") return `Live alert #${run.subject_id}`;
   if (run.subject_type === "finding") return `Finding ${run.subject_id}`;
   if (run.kind === "discovery") return "Discovery run";

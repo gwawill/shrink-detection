@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { askQuestion } from "../api";
+import { useIdText, useNameText } from "../names";
 import Panel from "./Panel";
 
 const EXAMPLES = [
@@ -14,6 +15,9 @@ export default function AskBox() {
   const [answer, setAnswer] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  // T46: the page shows names; the answer step finds places by id, so names go back to ids.
+  const nameText = useNameText();
+  const idText = useIdText();
 
   async function submit(event) {
     event.preventDefault();
@@ -21,7 +25,7 @@ export default function AskBox() {
     setBusy(true);
     setError(null);
     try {
-      setAnswer(await askQuestion(question.trim()));
+      setAnswer(await askQuestion(idText(question.trim())));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -40,7 +44,7 @@ export default function AskBox() {
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="e.g. Why are transfers from W1 to W4 arriving short?"
+          placeholder={nameText("e.g. Why are transfers from W1 to W4 arriving short?")}
           maxLength={500}
         />
         <button type="submit" disabled={busy}>
@@ -53,9 +57,9 @@ export default function AskBox() {
             type="button"
             key={example}
             className="example"
-            onClick={() => setQuestion(example)}
+            onClick={() => setQuestion(nameText(example))}
           >
-            {example}
+            {nameText(example)}
           </button>
         ))}
       </div>
@@ -66,7 +70,7 @@ export default function AskBox() {
       {answer && !busy && (
         <div className="answer">
           <span className="answer-label">Answer</span>
-          <p className="answer-text">{answer.answer}</p>
+          <p className="answer-text">{nameText(answer.answer)}</p>
           {cited.length > 0 && (
             <ol className="sources">
               {cited.map((s) => (
@@ -76,7 +80,7 @@ export default function AskBox() {
                     <span className="source-id">
                       {s.kind.replace("_", " ")} · {s.source_id}
                     </span>
-                    {s.text}
+                    {nameText(s.text)}
                   </div>
                 </li>
               ))}
