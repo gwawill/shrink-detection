@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from shrink.generator.config import GeneratorConfig
-from shrink.generator.hidden import build_hidden_key, fake_returns, make_hidden_plan
+from shrink.generator.hidden import build_hidden_key, make_hidden_plan, overload_shipments
 from shrink.generator.scenarios import (
     BAD_RECEIPT_CHANCE,
     EXTRA_TRANSFER_CHANCE,
@@ -395,14 +395,10 @@ def simulate_events(
 
     events = pd.DataFrame(rows, columns=EVENT_COLUMNS[1:] + _INTERNAL_COLUMNS)
 
-    # S5, the secret scenario (T30): fake returns added after the simulation, with their own
-    # random numbers, so nothing above changes when it is switched on.
+    # S5, the secret scenario (T30, T54): truck over-loading, planted on the finished events with
+    # its own random numbers, so nothing above changes when it is switched on.
     hidden_plan = make_hidden_plan(cfg, world) if cfg.plant_hidden else None
-    if hidden_plan:
-        extra = fake_returns(cfg, world, hidden_plan)
-        extra["_row"] = range(len(events), len(events) + len(extra))
-        types = events.dtypes.to_dict()
-        events = pd.concat([events, extra[events.columns]], ignore_index=True).astype(types)
+    stolen = overload_shipments(cfg, world, hidden_plan, events) if hidden_plan else {}
     # A stable sort keeps same-second events in the order they were applied.
     events = events.sort_values("event_time", kind="stable").reset_index(drop=True)
     events.insert(0, "event_id", [f"EV{i:07d}" for i in range(1, len(events) + 1)])
@@ -411,7 +407,7 @@ def simulate_events(
     if shrink:
         row_to_event_id = dict(zip(events["_row"], events["event_id"], strict=True))
         answer_key = build_answer_key(cfg, world, shrink, log, events, row_to_event_id)
-    hidden_key = build_hidden_key(cfg, world, hidden_plan, events) if hidden_plan else None
+    hidden_key = build_hidden_key(cfg, world, hidden_plan, events, stolen) if hidden_plan else None
 
     # History is everything before the first live business day (05:00 on day `cfg.days`).
     live_start = (
