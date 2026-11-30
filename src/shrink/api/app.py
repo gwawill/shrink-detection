@@ -15,6 +15,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Engine, case, func, select
 
+from shrink.api.map_data import map_routes, map_warehouses
 from shrink.api.schemas import (
     AlertOut,
     AskIn,
@@ -26,6 +27,7 @@ from shrink.api.schemas import (
     FindingOut,
     InvestigateIn,
     InvestigateOut,
+    MapOut,
     NamesOut,
     PatternTotal,
     RiskScoreOut,
@@ -110,6 +112,13 @@ def create_app(
             products={p.pop("product_id"): p for p in products},
             warehouses={w.pop("warehouse_id"): w for w in warehouses},
         )
+
+    @app.get("/map", response_model=MapOut, tags=["detection"])
+    def map_view():
+        """Everything the dashboard's map needs (T52): each warehouse's place, losses, patterns,
+        alerts and top risk, and each transfer route, with the ones that arrive short."""
+        engine = get_engine()
+        return MapOut(warehouses=map_warehouses(engine), routes=map_routes(engine))
 
     @app.get("/findings", response_model=list[FindingOut], tags=["detection"])
     def findings(

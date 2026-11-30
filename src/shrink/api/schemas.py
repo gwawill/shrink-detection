@@ -94,6 +94,41 @@ class NamesOut(BaseModel):
     warehouses: dict[str, WarehouseNameOut]
 
 
+class MapWarehouseOut(BaseModel):
+    """One warehouse on the map (T52, FR-37)."""
+
+    warehouse_id: str
+    name: str | None
+    city: str | None
+    latitude: float | None = Field(description="empty until the location is published (T51)")
+    longitude: float | None
+    lost_value: float = Field(
+        description="money lost: its pattern findings plus the product losses no pattern explains"
+    )
+    lost_units: int
+    findings: int = Field(description="how many products came up short")
+    patterns: list[str] = Field(description="loss patterns found at this warehouse")
+    alerts: int = Field(description="live alerts")
+    top_risk: float | None = Field(description="its highest risk score, if scored")
+
+
+class MapRouteOut(BaseModel):
+    """One transfer route between two warehouses (T52, FR-37)."""
+
+    from_warehouse_id: str
+    to_warehouse_id: str
+    recent_transfers: int = Field(description="transfers on this route in the last 30 days")
+    short: bool = Field(description="detection flagged this route for arriving short")
+    short_transfers: int
+    units_lost: int
+    value_lost: float
+
+
+class MapOut(BaseModel):
+    warehouses: list[MapWarehouseOut]
+    routes: list[MapRouteOut]
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=500, examples=["Why is W3 losing stock?"])
 
