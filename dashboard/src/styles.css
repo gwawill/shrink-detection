@@ -2326,3 +2326,52 @@ main > section {
 :root[data-style="athletic"] .muted-cell {
   font-size: 0.82rem;
 }
+
+/* ---- Two- and three-column result lists: alerts and where stock is lost (T50) ------------- */
+
+/* Long names may wrap instead of squeezing the other columns. */
+.result-list td {
+  white-space: normal;
+  vertical-align: top;
+}
+
+/* The small grey line under a row's main text: the pattern, counts, units and dates, or when an
+   alert was raised. */
+.row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.row-what {
+  display: block;
+  font-weight: 600;
+}
+
+.row-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+:root[data-style="athletic"] .row-value {
+  font-family: var(--display);
+  font-size: 1.8rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+:root[data-style="athletic"] .result-list .risk-pill {
+  font-family: var(--display);
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+
+/* The agent note sits under the "Where" text, at a readable width. */
+:root[data-style="athletic"] .result-list tr.agent-row .agent-line {
+  max-width: 880px;
+}

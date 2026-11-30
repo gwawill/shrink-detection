@@ -375,6 +375,15 @@ brand as the fallback. Only labels change: the data, the scenarios and every sco
 - **Done when:** the dashboard build passes and all four tabs read as compact lists in the same
   style, with every link and button still working.
 
+### T50 — Fewer, clearer columns for alerts and losses (added after T49)
+- **Builds:** "Live alerts" goes from six columns to three: where, what happened (with when
+  underneath), and the risk; the event id column goes. "Where stock is lost" goes from six to
+  two: where (with the pattern, short counts, units and dates on a grey line underneath) and the
+  money lost, shown as a big number in the athletic style. Both styles get the new columns.
+- **Covers:** FR-33
+- **Done when:** the dashboard build passes, both tabs show the new columns with names that wrap
+  instead of squeezing, and the agent notes and buttons under each row still work.
+
 ### T44 — Branded agents, notes and answers
 - **Builds:** the agents' instructions, the incident-note and procedure prompts, and the
   question-box prompt use the brand's name and description. The upload sends the brand file to
