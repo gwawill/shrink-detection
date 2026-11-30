@@ -467,8 +467,11 @@ scenarios, and so every existing detection number, stay the same.
 ## Phase 17 — Foot traffic around each warehouse (added after T55)
 
 Specified in `spec.md`, section 9, with FR-39 to FR-41, NFR-20, SC-26 and SC-27. Fake weekly
-foot traffic in the privacy-safe style of location-data companies, used only where people data
-can honestly help: night theft, and how busy each site is.
+site activity in the privacy-safe style of location-data companies. **Revised after T57:** the
+night-theft use (day/evening/night shares and the S1 trace) is dropped, because real data hides
+places with fewer than 50 phones, so a few night thieves could never show. T58 to T60 replace
+it with two uses that fit how such data works: activity against recorded work, and ranking
+sites.
 
 ### T56 — Weekly foot-traffic data
 - **Builds:** the generator writes `foot_traffic.parquet` (per warehouse and week: visits and
@@ -483,8 +486,26 @@ can honestly help: night theft, and how busy each site is.
 - **Covers:** FR-41
 - **Done when:** the pipeline checks pass, and S1's finding mentions the night-share rise.
 
-### T58 — Foot traffic in the risk model and on the map
-- **Builds:** night share as a risk-model input, compared honestly with and without it; and
-  weekly visits and night share in each warehouse's map panel.
-- **Covers:** FR-41
-- **Done when:** `05_risk_model` prints both scores, and the map panel shows the foot traffic.
+### T58 — Realistic site activity (replaces the night-theft version)
+- **Builds:** the generator's foot traffic becomes weekly visits to the whole site only: driven
+  by the people on shift and the stock that really moved, at the scale of a large distribution
+  centre, with estimation noise. The day/evening/night shares, the S1 trace and the night-theft
+  evidence sentence are removed from the generator, Silver, Gold and detection.
+- **Covers:** FR-39, NFR-20, SC-26
+- **Done when:** tests prove events and answer keys are unchanged, every row is one
+  warehouse-week with at least 50 visits, and nothing about night shares remains.
+
+### T59 — Activity against recorded work
+- **Builds:** Gold's weekly table adds the units the books say were handled and the units per
+  visit; detection adds one sentence to a finding when its warehouse's units per visit drift
+  well away from its own normal during the loss period.
+- **Covers:** FR-40, SC-27
+- **Done when:** tests show the comparison only speaks when the drift beats that warehouse's
+  normal noise, and the pipeline checks pass.
+
+### T60 — Ranking sites on the map
+- **Builds:** `GET /map` adds each warehouse's weekly visits, its activity rank, and its money
+  lost per 1,000 visits; the map panel shows them.
+- **Covers:** FR-41, SC-27
+- **Done when:** tests check the ranks and that loss per 1,000 visits equals money lost divided
+  by visits, and the map panel shows them.

@@ -202,26 +202,36 @@ and the live alerts that the PoC already has.
 
 ## 9. Foot traffic around each warehouse (added after T55)
 
-Location-data companies estimate how many people visit a place and when, from anonymous phone
-data. They never know who a person is, and only report figures for groups large enough to
-protect privacy, such as weekly totals. The PoC generates fake data of that kind, per warehouse
-and week, and uses it for two honest purposes only: a weak supporting trend for night theft,
-and showing how busy each site is. People data cannot show the other stories (write-offs,
-receiving, transfers, truck over-loading), so it is not used for them.
+Location-data companies estimate how many people visit a place, from a sample of anonymous
+phones scaled up by machine learning. They never know who anyone is, they report trends over
+days, weeks and months (never "right now"), and they show nothing for a place with fewer than 50
+unique phones. Their industrial products track how busy a site is and rank sites against each
+other. The PoC generates fake data of that kind, per warehouse and week, and uses it the way
+such data really works: for the whole site, never for a few people.
 
-- **FR-39 — Weekly foot traffic.** The generator writes one row per warehouse per week:
-  estimated visits, and the share of visits by day, evening and night. Honest weeks follow the
-  shift pattern with small noise. It uses its own random numbers, so every existing event,
-  scenario and score stays the same.
-- **FR-40 — The night-theft trace.** In weeks with night theft (S1), that warehouse's night
-  share of visits rises a little: a trend, not proof about any one night.
-- **FR-41 — Where it is used.** The night-theft finding cites the night-share trend when it
-  supports it, the risk model is tested with night share as an input, and each warehouse's map
-  panel shows its weekly visits and night share.
-- **NFR-20 — Privacy-shaped data.** No row covers less than one warehouse-week, and no figure
-  describes or follows a person.
-- **SC-26 — Nothing else changes.** With foot traffic added, events, answer keys and the four
+**Revised after T57.** The first version (T56, T57) also split visits into day, evening and
+night shares and planted a night-theft trace. That was dropped: a handful of thieves at night
+is far below the 50-phone rule, so real data could never show it. Two uses replace it.
+
+- **FR-39 — Weekly site activity.** The generator writes one row per warehouse per week: the
+  estimated visits to the whole site. Visits follow the real work done there (people on shift
+  plus drivers for the stock that really moved), with estimation noise, at the scale of a large
+  distribution centre, so every week passes the 50-phone rule. It uses its own random numbers,
+  so every existing event, scenario and score stays the same.
+- **FR-40 — Activity against recorded work.** For each warehouse-week, Gold compares the units
+  the books say were handled (received, shipped, transferred) with the site's activity. If the
+  paperwork per visit drifts well away from that warehouse's own normal, the records may not
+  match what physically happened (for example inflated receipts), and the matching finding cites
+  it. Nothing is planted for this: any drift comes from the planted stories themselves, because
+  activity follows the stock that really moved while the books record what was written down.
+- **FR-41 — Ranking sites.** Like a location-data company's rankings, the warehouses are ranked
+  by activity, and by money lost per 1,000 visits, so a busy site is not blamed just for being
+  busy. The map panel shows each warehouse's weekly visits, its rank and its loss per 1,000
+  visits.
+- **NFR-20 — Privacy-shaped data.** No row covers less than one warehouse-week, every week has
+  at least 50 estimated visits, and no figure describes or follows a person.
+- **SC-26 — Nothing else changes.** With site activity added, events, answer keys and the four
   pattern findings are identical to before.
-- **SC-27 — The trace is findable but weak.** S1's warehouse has a higher average night share
-  in theft weeks than in other weeks, but the difference is no bigger than the honest
-  week-to-week noise in most single weeks.
+- **SC-27 — Honest comparisons.** Any activity-against-work evidence is cited only when the
+  drift is bigger than that warehouse's normal week-to-week noise, and the ranking's loss per
+  1,000 visits adds up to each warehouse's money lost divided by its visits.
