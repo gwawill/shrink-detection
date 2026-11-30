@@ -146,3 +146,53 @@ checks = {
 for name, passed in checks.items():
     print(f"{'PASS' if passed else 'FAIL'}  {name}")
 assert all(checks.values()), "Gold does not match the answer key; see FAIL lines above."
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Weekly foot traffic next to each week's losses (T57)
+# MAGIC
+# MAGIC One row per warehouse and week: the foot traffic from Silver, plus the units and money
+# MAGIC that warehouse's counts found missing that week. Detection (04) compares the night share
+# MAGIC of visits inside and outside a finding's loss period, and the map (T58) shows the visits.
+
+# COMMAND ----------
+
+from shrink.pipeline.foot_traffic import weekly_view
+
+foot = spark.table(table_name("silver", "foot_traffic")).toPandas()
+foot.attrs.clear()
+gaps = (
+    gold_table.where(F.col("gap_units") > 0)
+    .select("warehouse_id", "date", "gap_units", "gap_value")
+    .toPandas()
+)
+gaps.attrs.clear()
+weekly = weekly_view(foot, gaps)
+(
+    spark.createDataFrame(weekly)
+    .write.mode("overwrite")
+    .option("overwriteSchema", "true")
+    .saveAsTable(table_name("gold", "foot_traffic"))
+)
+gold_foot = spark.table(table_name("gold", "foot_traffic"))
+print(f"{table_name('gold', 'foot_traffic')}: {gold_foot.count():,} rows")
+display(
+    gold_foot.groupBy("warehouse_id")
+    .agg(
+        F.sum("visits").alias("visits"),
+        F.round(F.avg("night_share"), 4).alias("average_night_share"),
+        F.sum("loss_units").alias("loss_units"),
+    )
+    .orderBy("warehouse_id")
+)
+
+foot_checks = {
+    "one row per warehouse and week": gold_foot.count()
+    == gold_foot.select("warehouse_id", "week_start").distinct().count()
+    == len(foot),
+    "visit totals match Silver": int(weekly["visits"].sum()) == int(foot["visits"].sum()),
+}
+for name, passed in foot_checks.items():
+    print(f"{'PASS' if passed else 'FAIL'}  {name}")
+assert all(foot_checks.values()), "Gold foot traffic does not match Silver; see FAIL lines above."

@@ -223,6 +223,29 @@ for name, df in [("stock_events", silver), ("quarantine", quarantine)]:
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Weekly foot traffic (T57)
+# MAGIC
+# MAGIC One row per warehouse and week: estimated visits and the share of them in the day,
+# MAGIC evening and night. The table is tiny (a few hundred rows), so it is cleaned in plain
+# MAGIC Python with the same rules the tests use (`shrink.pipeline.foot_traffic`): right types,
+# MAGIC one row per warehouse-week, and shares that add up to 1.
+
+# COMMAND ----------
+
+from shrink.pipeline.foot_traffic import clean_foot_traffic
+
+foot_raw = newest_version(spark.table(table_name("bronze", "foot_traffic"))).toPandas()
+foot_raw.attrs.clear()  # Databricks' hidden run statistics; not needed, and they upset Spark
+foot_clean, foot_dropped = clean_foot_traffic(foot_raw)
+rebuild(spark.createDataFrame(foot_clean), "foot_traffic")
+print(
+    f"{table_name('silver', 'foot_traffic'):<40} {len(foot_clean):>10,} rows "
+    f"({foot_dropped} broken rows dropped)"
+)
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Check the result against the data-quality key
 # MAGIC
 # MAGIC The generator wrote `data_quality_key.json`, which lists every duplicate and broken row it
