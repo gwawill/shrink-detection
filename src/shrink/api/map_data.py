@@ -16,6 +16,7 @@ from sqlalchemy.orm import aliased
 
 from shrink.db.models import Alert, Finding, RecentEvent, RiskScore, SiteActivity, Warehouse
 from shrink.shared.places import CITY_COORDINATES
+from shrink.shared.road_routes import load_road_routes, road_path
 
 
 def _all(engine: Engine, query) -> list[dict]:
@@ -160,8 +161,12 @@ def _add_ranking(engine: Engine, warehouses: list[dict]) -> None:
             warehouse.setdefault(rank, None)
 
 
-def map_routes(engine: Engine) -> list[dict]:
-    """One entry per (from, to) route: recent transfers, and the short ones detection found."""
+def map_routes(engine: Engine, locations: dict | None = None) -> list[dict]:
+    """One entry per (from, to) route: recent transfers, and the short ones detection found.
+
+    `locations` ({warehouse id: (lat, lon)}) lets each route carry its real road path and length
+    (T61), from the saved road routes; without it, or without a saved road for that pair, the
+    route has no path and the map draws a straight line."""
     sent, arrived = aliased(RecentEvent), aliased(RecentEvent)
     recent = _all(
         engine,
@@ -217,6 +222,13 @@ def map_routes(engine: Engine) -> list[dict]:
         entry["short_transfers"] += int(row["events"] or 0)
         entry["units_lost"] += int(row["units"] or 0)
         entry["value_lost"] += float(row["value"] or 0.0)
+
+    roads = load_road_routes()
+    for entry in routes.values():
+        a = (locations or {}).get(entry["from_warehouse_id"])
+        b = (locations or {}).get(entry["to_warehouse_id"])
+        path, km = road_path(roads, a, b) if a and b else (None, None)
+        entry["path"], entry["road_km"] = path, km
     return sorted(
         routes.values(),
         key=lambda r: (_id_order(r["from_warehouse_id"]), _id_order(r["to_warehouse_id"])),

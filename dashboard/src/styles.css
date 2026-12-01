@@ -2669,3 +2669,9 @@ main > section {
   font-size: 0.8rem;
   font-weight: 500;
 }
+
+/* T61: the legend line for the selected warehouse's routes. */
+.map-legend-line-selected {
+  height: 3px;
+  background: #39393b;
+}

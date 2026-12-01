@@ -280,3 +280,19 @@ def test_the_map_still_works_before_the_site_activity_table_exists():
     assert response.status_code == 200
     (w1,) = response.json()["warehouses"]
     assert w1["activity_rank"] is None and w1["loss_per_1000_visits"] is None
+
+
+def test_routes_follow_real_roads_between_the_warehouses(client):
+    """T61: the fixture's W1 (Memphis) and W2 (Dallas) sit at the cities' coordinates, so the
+    route between them carries the saved road path, starting at its own origin."""
+    routes = {
+        (r["from_warehouse_id"], r["to_warehouse_id"]): r
+        for r in client.get("/map").json()["routes"]
+    }
+    there = routes[("W1", "W2")]
+    assert there["road_km"] > 600  # Memphis to Dallas is about 700 km by road
+    assert len(there["path"]) > 10
+    assert abs(there["path"][0][0] - 35.1495) < 0.5  # starts in Memphis
+    # W3 (Reno) -> W1 (Memphis) is also a saved road, the other way round.
+    back = routes[("W3", "W1")]
+    assert abs(back["path"][0][1] - (-119.8138)) < 0.5  # starts in Reno

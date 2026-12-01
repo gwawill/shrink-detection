@@ -91,6 +91,7 @@ export default function MapSection() {
   const byId = useMemo(() => new Map(warehouses.map((w) => [w.warehouse_id, w])), [warehouses]);
   const biggest = Math.max(0, ...warehouses.map((w) => w.lost_value));
   const routes = data?.routes ?? [];
+  const pairs = useMemo(() => routePairs(routes), [routes]);
   const approximate = warehouses.some((w) => w.location_from_city);
 
   // Until someone clicks, show the warehouse that lost the most.
@@ -100,7 +101,7 @@ export default function MapSection() {
   return (
     <Panel
       title="Where stock is lost on the map"
-      subtitle="Each pin is a warehouse, coloured by its highest risk, with a halo sized by the money it has lost. Lines are transfer routes; orange ones arrive short. Click a pin for details."
+      subtitle="Each pin is a warehouse, coloured by its highest risk, with a halo sized by the money it has lost. Lines are transfer routes along real roads: orange ones arrive short, and the dark ones belong to the selected warehouse. Click a pin for details."
       loading={loading}
       error={error}
     >
@@ -116,24 +117,21 @@ export default function MapSection() {
             <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
             <FitToWarehouses warehouses={warehouses} />
             <NoLeafletCredit />
-            {routes
-              .filter((r) => !r.short)
-              .map((r) => (
-                <RouteLine
-                  key={`${r.from_warehouse_id}-${r.to_warehouse_id}`}
-                  route={r}
-                  byId={byId}
-                />
-              ))}
-            {routes
-              .filter((r) => r.short)
-              .map((r) => (
-                <RouteLine
-                  key={`${r.from_warehouse_id}-${r.to_warehouse_id}`}
-                  route={r}
-                  byId={byId}
-                />
-              ))}
+            {/* One line per pair of warehouses, along real roads (T61). Drawn in three layers so
+                the important ones end up on top: faint background routes, then the selected
+                warehouse's routes, then the routes arriving short. */}
+            {[0, 1, 2].map((layer) =>
+              pairs
+                .filter((pair) => routeLayer(pair, shown?.warehouse_id) === layer)
+                .map((pair) => (
+                  <RouteLine
+                    key={pair.key}
+                    pair={pair}
+                    byId={byId}
+                    selectedId={shown?.warehouse_id}
+                  />
+                )),
+            )}
             {/* A pale halo under each warehouse shows the size of its loss. It ignores clicks, so
                 it never gets in the way of the pins. */}
             {warehouses.map((w) => (
@@ -179,27 +177,69 @@ export default function MapSection() {
   );
 }
 
-// A transfer route as a line. Short ones are thick and orange, the rest thin and grey.
-function RouteLine({ route, byId }) {
-  const from = byId.get(route.from_warehouse_id);
-  const to = byId.get(route.to_warehouse_id);
-  if (!from || !to) return null;
-  const options = route.short
-    ? { color: WARNING, weight: 4, opacity: 0.95 }
-    : { color: "#9e9ea0", weight: 1.5, opacity: 0.55 };
+// The API lists each direction separately (W1 -> W4 and W4 -> W1). On the map both run along
+// the same road, so they become one "pair": its two directions, whether either arrives short,
+// and the road between them.
+function routePairs(routes) {
+  const byKey = new Map();
+  for (const route of routes) {
+    const ends = [route.from_warehouse_id, route.to_warehouse_id].sort();
+    const key = ends.join("|");
+    const pair = byKey.get(key) ?? { key, ends, directions: [], path: null, roadKm: null };
+    pair.directions.push(route);
+    if (!pair.path && route.path) {
+      // Store the road running from the first end to the second, whichever direction this is.
+      pair.path = route.from_warehouse_id === ends[0] ? route.path : [...route.path].reverse();
+      pair.roadKm = route.road_km;
+    }
+    byKey.set(key, pair);
+  }
+  return [...byKey.values()].map((pair) => ({
+    ...pair,
+    short: pair.directions.some((d) => d.short),
+  }));
+}
+
+// Which layer a pair is drawn in: 2 = arriving short (always on top, orange), 1 = touches the
+// selected warehouse (dark), 0 = everything else (faint background).
+function routeLayer(pair, selectedId) {
+  if (pair.short) return 2;
+  return pair.ends.includes(selectedId) ? 1 : 0;
+}
+
+const ROUTE_STYLE = {
+  0: { color: "#707072", weight: 1.5, opacity: 0.25 },
+  1: { color: "#39393b", weight: 2.5, opacity: 0.75 },
+  2: { color: WARNING, weight: 5, opacity: 0.95 },
+};
+
+// One pair of warehouses as a line along the real road (or a straight line if no road route
+// is saved for it). Hovering shows both directions' transfers and the road distance.
+function RouteLine({ pair, byId, selectedId }) {
+  const [a, b] = pair.ends.map((id) => byId.get(id));
+  if (!a || !b) return null;
+  const positions = pair.path ?? [
+    [a.latitude, a.longitude],
+    [b.latitude, b.longitude],
+  ];
   return (
     <Polyline
-      positions={[
-        [from.latitude, from.longitude],
-        [to.latitude, to.longitude],
-      ]}
-      pathOptions={options}
+      positions={positions}
+      pathOptions={{ ...ROUTE_STYLE[routeLayer(pair, selectedId)], lineJoin: "round" }}
     >
       <Tooltip sticky>
-        {from.name} → {to.name}:{" "}
-        {route.short
-          ? `${route.short_transfers} transfers arrived short, ${formatNumber(route.units_lost)} units lost`
-          : `${route.recent_transfers} transfers in the last 30 days, none flagged`}
+        <strong>
+          {a.city} ↔ {b.city}
+        </strong>
+        {pair.roadKm ? ` · ${formatNumber(pair.roadKm)} km by road` : ""}
+        {pair.directions.map((route) => (
+          <div key={`${route.from_warehouse_id}-${route.to_warehouse_id}`}>
+            {byId.get(route.from_warehouse_id)?.city} → {byId.get(route.to_warehouse_id)?.city}:{" "}
+            {route.short
+              ? `${route.short_transfers} transfers arrived short, ${formatNumber(route.units_lost)} units lost`
+              : `${route.recent_transfers} transfers in the last 30 days, none flagged`}
+          </div>
+        ))}
       </Tooltip>
     </Polyline>
   );
@@ -260,6 +300,10 @@ function Legend() {
       <span className="map-legend-item">
         <span className="map-legend-line" aria-hidden="true" />
         Transfers arriving short
+      </span>
+      <span className="map-legend-item">
+        <span className="map-legend-line map-legend-line-selected" aria-hidden="true" />
+        Routes of the selected warehouse
       </span>
     </div>
   );

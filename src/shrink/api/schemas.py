@@ -132,6 +132,10 @@ class MapRouteOut(BaseModel):
     short_transfers: int
     units_lost: int
     value_lost: float
+    # T61: the real road between the two warehouses, as [[lat, lon], ...], and its length; empty
+    # if no road route is saved for this pair (the map then draws a straight line).
+    path: list[list[float]] | None = None
+    road_km: float | None = None
 
 
 class MapOut(BaseModel):

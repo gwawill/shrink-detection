@@ -517,3 +517,14 @@ sites.
 - **Covers:** FR-41, SC-27
 - **Done when:** tests check the ranks and that loss per 1,000 visits equals money lost divided
   by visits, and the map panel shows them.
+
+### T61 — Transfer routes along real roads (added after T60)
+- **Builds:** `python -m shrink.shared.road_routes` fetches, once, the road route between every
+  pair of the generator's cities from OSRM (a free open-source route planner on OpenStreetMap
+  data) and saves them in `src/shrink/shared/road_routes.json`; `/map` gives each route its road
+  path and length; the map draws one line per pair of warehouses along the road, faint by
+  default, dark for the selected warehouse's routes, and orange for routes arriving short.
+- **Covers:** FR-38
+- **Done when:** tests check every city pair has a saved road and that a road is turned around
+  for the other direction; the dashboard build passes and the map shows roads, not straight
+  lines.

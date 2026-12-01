@@ -118,7 +118,14 @@ def create_app(
         """Everything the dashboard's map needs (T52): each warehouse's place, losses, patterns,
         alerts and top risk, and each transfer route, with the ones that arrive short."""
         engine = get_engine()
-        return MapOut(warehouses=map_warehouses(engine), routes=map_routes(engine))
+        warehouses = map_warehouses(engine)
+        # T61: each route follows real roads between the two warehouses' map locations.
+        locations = {
+            w["warehouse_id"]: (w["latitude"], w["longitude"])
+            for w in warehouses
+            if w["latitude"] is not None and w["longitude"] is not None
+        }
+        return MapOut(warehouses=warehouses, routes=map_routes(engine, locations))
 
     @app.get("/findings", response_model=list[FindingOut], tags=["detection"])
     def findings(
