@@ -25,17 +25,21 @@ const SECTIONS = [
 // own rows, and NamesProvider (T45) lets every part show names instead of ids.
 export default function App() {
   const scrolled = useScrolled();
+  // D6: on narrow screens the section links live in a menu opened by a button.
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <NamesProvider>
       <CaseProvider>
-        {/* "is-solid" once the page is scrolled: the athletic style then turns the clear header
-            over the black banner into a white one with a black logo, like big brand sites. */}
-        <header className={`topbar${scrolled ? " is-solid" : ""}`}>
+        {/* "is-solid" once the page is scrolled: the clear header over the dark banner becomes
+            a frosted bar. "menu-open" while the phone menu is showing. */}
+        <header
+          className={`topbar${scrolled || menuOpen ? " is-solid" : ""}${menuOpen ? " menu-open" : ""}`}
+        >
           <div className="topbar-inner">
             <BrandHeader />
-            <nav className="topnav" aria-label="Sections">
+            <nav className="topnav" id="section-menu" aria-label="Sections">
               {SECTIONS.map((section) => (
-                <a key={section.id} href={`#${section.id}`}>
+                <a key={section.id} href={`#${section.id}`} onClick={() => setMenuOpen(false)}>
                   {section.label}
                 </a>
               ))}
@@ -45,6 +49,16 @@ export default function App() {
                 <span className="live-dot" aria-hidden="true" />
                 Live
               </span>
+              <button
+                type="button"
+                className="menu-toggle"
+                aria-expanded={menuOpen}
+                aria-controls="section-menu"
+                aria-label={menuOpen ? "Close the menu" : "Open the menu"}
+                onClick={() => setMenuOpen((open) => !open)}
+              >
+                <span aria-hidden="true" />
+              </button>
             </div>
           </div>
         </header>
