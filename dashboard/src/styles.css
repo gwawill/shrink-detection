@@ -3894,3 +3894,43 @@ tbody tr.agent-row .agent-line.agent-none {
 .result-list th:nth-child(2):not(:last-child) {
   width: 40%;
 }
+
+/* ---- 29. A compact risk gauge (D4) -------------------------------------------------------- */
+
+/* The risk bar was a long stripe that outshouted the product name and, with most risks near
+   100%, said little the number did not. It becomes a short gauge beside the percentage, and the
+   Risk column a fixed 180px, giving the width back to the names. */
+.risk-list th:nth-child(2) {
+  width: 30%;
+}
+
+.risk-list th:nth-child(3) {
+  width: auto;
+}
+
+.risk-list .col-bar {
+  width: 180px;
+}
+
+.risk-list th.col-bar .sort-button {
+  margin-left: auto;
+}
+
+.risk-list th.col-bar {
+  text-align: right;
+}
+
+.risk-list .bar {
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.risk-list .bar-track {
+  flex: 0 0 88px;
+  height: 5px;
+}
+
+.risk-list .bar span {
+  order: -1;
+  min-width: 42px;
+}
