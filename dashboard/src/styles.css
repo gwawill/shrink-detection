@@ -4190,3 +4190,26 @@ tbody tr.agent-row .agent-line.agent-none {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* ---- 31. Map panel fixes (D5) ------------------------------------------------------------- */
+
+/* The gauge's fill is a <span>, which ignores a width unless it is a block. */
+.summary-risks .bar-track,
+.summary-risks .bar-fill {
+  display: block;
+}
+
+/* Numbers in the panel use the interface font with even-width digits, like the headline
+   cards, not the heavier mono font. */
+.map-facts dd,
+.map-summary-value,
+.map-list strong,
+.summary-risks .bar span:first-child {
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.map-facts dd {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}

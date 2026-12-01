@@ -29,6 +29,7 @@ import {
   formatNumber,
   formatPercent,
   patternLabel,
+  patternShort,
 } from "../format";
 import { useNames } from "../names";
 import Panel from "./Panel";
@@ -442,8 +443,8 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
           <ul className="summary-rows">
             {breakdown.map((b) => (
               <li key={b.pattern}>
-                <span className="row-key" data-pattern={b.pattern}>
-                  {patternLabel(b.pattern)}
+                <span className="row-key" data-pattern={b.pattern} title={patternLabel(b.pattern)}>
+                  {patternShort(b.pattern)}
                 </span>
                 <span className="summary-num">{formatMoneyShort(b.value)}</span>
                 <span className="summary-sub">{formatPercent(b.value / breakdownTotal)}</span>
