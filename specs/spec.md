@@ -235,3 +235,46 @@ is far below the 50-phone rule, so real data could never show it. Two uses repla
 - **SC-27 — Honest comparisons.** Any activity-against-work evidence is cited only when the
   drift is bigger than that warehouse's normal week-to-week noise, and the ranking's loss per
   1,000 visits adds up to each warehouse's money lost divided by its visits.
+
+## 10. Area crime: context, and a simulated-assumption model experiment (added after D6)
+
+Location-data products offer extra datasets about the area around a place, crime among them.
+This part brings in real public crime statistics for each warehouse's city, from the FBI's
+free Crime Data Explorer API, and uses them in two clearly separated ways.
+
+1. **Context on the map.** Each warehouse's area property-crime rate, compared with the US
+   average, shown as real public data with its source and year. Set against the warehouse's
+   own loss per 1,000 visits, it suggests where to look: high loss in a high-crime area points
+   to outside theft (fences, guards, cameras); high loss in a low-crime area points inward
+   (staff and process).
+2. **A simulated-assumption model experiment.** The PoC's losses are generated, and the
+   generator knows nothing about crime, so a model could only learn a coincidence from real
+   crime figures. To make the experiment honest, the generator adopts one stated assumption:
+   **higher area crime means more outside theft.** It plants a small, steady background of
+   unrecorded outside theft at every warehouse, scaled by its area crime level. The risk model
+   is then trained with and without the crime feature, and both scores are reported. The
+   result shows the pipeline from outside data to a prediction works; it does not prove that
+   crime causes shrink, because the link was put there on purpose.
+
+- **FR-42 — Area crime rates.** A script, run once, asks the FBI Crime Data Explorer API for
+  each generator city's police department and its property-crime rate per 100,000 people for
+  the latest full year, plus the US rate, and saves them with the source, year and population
+  coverage in a file in the repository. The dashboard and pipeline never call the API.
+- **FR-43 — Crime on the map.** `/map` gives each warehouse its area crime rate and its ratio
+  to the US rate; the warehouse panel shows them as context with the source and year, and an
+  "outside or inside?" reading that sets the area crime level against the warehouse's loss per
+  1,000 visits.
+- **FR-44 — Background outside theft (simulated assumption).** The generator plants a small,
+  steady loss of unrecorded outside theft at every warehouse, scaled by its area crime ratio,
+  with its own random numbers so S1 to S5 stay unchanged. Its answer key is part of the public
+  answer key (as scenario S6, "background theft"), so the gap checks count it as planted.
+- **FR-45 — The model experiment.** `05_risk_model` trains with and without the area crime
+  feature on the same split and prints and logs both scores, alongside the simple rule.
+- **NFR-21 — Assumption in the open.** The assumption is written in the generator, the answer
+  key, the map label and the model printout. Area crime is never used by detection, findings or
+  the agents.
+- **SC-28 — Honest context.** Every warehouse whose city has a saved rate shows it with the
+  source and year; a city without one shows nothing rather than a guess.
+- **SC-29 — Nothing else changes.** With background theft added, S1 to S5 and their answer keys
+  are identical to before, the gap checks still pass, and detection's false alarms stay under
+  10%.

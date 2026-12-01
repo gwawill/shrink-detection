@@ -546,3 +546,42 @@ distinct visual language for agent output. No business logic, API or feature cha
 | D4 | the AI interface: answers, case files, agent notes, the run timeline and rule cards |
 | D5 | the map and its analytics panel |
 | D6 | motion, responsiveness and a final quality pass |
+
+## Phase 20 — Area crime: context, and a model experiment (added after D6)
+
+Specified in `spec.md`, section 10, with FR-42 to FR-45, NFR-21, SC-28 and SC-29. Real FBI
+property-crime rates per city, shown on the map as context, and used in a clearly labelled
+simulated-assumption experiment: higher area crime means more outside theft.
+
+### T62 — Area crime rates from the FBI API
+- **Builds:** a script that finds each generator city's police department through the FBI Crime
+  Data Explorer API, fetches its property-crime rate per 100,000 people for the latest full
+  year and the US rate, and saves them with source, year and population coverage in
+  `src/shrink/shared/area_crime.json`.
+- **Covers:** FR-42, NFR-21
+- **You do:** get a free key at api.data.gov and put it in `.env` as `FBI_API_KEY`.
+- **Done when:** the file holds a rate, US rate, year and coverage for every city that reports
+  one, and tests check its shape.
+
+### T63 — Area crime on the map
+- **Builds:** `/map` adds each warehouse's area crime rate and ratio to the US rate; the panel
+  shows an "Area context" block (source and year) and the "outside or inside?" reading.
+- **Covers:** FR-43, SC-28
+- **Done when:** tests check the rate and ratio per warehouse and that a city without one shows
+  nothing; the panel shows the block with its label.
+
+### T64 — Background outside theft (simulated assumption)
+- **Builds:** the generator plants a small, steady unrecorded outside theft at every warehouse,
+  scaled by its area crime ratio, with its own random numbers; the answer key gains S6
+  "background theft"; the gap checks count it as planted.
+- **Covers:** FR-44, NFR-21, SC-29
+- **You do:** regenerate, upload, and run `shrink-daily`.
+- **Done when:** tests prove S1 to S5 are unchanged, the losses scale with the crime ratio, the
+  gap checks pass, and detection's false alarms stay under 10%.
+
+### T65 — The model experiment
+- **Builds:** the area crime ratio as a risk-model feature; `05_risk_model` trains with and
+  without it on the same split, and prints and logs both scores next to the simple rule.
+- **Covers:** FR-45, NFR-21
+- **You do:** run `shrink-weekly`.
+- **Done when:** the printout shows both scores and states the assumption.
