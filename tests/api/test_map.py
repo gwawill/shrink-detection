@@ -264,3 +264,19 @@ def test_sites_are_ranked_by_activity_and_by_loss_per_visit():
     assert (w2["loss_per_1000_visits"], w2["loss_rate_rank"]) == (1000.0, 1)
     assert w3["weekly_visits"] is None and w3["activity_rank"] is None
     assert w3["loss_per_1000_visits"] is None and w3["loss_rate_rank"] is None
+
+
+def test_the_map_still_works_before_the_site_activity_table_exists():
+    """Without migration 0007 the site_activity table is missing: the map still answers, just
+    without ranks, instead of failing."""
+    engine = create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    models = (Finding, RiskScore, Alert, Warehouse, RecentEvent)  # no SiteActivity
+    Base.metadata.create_all(engine, tables=[m.__table__ for m in models])
+    with engine.begin() as c:
+        c.execute(insert(Warehouse), [{"warehouse_id": "W1", "name": "Hub", "city": "Memphis"}])
+    response = TestClient(create_app(lambda: engine, lambda: None)).get("/map")
+    assert response.status_code == 200
+    (w1,) = response.json()["warehouses"]
+    assert w1["activity_rank"] is None and w1["loss_per_1000_visits"] is None

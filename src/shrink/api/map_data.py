@@ -11,6 +11,7 @@ A route is `short` when detection flagged it; the map draws those in a warning c
 """
 
 from sqlalchemy import Engine, and_, func, select
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import aliased
 
 from shrink.db.models import Alert, Finding, RecentEvent, RiskScore, SiteActivity, Warehouse
@@ -123,17 +124,22 @@ def _add_ranking(engine: Engine, warehouses: list[dict]) -> None:
     (money lost divided by all its visits, times 1,000), and its rank by that (1 = worst). A
     busy site then is not blamed just for being busy. Warehouses without site activity get
     empty values and no rank."""
-    activity = {
-        row["warehouse_id"]: row
-        for row in _all(
-            engine,
-            select(
-                SiteActivity.warehouse_id,
-                func.sum(SiteActivity.visits).label("visits"),
-                func.count().label("weeks"),
-            ).group_by(SiteActivity.warehouse_id),
-        )
-    }
+    try:
+        activity = {
+            row["warehouse_id"]: row
+            for row in _all(
+                engine,
+                select(
+                    SiteActivity.warehouse_id,
+                    func.sum(SiteActivity.visits).label("visits"),
+                    func.count().label("weeks"),
+                ).group_by(SiteActivity.warehouse_id),
+            )
+        }
+    except (ProgrammingError, OperationalError):
+        # The site_activity table does not exist yet (migration 0007 not run). The ranking is
+        # extra information, so the map still works, just without ranks.
+        activity = {}
     for warehouse in warehouses:
         row = activity.get(warehouse["warehouse_id"])
         visits = int(row["visits"]) if row and row["visits"] else 0
