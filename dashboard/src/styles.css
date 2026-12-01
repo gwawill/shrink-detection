@@ -3840,3 +3840,57 @@ tbody tr.agent-row .agent-line.agent-none {
   background: var(--surface-sunken);
   color: var(--text-2);
 }
+
+/* ---- 28. Tables keep to their frame (D4 fix) ---------------------------------------------- */
+
+/* The "Next" line wraps instead of refusing to, and stops after one line with "…". A line that
+   could not wrap made the browser widen the whole table to fit it. */
+.agent-next {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  white-space: normal;
+}
+
+.agent-next-label {
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: 1px;
+}
+
+.agent-foot {
+  align-items: flex-end;
+}
+
+/* Fixed column widths: the columns follow the frame's width, not their longest content, so the
+   tables never grow wider than the page. */
+.risk-list,
+.result-list {
+  table-layout: fixed;
+}
+
+.risk-list .col-rank {
+  width: 56px;
+}
+
+.risk-list th:nth-child(2) {
+  width: 28%;
+}
+
+.risk-list th:nth-child(3) {
+  width: 32%;
+}
+
+.risk-list td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.result-list th:last-child {
+  width: 140px;
+}
+
+.result-list th:nth-child(2):not(:last-child) {
+  width: 40%;
+}
