@@ -3934,3 +3934,259 @@ tbody tr.agent-row .agent-line.agent-none {
   order: -1;
   min-width: 42px;
 }
+
+/* ---- 30. The map's analytics panel and legend (D5) ---------------------------------------- */
+
+/* Header: city and name, with arrows to step through the warehouses. */
+.summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+
+.summary-head-text {
+  min-width: 0;
+}
+
+.summary-nav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-nav button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 1rem;
+  line-height: 1;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.summary-nav button:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.summary-nav span {
+  min-width: 26px;
+  text-align: center;
+}
+
+/* "Loses the most for how busy it is": a small signal flag. */
+.summary-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--s-3);
+  padding: 3px 10px;
+  border: 1px solid var(--signal-line);
+  border-radius: 999px;
+  background: var(--signal-soft);
+  color: var(--signal-strong);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.summary-flag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* The loss, split by pattern. */
+.summary-breakdown {
+  margin-top: var(--s-4);
+}
+
+.summary-share {
+  display: flex;
+  height: 6px;
+  margin-bottom: var(--s-3);
+}
+
+.summary-rows {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.summary-num {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-sub {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.row-key-route {
+  white-space: normal;
+}
+
+/* Each later part of the panel sits under a hairline. */
+.summary-section {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+.summary-section h4 {
+  margin: 0 0 var(--s-3) !important;
+}
+
+.summary-visits {
+  margin-bottom: var(--s-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.summary-visits strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-footnote {
+  margin-top: var(--s-2);
+  color: var(--faint);
+  font-size: 0.6875rem;
+}
+
+/* "#2 of 5" as a row of dots with the rank lit. */
+.rank-meter {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 5px 0;
+  font-size: var(--text-xs);
+}
+
+.rank-meter-label {
+  color: var(--muted);
+}
+
+.rank-meter-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.rank-dot {
+  width: 100%;
+  max-width: 28px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+
+.rank-dot.is-on {
+  background: var(--text);
+}
+
+.rank-meter-value {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Riskiest products: name, then the compact gauge. */
+.summary-risks {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-risks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--text-sm);
+}
+
+.summary-risk-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary-risks .bar {
+  min-width: 0;
+}
+
+.summary-risks .bar-track {
+  flex: 0 0 64px;
+  height: 5px;
+}
+
+.summary-risks .bar span:first-child {
+  min-width: 38px;
+}
+
+/* The pin preview on hover. */
+.pin-preview {
+  display: grid;
+  gap: 2px;
+}
+
+.pin-preview strong {
+  font-weight: 600;
+}
+
+.pin-preview span {
+  color: #b4b4c0;
+}
+
+/* The legend: three small labelled groups. */
+.map-legend {
+  gap: var(--s-3) var(--s-8);
+}
+
+.legend-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+}
+
+.legend-title {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

@@ -23,7 +23,13 @@ import {
   useMap,
 } from "react-leaflet";
 import { useApi } from "../api";
-import { formatMoney, formatNumber, formatPercent, patternLabel } from "../format";
+import {
+  formatMoney,
+  formatMoneyShort,
+  formatNumber,
+  formatPercent,
+  patternLabel,
+} from "../format";
 import { useNames } from "../names";
 import Panel from "./Panel";
 
@@ -35,9 +41,9 @@ const ATTRIBUTION =
 
 // The risk bands the dots are coloured by, darkest for the riskiest.
 const RISK_BANDS = [
-  { min: 0.8, colour: WARNING, label: "80% or more" },
-  { min: 0.5, colour: "#39393b", label: "50 to 79%" },
-  { min: 0, colour: "#9e9ea0", label: "under 50%, or not scored" },
+  { min: 0.8, colour: WARNING, label: "80% or more", short: "80%+" },
+  { min: 0.5, colour: "#39393b", label: "50 to 79%", short: "50–79%" },
+  { min: 0, colour: "#9e9ea0", label: "under 50%, or not scored", short: "Under 50%" },
 ];
 
 const riskColour = (risk) => RISK_BANDS.find((band) => (risk ?? 0) >= band.min).colour;
@@ -94,9 +100,13 @@ export default function MapSection() {
   const pairs = useMemo(() => routePairs(routes), [routes]);
   const approximate = warehouses.some((w) => w.location_from_city);
 
+  // The warehouses by money lost, biggest first: the panel's arrows step through them (D5).
+  const order = useMemo(
+    () => [...warehouses].sort((a, b) => b.lost_value - a.lost_value).map((w) => w.warehouse_id),
+    [warehouses],
+  );
   // Until someone clicks, show the warehouse that lost the most.
-  const shown =
-    byId.get(selectedId) ?? [...warehouses].sort((a, b) => b.lost_value - a.lost_value)[0];
+  const shown = byId.get(selectedId) ?? byId.get(order[0]);
 
   return (
     <Panel
@@ -154,9 +164,17 @@ export default function MapSection() {
                 position={[w.latitude, w.longitude]}
                 icon={pinIcon(w, shown?.warehouse_id === w.warehouse_id)}
                 zIndexOffset={shown?.warehouse_id === w.warehouse_id ? 1000 : 0}
-                title={`${w.name ?? w.warehouse_id}: ${formatMoney(w.lost_value)} lost`}
                 eventHandlers={{ click: () => setSelectedId(w.warehouse_id) }}
-              />
+              >
+                {/* D5: a preview on hover, before you click. */}
+                <Tooltip direction="top" offset={[0, -30]} className="pin-preview">
+                  <strong>{w.name ?? w.warehouse_id}</strong>
+                  <span>
+                    {formatMoney(w.lost_value)} lost · highest risk{" "}
+                    {w.top_risk == null ? "–" : formatPercent(w.top_risk)}
+                  </span>
+                </Tooltip>
+              </Marker>
             ))}
           </MapContainer>
           {approximate && (
@@ -168,7 +186,13 @@ export default function MapSection() {
           <Legend />
         </div>
         {shown ? (
-          <WarehouseSummary warehouse={shown} routes={routes} byId={byId} />
+          <WarehouseSummary
+            warehouse={shown}
+            routes={routes}
+            byId={byId}
+            order={order}
+            onSelect={setSelectedId}
+          />
         ) : (
           <p className="muted">No warehouses with a location yet.</p>
         )}
@@ -284,52 +308,151 @@ function NoLeafletCredit() {
   return null;
 }
 
+// The legend, in three small groups: what the pin's colour, the halo and the lines mean.
 function Legend() {
   return (
     <div className="map-legend" aria-label="Map legend">
-      {RISK_BANDS.map((band) => (
-        <span className="map-legend-item" key={band.label}>
-          <span className="map-legend-pin" style={{ "--pin": band.colour }} aria-hidden="true" />
-          Highest risk {band.label}
+      <div className="legend-group">
+        <span className="legend-title">Pin · highest risk</span>
+        {RISK_BANDS.map((band) => (
+          <span className="map-legend-item" key={band.label}>
+            <span className="map-legend-pin" style={{ "--pin": band.colour }} aria-hidden="true" />
+            {band.short}
+          </span>
+        ))}
+      </div>
+      <div className="legend-group">
+        <span className="legend-title">Halo</span>
+        <span className="map-legend-item">
+          <span className="map-legend-size" aria-hidden="true" />
+          Money lost
         </span>
-      ))}
-      <span className="map-legend-item">
-        <span className="map-legend-size" aria-hidden="true" />
-        Bigger halo: more money lost
+      </div>
+      <div className="legend-group">
+        <span className="legend-title">Routes</span>
+        <span className="map-legend-item">
+          <span className="map-legend-line" aria-hidden="true" />
+          Arriving short
+        </span>
+        <span className="map-legend-item">
+          <span className="map-legend-line map-legend-line-selected" aria-hidden="true" />
+          Selected warehouse
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// D5: the money a warehouse lost, by pattern, counted like the map and the headline: each
+// pattern finding's loss, plus the product losses no pattern explains.
+function lossByPattern(findings) {
+  const totals = new Map();
+  for (const f of findings ?? []) {
+    const counts =
+      (f.level !== "product" && f.level !== "rule") ||
+      (f.level === "product" && (f.pattern === "unexplained" || f.pattern === "discovered"));
+    if (counts && f.value) totals.set(f.pattern, (totals.get(f.pattern) ?? 0) + f.value);
+  }
+  return [...totals.entries()]
+    .map(([pattern, value]) => ({ pattern, value }))
+    .sort((a, b) => b.value - a.value);
+}
+
+// "#2 of 5" as five small dots with the rank lit: the position reads at a glance.
+function RankMeter({ rank, count, label }) {
+  if (rank == null) return null;
+  return (
+    <div className="rank-meter" title={`${label}: #${rank} of ${count}`}>
+      <span className="rank-meter-label">{label}</span>
+      <span className="rank-meter-dots" aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+          <span key={i} className={`rank-dot${i + 1 === rank ? " is-on" : ""}`} />
+        ))}
       </span>
-      <span className="map-legend-item">
-        <span className="map-legend-line" aria-hidden="true" />
-        Transfers arriving short
-      </span>
-      <span className="map-legend-item">
-        <span className="map-legend-line map-legend-line-selected" aria-hidden="true" />
-        Routes of the selected warehouse
+      <span className="rank-meter-value">
+        #{rank}
+        <span className="map-rank-of"> of {count}</span>
       </span>
     </div>
   );
 }
 
-// The panel next to the map: one warehouse's losses, patterns, top risks, alerts and routes.
-function WarehouseSummary({ warehouse, routes, byId }) {
+// The panel next to the map (D5): one warehouse as a small analytics view. Its header steps to
+// the previous or next warehouse (ordered by money lost); then the loss and where it came from,
+// the key facts, how the site ranks for activity and loss per visit, its riskiest products and
+// any transfer routes arriving short.
+function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
   const { product } = useNames();
-  // How many warehouses have a rank, for "#2 of 5".
+  const id = warehouse.warehouse_id;
+  const { data: risks } = useApi(`/risk-scores?warehouse_id=${id}&limit=3`);
+  const { data: findings } = useApi(`/findings?warehouse_id=${id}&limit=500`);
+  const breakdown = useMemo(() => lossByPattern(findings), [findings]);
+  const breakdownTotal = breakdown.reduce((sum, b) => sum + b.value, 0);
   const rankedCount = [...byId.values()].filter((w) => w.activity_rank != null).length;
-  const { data: risks } = useApi(`/risk-scores?warehouse_id=${warehouse.warehouse_id}&limit=3`);
+  const position = order.indexOf(id);
+  const step = (delta) => onSelect(order[(position + delta + order.length) % order.length]);
   const shortRoutes = routes.filter(
-    (r) =>
-      r.short &&
-      (r.from_warehouse_id === warehouse.warehouse_id ||
-        r.to_warehouse_id === warehouse.warehouse_id),
+    (r) => r.short && (r.from_warehouse_id === id || r.to_warehouse_id === id),
   );
-  const nameOf = (id) => byId.get(id)?.name ?? id;
+  const nameOf = (wid) => byId.get(wid)?.name ?? wid;
 
   return (
-    <aside className="map-summary" aria-live="polite">
-      <p className="map-summary-kicker">{warehouse.city}</p>
-      <h3 className="map-summary-title">{warehouse.name ?? warehouse.warehouse_id}</h3>
+    <aside className="map-summary" aria-live="polite" key={id}>
+      <div className="summary-head">
+        <div className="summary-head-text">
+          <p className="map-summary-kicker">{warehouse.city}</p>
+          <h3 className="map-summary-title">{warehouse.name ?? id}</h3>
+        </div>
+        {order.length > 1 && (
+          <div className="summary-nav">
+            <button type="button" onClick={() => step(-1)} aria-label="Previous warehouse">
+              ‹
+            </button>
+            <span>
+              {position + 1}/{order.length}
+            </span>
+            <button type="button" onClick={() => step(1)} aria-label="Next warehouse">
+              ›
+            </button>
+          </div>
+        )}
+      </div>
+
+      {warehouse.loss_rate_rank === 1 && (
+        <span className="summary-flag">Loses the most for how busy it is</span>
+      )}
+
       <p className="map-summary-value">
         {formatMoney(warehouse.lost_value)} <span>lost</span>
       </p>
+
+      {breakdownTotal > 0 && (
+        <div className="summary-breakdown">
+          <div className="share-bar summary-share" role="img" aria-label="Loss by pattern">
+            {breakdown.map((b) => (
+              <span
+                key={b.pattern}
+                className="share-seg"
+                data-pattern={b.pattern}
+                style={{ flexGrow: b.value }}
+                title={`${patternLabel(b.pattern)}: ${formatMoney(b.value)}`}
+              />
+            ))}
+          </div>
+          <ul className="summary-rows">
+            {breakdown.map((b) => (
+              <li key={b.pattern}>
+                <span className="row-key" data-pattern={b.pattern}>
+                  {patternLabel(b.pattern)}
+                </span>
+                <span className="summary-num">{formatMoneyShort(b.value)}</span>
+                <span className="summary-sub">{formatPercent(b.value / breakdownTotal)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <dl className="map-facts">
         <div>
           <dt>Units lost</dt>
@@ -349,84 +472,56 @@ function WarehouseSummary({ warehouse, routes, byId }) {
         </div>
       </dl>
 
-      {/* T60: the site's activity and its rank among the warehouses, like a location-data
-          company's rankings. Loss per 1,000 visits keeps a busy site from being blamed just
-          for being busy. */}
+      {/* T60: how the site ranks among the warehouses, from estimated site activity. */}
       {warehouse.weekly_visits != null && (
-        <>
+        <section className="summary-section">
           <h4>Site activity</h4>
-          <dl className="map-facts">
-            <div>
-              <dt>Visits per week</dt>
-              <dd>{formatNumber(warehouse.weekly_visits)}</dd>
-            </div>
-            <div>
-              <dt>Busiest site rank</dt>
-              <dd>
-                #{warehouse.activity_rank} <span className="map-rank-of">of {rankedCount}</span>
-              </dd>
-            </div>
-            <div>
-              <dt>Lost per 1,000 visits</dt>
-              <dd>{formatMoney(warehouse.loss_per_1000_visits)}</dd>
-            </div>
-            <div>
-              <dt>Loss rate rank</dt>
-              <dd>
-                #{warehouse.loss_rate_rank} <span className="map-rank-of">of {rankedCount}</span>
-              </dd>
-            </div>
-          </dl>
-          <p className="muted small">
-            Estimated from anonymous visit data. A rank of #1 on loss rate means this site loses the
-            most for how busy it is.
+          <p className="summary-visits">
+            <strong>{formatNumber(warehouse.weekly_visits)}</strong> visits a week ·{" "}
+            {formatMoney(warehouse.loss_per_1000_visits)} lost per 1,000 visits
           </p>
-        </>
+          <RankMeter rank={warehouse.activity_rank} count={rankedCount} label="Busiest" />
+          <RankMeter rank={warehouse.loss_rate_rank} count={rankedCount} label="Loss rate" />
+          <p className="summary-footnote">Estimated from anonymous visit data.</p>
+        </section>
       )}
 
-      <h4>Loss patterns</h4>
-      {warehouse.patterns.length > 0 ? (
-        <ul className="map-list">
-          {warehouse.patterns.map((pattern) => (
-            <li key={pattern}>
-              <span className="chip" data-pattern={pattern}>
-                {patternLabel(pattern)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted small">No known pattern explains its losses.</p>
-      )}
-
-      <h4>Riskiest products, next 30 days</h4>
-      {risks?.length ? (
-        <ul className="map-list">
-          {risks.map((r) => (
-            <li key={r.product_id}>
-              <span>{product(r.product_id) ?? r.product_id}</span>
-              <strong>{formatPercent(r.risk_score)}</strong>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted small">No risk scores yet.</p>
-      )}
-
-      {shortRoutes.length > 0 && (
-        <>
-          <h4>Transfers arriving short</h4>
-          <ul className="map-list">
-            {shortRoutes.map((r) => (
-              <li key={`${r.from_warehouse_id}-${r.to_warehouse_id}`}>
-                <span>
-                  {nameOf(r.from_warehouse_id)} → {nameOf(r.to_warehouse_id)}
+      <section className="summary-section">
+        <h4>Riskiest products, next 30 days</h4>
+        {risks?.length ? (
+          <ul className="summary-risks">
+            {risks.map((r) => (
+              <li key={r.product_id}>
+                <span className="summary-risk-name">{product(r.product_id) ?? r.product_id}</span>
+                <span className="bar">
+                  <span>{formatPercent(r.risk_score)}</span>
+                  <span className="bar-track">
+                    <span className="bar-fill" style={{ width: formatPercent(r.risk_score) }} />
+                  </span>
                 </span>
-                <strong>{formatNumber(r.units_lost)} units</strong>
               </li>
             ))}
           </ul>
-        </>
+        ) : (
+          <p className="muted small">No risk scores yet.</p>
+        )}
+      </section>
+
+      {shortRoutes.length > 0 && (
+        <section className="summary-section">
+          <h4>Transfers arriving short</h4>
+          <ul className="summary-rows">
+            {shortRoutes.map((r) => (
+              <li key={`${r.from_warehouse_id}-${r.to_warehouse_id}`}>
+                <span className="row-key row-key-route">
+                  {nameOf(r.from_warehouse_id)} → {nameOf(r.to_warehouse_id)}
+                </span>
+                <span className="summary-num">{formatNumber(r.units_lost)}</span>
+                <span className="summary-sub">units</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </aside>
   );
