@@ -528,3 +528,21 @@ sites.
 - **Done when:** tests check every city pair has a saved road and that a road is turned around
   for the other direction; the dashboard build passes and the map shows roads, not straight
   lines.
+
+## Phase 19 — Premium redesign "Graphite & Signal" (added after T61)
+
+The dashboard grew three designs stacked on top of each other (the original soft look, a
+sportswear "athletic" layer with 169 override rules, then fixes on fixes), so spacing, radius,
+type and states drifted between sections. This phase rebuilds the look as one design system:
+a calm monochrome interface (near-black ink, layered greys, hairline borders), Geist and Geist
+Mono type with tabular numbers, one signature colour (signal orange) kept for risk, and a
+distinct visual language for agent output. No business logic, API or feature changes.
+
+| Step | What it builds |
+|---|---|
+| D1 | the design system (colour, type, space, radius, shadow and motion tokens, light and dark), a stylesheet rewritten from scratch over every existing component, and a refined header, navigation, hero and footer |
+| D2 | the overview: metric cards with real breakdowns and small charts from existing data |
+| D3 | tables: search, sortable columns and filter chips, in the browser on the loaded data |
+| D4 | the AI interface: answers, case files, agent notes, the run timeline and rule cards |
+| D5 | the map and its analytics panel |
+| D6 | motion, responsiveness and a final quality pass |
