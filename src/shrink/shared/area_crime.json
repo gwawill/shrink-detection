@@ -1,0 +1,82 @@
+{
+  "source": "FBI Crime Data Explorer, Uniform Crime Reporting Program (api.usa.gov/crime/fbi/cde)",
+  "measure": "Property crimes per 100,000 people",
+  "year": 2025,
+  "us_rate": 1551.9,
+  "us_coverage_pct": 96.7,
+  "fetched": "2026-11-30",
+  "cities": {
+    "Memphis": {
+      "state": "TN",
+      "agency": "Memphis Police Department",
+      "ori": "TNMPD0000",
+      "rate": 5029.4,
+      "ratio_to_us": 3.24,
+      "offenses": 30510,
+      "population": 606629
+    },
+    "Indianapolis": {
+      "state": "IN",
+      "agency": "Indianapolis Police Department",
+      "ori": "INIPD0000",
+      "rate": 2819.3,
+      "ratio_to_us": 1.82,
+      "offenses": 25475,
+      "population": 903574
+    },
+    "Reno": {
+      "state": "NV",
+      "agency": "Reno Police Department",
+      "ori": "NV0160100",
+      "rate": 2347.1,
+      "ratio_to_us": 1.51,
+      "offenses": 6714,
+      "population": 286060
+    },
+    "Allentown": {
+      "state": "PA",
+      "agency": "Allentown Police Department",
+      "ori": "PA0390100",
+      "rate": 1434.6,
+      "ratio_to_us": 0.92,
+      "offenses": 1829,
+      "population": 127494
+    },
+    "Dallas": {
+      "state": "TX",
+      "agency": "Dallas Police Department",
+      "ori": "TXDPD0000",
+      "rate": 3078.4,
+      "ratio_to_us": 1.98,
+      "offenses": 40981,
+      "population": 1331217
+    },
+    "Atlanta": {
+      "state": "GA",
+      "agency": "Atlanta Police Department",
+      "ori": "GAAPD0000",
+      "rate": 3119.2,
+      "ratio_to_us": 2.01,
+      "offenses": 16405,
+      "population": 525939
+    },
+    "Columbus": {
+      "state": "OH",
+      "agency": "Columbus Police Department",
+      "ori": "OHCOP0000",
+      "rate": 2540.1,
+      "ratio_to_us": 1.64,
+      "offenses": 23880,
+      "population": 940106
+    },
+    "Phoenix": {
+      "state": "AZ",
+      "agency": "Phoenix Police Department",
+      "ori": "AZ0072300",
+      "rate": 2052.6,
+      "ratio_to_us": 1.32,
+      "offenses": 34661,
+      "population": 1688662
+    }
+  }
+}
