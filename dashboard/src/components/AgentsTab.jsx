@@ -5,6 +5,7 @@ import { useNameText } from "../names";
 import { Status } from "./Panel";
 import RunDetail, { ConfidencePill, PatternChip, StatusPill, subjectLabel } from "./RunDetail";
 import { ShowMore, useFirstRows } from "./ShowMore";
+import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
 
 const REFRESH_MS = 10000;
 
@@ -17,7 +18,25 @@ export default function AgentsTab() {
   const [message, setMessage] = useState(null);
   const { data, error, loading } = useApi("/runs?limit=50", REFRESH_MS);
   const nameText = useNameText(); // T46
-  const rows = useFirstRows(data);
+  // D3: search what was investigated, filter by status, sort by time, subject or steps. (Hooks
+  // run before the early return below, as React requires.)
+  const table = useTable(data, {
+    searchText: (run) =>
+      [subjectLabel(run, nameText), run.kind, run.trigger, run.pattern ?? ""].join(" "),
+    filters: [
+      { key: "finished", label: "Finished", test: (run) => run.status === "finished" },
+      { key: "running", label: "Running", test: (run) => run.status === "running" },
+      { key: "unfinished", label: "Stopped early", test: (run) => run.status === "unfinished" },
+      { key: "failed", label: "Failed", test: (run) => run.status === "failed" },
+    ],
+    sorts: {
+      started: (run) => new Date(run.started_at).getTime(),
+      subject: (run) => subjectLabel(run, nameText),
+      steps: (run) => run.tool_calls,
+    },
+    defaultSort: { key: "started", direction: "desc" },
+  });
+  const rows = useFirstRows(table.rows);
 
   async function lookForPatterns() {
     setStarting(true);
@@ -54,23 +73,31 @@ export default function AgentsTab() {
         took. Refreshes every 10 seconds.
       </p>
       <Status loading={loading} error={error}>
-        {rows.total === 0 ? (
+        {table.total === 0 ? (
           <p className="muted">
             No agent runs yet. They appear after the daily Job, or when the live watcher picks up an
             alert.
           </p>
         ) : (
           <>
-            <table className="run-list">
+            <Toolbar table={table} placeholder="Search runs" noun="runs" />
+            {table.rows.length === 0 && <NoMatches table={table} />}
+            <table className="run-list" hidden={table.rows.length === 0}>
               <thead>
                 <tr>
-                  <th>Started</th>
-                  <th>Investigated</th>
+                  <SortHeader table={table} column="started">
+                    Started
+                  </SortHeader>
+                  <SortHeader table={table} column="subject">
+                    Investigated
+                  </SortHeader>
                   <th>Trigger</th>
                   <th>Status</th>
                   <th>Pattern</th>
                   <th>Confidence</th>
-                  <th className="right">Steps</th>
+                  <SortHeader table={table} column="steps" className="right">
+                    Steps
+                  </SortHeader>
                 </tr>
               </thead>
               <tbody>

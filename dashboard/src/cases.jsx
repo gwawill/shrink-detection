@@ -11,7 +11,8 @@ import { useNameText } from "./names";
 import RunDetail, { ConfidencePill } from "./components/RunDetail";
 
 const REFRESH_MS = 10000;
-const CaseContext = createContext({ caseFor: () => null, reload: () => {} });
+// Exported so a table can ask "is there a case for this row?" when filtering (D3).
+export const CaseContext = createContext({ caseFor: () => null, reload: () => {} });
 
 export function CaseProvider({ children }) {
   const { data, reload } = useApi("/cases?limit=500", REFRESH_MS);

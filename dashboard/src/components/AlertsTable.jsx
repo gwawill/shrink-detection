@@ -2,9 +2,10 @@ import { Fragment } from "react";
 import { useApi } from "../api";
 import { AgentResult } from "../cases";
 import { formatDateTime, formatPercent } from "../format";
-import { Place } from "../names";
+import { Place, useNames } from "../names";
 import { Status } from "./Panel";
 import { ShowMore, useFirstRows } from "./ShowMore";
+import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
 
 const REFRESH_MS = 10000;
 
@@ -20,7 +21,23 @@ function whatHappened(alert) {
 // where, what happened (and when), and the risk.
 export default function AlertsTable() {
   const { data, error, loading } = useApi("/alerts?limit=20", REFRESH_MS);
-  const rows = useFirstRows(data);
+  const { product, warehouse } = useNames();
+  // D3: search by place, filter by kind of event, sort by place, time or risk.
+  const table = useTable(data, {
+    searchText: (a) =>
+      [product(a.product_id), a.product_id, warehouse(a.warehouse_id), a.warehouse_id].join(" "),
+    filters: [
+      { key: "counted", label: "Short counts", test: (a) => a.event_type === "counted" },
+      { key: "adjusted", label: "Write-offs", test: (a) => a.event_type !== "counted" },
+    ],
+    sorts: {
+      where: (a) => `${warehouse(a.warehouse_id) ?? a.warehouse_id} ${product(a.product_id) ?? ""}`,
+      when: (a) => new Date(a.created_at).getTime(),
+      risk: (a) => a.risk_score,
+    },
+    defaultSort: { key: "when", direction: "desc" },
+  });
+  const rows = useFirstRows(table.rows);
   return (
     <>
       <p className="tab-intro">
@@ -29,16 +46,24 @@ export default function AlertsTable() {
         every 10 seconds.
       </p>
       <Status loading={loading} error={error}>
-        {rows.total === 0 ? (
+        {table.total === 0 ? (
           <p className="muted">No alerts yet. Run the live consumer to score new events.</p>
         ) : (
           <>
-            <table className="result-list">
+            <Toolbar table={table} placeholder="Search products or warehouses" noun="alerts" />
+            {table.rows.length === 0 && <NoMatches table={table} />}
+            <table className="result-list" hidden={table.rows.length === 0}>
               <thead>
                 <tr>
-                  <th>Where</th>
-                  <th>What happened</th>
-                  <th className="right">Risk</th>
+                  <SortHeader table={table} column="where">
+                    Where
+                  </SortHeader>
+                  <SortHeader table={table} column="when">
+                    What happened
+                  </SortHeader>
+                  <SortHeader table={table} column="risk" className="right">
+                    Risk
+                  </SortHeader>
                 </tr>
               </thead>
               <tbody>
