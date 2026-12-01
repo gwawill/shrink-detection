@@ -96,7 +96,6 @@ function Hero() {
   return (
     <section id="overview" className="hero">
       <div className="container">
-        <p className="hero-kicker">{brand.name} · Loss prevention</p>
         <h2 className="hero-title">Shrink detection</h2>
         <p className="hero-lede">{brand.tagline}</p>
         <SummaryCards />

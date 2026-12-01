@@ -20,6 +20,28 @@ export function formatDateTime(value) {
   });
 }
 
+// D2: how long ago something happened, the way people say it: "just now", "12 min ago",
+// "3 h ago", "5 days ago". Returns "–" when there is no time.
+export function formatAgo(value, now = Date.now()) {
+  if (!value) return "–";
+  const minutes = Math.max(0, Math.round((now - new Date(value).getTime()) / 60000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} h ago`;
+  return `${Math.round(hours / 24)} days ago`;
+}
+
+// "$121,428" -> "$121K", for tight spaces like chart labels.
+const compactMoney = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+export const formatMoneyShort = (value) => (value == null ? "–" : compactMoney.format(value));
+
 // Plain-English names for the detection patterns (T10).
 export const PATTERN_LABELS = {
   expensive_products: "Expensive products going missing",

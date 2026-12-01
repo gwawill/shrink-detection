@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AgentsTab from "./AgentsTab";
 import AlertsTable from "./AlertsTable";
 import ProductFindings from "./ProductFindings";
@@ -16,6 +16,20 @@ const TABS = [
 export default function DataTabs() {
   const [active, setActive] = useState(TABS[0].key);
   const { Table } = TABS.find((tab) => tab.key === active);
+
+  // D2: a link to "#risks" or "#alerts" (from the headline cards) opens that tab and scrolls to
+  // this section. The browser announces each change of "#..." with a "hashchange" event.
+  useEffect(() => {
+    const open = () => {
+      const key = window.location.hash.slice(1);
+      if (!TABS.some((tab) => tab.key === key)) return;
+      setActive(key);
+      document.getElementById("details")?.scrollIntoView({ behavior: "smooth" });
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
 
   return (
     <section className="panel">
