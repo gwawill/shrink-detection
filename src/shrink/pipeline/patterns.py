@@ -402,10 +402,20 @@ def false_alarms(findings: pd.DataFrame, answer_key: dict, true_products: set) -
         # "unexplained", or "discovered" once a manager adopts a rule that catches them (T41).
         expected_labels[s["S5"]["warehouse_id"]] = {"unexplained", "discovered"}
 
+    # S6, background theft (T64): no pattern explains it, so its products are rightly
+    # "unexplained" (or "discovered", if an adopted rule happens to catch them), anywhere.
+    background = {
+        (incident["warehouse_id"], incident["product_id"])
+        for incident in s.get("S6", {}).get("incidents", [])
+    }
+
     def product_is_true(row) -> bool:
-        return (row.warehouse_id, row.product_id) in true_products and row.pattern in (
-            expected_labels.get(row.warehouse_id, set())
-        )
+        pair = (row.warehouse_id, row.product_id)
+        if pair not in true_products:
+            return False
+        if row.pattern in expected_labels.get(row.warehouse_id, set()):
+            return True
+        return pair in background and row.pattern in {"unexplained", "discovered"}
 
     # An adopted rule's own finding (T41) is right when at least one loss it explained is a
     # real planted one.

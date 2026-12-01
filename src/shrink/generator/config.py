@@ -24,6 +24,11 @@ class GeneratorConfig:
     # agent. Its answer key goes to a separate file (hidden/answer_key_hidden.json).
     plant_hidden: bool = False
 
+    # Also plant S6, background outside theft at every warehouse, scaled by its city's real
+    # property-crime rate (T64). A simulated assumption for the risk model experiment, written
+    # into the public answer key. Only planted together with the four scenarios above.
+    plant_background_theft: bool = True
+
     # Delivery problems for Silver to clean up (T07): the share of events sent twice, and how
     # many broken rows to add for each data-quality reason.
     duplicate_rate: float = 0.002

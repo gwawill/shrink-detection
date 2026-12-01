@@ -278,3 +278,5 @@ free Crime Data Explorer API, and uses them in two clearly separated ways.
 - **SC-29 — Nothing else changes.** With background theft added, S1 to S5 and their answer keys
   are identical to before, the gap checks still pass, and detection's false alarms stay under
   10%.
+  S6 depends on each warehouse's real city on purpose, so SC-21 (same data, new names) holds
+  with S6 switched off; a brand whose warehouses are in cities without figures gets no S6.

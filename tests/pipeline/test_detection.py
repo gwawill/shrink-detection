@@ -51,8 +51,12 @@ SHRINK = GeneratorConfig(seed=11, days=90, n_products=20, spot_counts_per_wareho
 
 
 @pytest.fixture(scope="module")
-def scored():
-    dataset = generate(SHRINK)
+def dataset():
+    return generate(SHRINK)
+
+
+@pytest.fixture(scope="module")
+def scored(dataset):
     position = positions_for(dataset)
     findings = find_gap_findings(position)
     losses = planted_losses(dataset.answer_key, event_times(dataset))
@@ -79,6 +83,11 @@ def test_most_bad_receiving_losses_are_found(scored):
     assert s4["share_of_units_found"] >= 0.5
 
 
-def test_findings_are_only_at_theft_and_receiving_warehouses(scored):
+def test_findings_are_only_at_theft_and_receiving_warehouses_or_background_theft(scored, dataset):
+    """Gaps come from S1 (W3) and S4 (W5), plus S6 background theft at any warehouse (T64)."""
     findings, _, _ = scored
-    assert set(findings["warehouse_id"]) <= {"W3", "W5"}
+    s6 = next(s for s in dataset.answer_key["scenarios"] if s["scenario_id"] == "S6")
+    background = {(i["warehouse_id"], i["product_id"]) for i in s6["incidents"]}
+    elsewhere = findings[~findings["warehouse_id"].isin(["W3", "W5"])]
+    pairs = set(zip(elsewhere["warehouse_id"], elsewhere["product_id"], strict=True))
+    assert pairs <= background

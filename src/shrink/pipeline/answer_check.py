@@ -7,9 +7,13 @@ Only two planted scenarios make the books disagree with the shelf:
 find them in other ways.)
 
 When the secret fifth scenario is planted (T30), a third one does too:
-- S5 return fraud: returns are recorded that never happened.
+- S5 truck over-loading: more leaves on the trucks than the shipments record.
 Its answer key is a separate file; `load_answer_key` merges it in when it exists, so its gaps
 count as planted rather than as noise or false alarms.
+
+And S6, background outside theft (T64), a simulated assumption scaled by area crime: a unit or
+two taken now and then at every warehouse, with nothing recorded. It is in the public answer
+key, and unlike the others each of its incidents names its own warehouse.
 
 So at every other warehouse and product, gaps must be only small counting noise. At S1 and S4
 places, the gaps must add up to the planted losses, give or take that same noise.
@@ -69,6 +73,16 @@ def planted_losses(answer_key: dict, event_time_of: Mapping[str, pd.Timestamp]) 
             rows.append(
                 (
                     s5["warehouse_id"],
+                    incident["product_id"],
+                    pd.Timestamp(incident["time"]),
+                    incident["units"],
+                )
+            )
+    if "S6" in scenarios:  # background theft: every incident names its own warehouse
+        for incident in scenarios["S6"]["incidents"]:
+            rows.append(
+                (
+                    incident["warehouse_id"],
                     incident["product_id"],
                     pd.Timestamp(incident["time"]),
                     incident["units"],

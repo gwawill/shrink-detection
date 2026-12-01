@@ -12,8 +12,12 @@ from shrink.brand import NEUTRAL, parse_brand
 from shrink.generator import GeneratorConfig, generate
 from shrink.generator.world import CATEGORIES, style_code
 
-# Every planted scenario, including the secret fifth one, so SC-21 covers them all.
-SMALL = GeneratorConfig(days=60, n_products=40, live_days=2, plant_hidden=True)
+# Every planted scenario, including the secret fifth one, so SC-21 covers them all. S6,
+# background theft (T64), is switched off here: it depends on each warehouse's real city on
+# purpose, and a brand can put its warehouses in other cities. It has its own test below.
+SMALL = GeneratorConfig(
+    days=60, n_products=40, live_days=2, plant_hidden=True, plant_background_theft=False
+)
 
 TEST_BRAND = parse_brand(
     {
@@ -180,3 +184,13 @@ def test_an_unknown_city_without_coordinates_is_refused():
 def test_broken_coordinates_are_refused(warehouse, message):
     with pytest.raises(ValueError, match=message):
         parse_brand({"name": "Acme", "warehouses": [{"name": "Hub", "city": "Town", **warehouse}]})
+
+
+def test_background_theft_follows_the_city_not_the_brand_name():
+    """T64: S6 scales with each warehouse's city's real crime figures. The test brand's made-up
+    towns have none, so they get no background theft rather than a guessed amount."""
+    from dataclasses import replace
+
+    branded = generate(replace(SMALL, plant_background_theft=True), TEST_BRAND)
+    s6 = next(s for s in branded.answer_key["scenarios"] if s["scenario_id"] == "S6")
+    assert s6["warehouses"] == [] and s6["incidents"] == [] and s6["units_lost"] == 0

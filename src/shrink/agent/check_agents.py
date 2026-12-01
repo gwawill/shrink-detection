@@ -104,6 +104,8 @@ def choose_subjects(answer_key: dict, hidden: dict | None, quiet_pool: pd.DataFr
     """
     subjects, touched = [], set()
     for scenario in answer_key["scenarios"]:
+        if scenario["type"] not in EXPECTED_PATTERN:
+            continue  # S6 background theft (T64): spread thin, not a case for the agents
         warehouse = scenario.get("warehouse_id") or scenario["from_warehouse_id"]
         units: dict[str, int] = {}
         for incident in scenario["incidents"]:
@@ -125,6 +127,12 @@ def choose_subjects(answer_key: dict, hidden: dict | None, quiet_pool: pd.DataFr
         ):
             if warehouse:
                 touched |= {(warehouse, i["product_id"]) for i in scenario["incidents"]}
+        # S6 names the warehouse on each incident instead.
+        touched |= {
+            (i["warehouse_id"], i["product_id"])
+            for i in scenario["incidents"]
+            if "warehouse_id" in i
+        }
     pairs = zip(quiet_pool.warehouse_id, quiet_pool.product_id, strict=True)
     quiet = quiet_pool.loc[[pair not in touched for pair in pairs]]
     for n, row in enumerate(quiet.tail(3).itertuples(index=False), start=1):
