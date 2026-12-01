@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, insert
 from sqlalchemy.pool import StaticPool
 
 from shrink.api.app import create_app
+from shrink.api.map_data import _add_area_crime
 from shrink.db.models import (
     Alert,
     Base,
@@ -17,6 +18,7 @@ from shrink.db.models import (
     SiteActivity,
     Warehouse,
 )
+from shrink.shared.area_crime import load_area_crime
 
 
 def finding(finding_id, level, pattern, warehouse_id, value, units, **extra):
@@ -296,3 +298,59 @@ def test_routes_follow_real_roads_between_the_warehouses(client):
     # W3 (Reno) -> W1 (Memphis) is also a saved road, the other way round.
     back = routes[("W3", "W1")]
     assert abs(back["path"][0][1] - (-119.8138)) < 0.5  # starts in Reno
+
+
+def test_each_warehouse_has_its_city_crime_rate(client):
+    """T63: the real FBI figures saved by T62, matched by city, with source and year."""
+    saved = load_area_crime()
+    w1 = next(w for w in client.get("/map").json()["warehouses"] if w["warehouse_id"] == "W1")
+    crime = w1["area_crime"]
+    memphis = saved["cities"]["Memphis"]
+    assert crime["rate"] == memphis["rate"] and crime["ratio_to_us"] == memphis["ratio_to_us"]
+    assert crime["year"] == saved["year"] and crime["us_rate"] == saved["us_rate"]
+    assert crime["agency"] == "Memphis Police Department" and "FBI" in crime["source"]
+
+
+def test_a_city_without_figures_gets_no_crime_rate_and_no_reading():
+    """SC-28: no figures means nothing shown, never a guess."""
+    warehouses = [
+        {"warehouse_id": "W1", "city": "Nowhere", "loss_per_1000_visits": 50.0},
+        {"warehouse_id": "W2", "city": None, "loss_per_1000_visits": 10.0},
+    ]
+    _add_area_crime(warehouses, load_area_crime())
+    assert all(w["area_crime"] is None and w["area_reading"] is None for w in warehouses)
+
+
+def test_the_reading_points_outside_or_inside_by_loss_and_area_crime():
+    crime = {
+        "year": 2025,
+        "us_rate": 1000.0,
+        "source": "FBI",
+        "cities": {
+            city: {"rate": ratio * 1000, "ratio_to_us": ratio, "agency": f"{city} PD"}
+            for city, ratio in (("High", 3.0), ("Mid", 2.0), ("Low", 1.0), ("Low2", 0.9))
+        },
+    }
+    warehouses = [
+        {"warehouse_id": "W1", "city": "High", "loss_per_1000_visits": 900.0},  # lots, high crime
+        {"warehouse_id": "W2", "city": "Low", "loss_per_1000_visits": 800.0},  # lots, low crime
+        {"warehouse_id": "W3", "city": "Mid", "loss_per_1000_visits": 10.0},  # little lost
+        {"warehouse_id": "W4", "city": "Low2", "loss_per_1000_visits": 20.0},  # little lost
+        {"warehouse_id": "W5", "city": "High", "loss_per_1000_visits": None},  # no activity
+    ]
+    _add_area_crime(warehouses, crime)
+    readings = [w["area_reading"] for w in warehouses]
+    assert readings == ["outside", "inside", "low", "low", None]
+    assert warehouses[4]["area_crime"]["ratio_to_us"] == 3.0  # the rate still shows
+
+
+def test_one_site_alone_gets_no_reading():
+    crime = {
+        "year": 2025,
+        "us_rate": 1.0,
+        "source": "FBI",
+        "cities": {"A": {"rate": 2.0, "ratio_to_us": 2.0, "agency": "A PD"}},
+    }
+    warehouses = [{"warehouse_id": "W1", "city": "A", "loss_per_1000_visits": 5.0}]
+    _add_area_crime(warehouses, crime)
+    assert warehouses[0]["area_reading"] is None

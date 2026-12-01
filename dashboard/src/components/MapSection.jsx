@@ -392,6 +392,40 @@ function RankMeter({ rank, count, label }) {
   );
 }
 
+// T63: what each "outside or inside?" reading says. The API decides which one applies, by
+// comparing the site's loss per 1,000 visits and its area crime with the other warehouses.
+const AREA_READINGS = {
+  outside:
+    "High loss for its activity, in one of our higher-crime areas: check outside theft first " +
+    "(fences, gates, cameras).",
+  inside:
+    "High loss for its activity, in one of our lower-crime areas: look inside first (staff, " +
+    "process, paperwork).",
+  low: "Low loss for its activity, so the area is shown for context only.",
+};
+
+// T63: the city's real property-crime rate, set against the US average, with its source.
+function AreaContext({ crime, reading }) {
+  return (
+    <section className="summary-section">
+      <h4>Area context</h4>
+      <p className="summary-visits">
+        <strong>{formatNumber(Math.round(crime.rate))}</strong> property crimes per 100,000 people
+        · {crime.ratio_to_us.toFixed(1)}× the US average
+      </p>
+      {reading && (
+        <p className="area-reading" data-reading={reading}>
+          {AREA_READINGS[reading]}
+        </p>
+      )}
+      <p className="summary-footnote">
+        {crime.agency}, {crime.year}. Source: FBI Crime Data Explorer. A hint for where to look,
+        not a finding.
+      </p>
+    </section>
+  );
+}
+
 // The panel next to the map (D5): one warehouse as a small analytics view. Its header steps to
 // the previous or next warehouse (ordered by money lost); then the loss and where it came from,
 // the key facts, how the site ranks for activity and loss per visit, its riskiest products and
@@ -511,6 +545,11 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
             <RankMeter rank={warehouse.loss_rate_rank} count={rankedCount} label="Loss rate" />
             <p className="summary-footnote">Estimated from anonymous visit data.</p>
           </section>
+        )}
+
+        {/* T63: the real crime rate where the site is, as context for where to look first. */}
+        {warehouse.area_crime && (
+          <AreaContext crime={warehouse.area_crime} reading={warehouse.area_reading} />
         )}
 
         <section className="summary-section">

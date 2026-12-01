@@ -3740,6 +3740,24 @@ tbody tr.agent-row .agent-line.agent-none {
   font-size: 0.6875rem;
 }
 
+/* T63: the "outside or inside?" hint under the area crime rate. A quiet note with a thin rule,
+   not a warning: it is context, so it never uses the risk colour. */
+.area-reading {
+  margin: 0 0 var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-left: 2px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.area-reading[data-reading="outside"],
+.area-reading[data-reading="inside"] {
+  border-left-color: var(--text-2);
+  color: var(--text);
+}
+
 /* "#2 of 5" as a row of dots with the rank lit. */
 .rank-meter {
   display: grid;

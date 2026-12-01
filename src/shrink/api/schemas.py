@@ -94,6 +94,17 @@ class NamesOut(BaseModel):
     warehouses: dict[str, WarehouseNameOut]
 
 
+class AreaCrimeOut(BaseModel):
+    """The real property-crime rate where a warehouse is (T63, FR-43): context, not a finding."""
+
+    rate: float = Field(description="property crimes per 100,000 people in the city, for a year")
+    us_rate: float = Field(description="the same rate for the whole US, that year")
+    ratio_to_us: float = Field(description="rate divided by the US rate: 1.5 means 50% above")
+    year: int
+    agency: str = Field(description="the police department that reported the figures")
+    source: str
+
+
 class MapWarehouseOut(BaseModel):
     """One warehouse on the map (T52, FR-37)."""
 
@@ -120,6 +131,13 @@ class MapWarehouseOut(BaseModel):
         None, description="money lost divided by all its visits, times 1,000"
     )
     loss_rate_rank: int | None = Field(None, description="1 = the most lost per visit")
+    # T63: the area around the site, from real FBI figures.
+    area_crime: AreaCrimeOut | None = Field(None, description="empty if its city has no figures")
+    area_reading: Literal["outside", "inside", "low"] | None = Field(
+        None,
+        description="outside: high loss per visit in one of the higher-crime areas; inside: high "
+        "loss per visit in one of the lower-crime areas; low: low loss per visit",
+    )
 
 
 class MapRouteOut(BaseModel):

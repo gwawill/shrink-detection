@@ -8,13 +8,20 @@ to report still appears, with zeros, so the map always shows every site.
 Routes: every pair of warehouses that sent each other stock in the last 30 days (from
 `recent_events`), plus every route detection flagged for arriving short (its `route` findings).
 A route is `short` when detection flagged it; the map draws those in a warning colour.
+
+Area crime (T63): each warehouse's city's real property-crime rate, from the saved FBI figures,
+and a hint on whether to look outside or inside first. It is context for a person reading the
+map; detection, findings and the agents never use it (NFR-21).
 """
+
+from statistics import median
 
 from sqlalchemy import Engine, and_, func, select
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import aliased
 
 from shrink.db.models import Alert, Finding, RecentEvent, RiskScore, SiteActivity, Warehouse
+from shrink.shared.area_crime import city_crime, load_area_crime
 from shrink.shared.places import CITY_COORDINATES
 from shrink.shared.road_routes import load_road_routes, road_path
 
@@ -116,7 +123,49 @@ def map_warehouses(engine: Engine) -> list[dict]:
             }
         )
     _add_ranking(engine, result)
+    _add_area_crime(result, load_area_crime())
     return result
+
+
+def _add_area_crime(warehouses: list[dict], crime: dict) -> None:
+    """T63: give each warehouse its city's crime rate, and a hint on where to look first.
+
+    The hint compares each site with the other warehouses on the map, not with the US: big
+    cities are nearly all above the US average, so "above average" would say little. A site with
+    a loss per 1,000 visits at or above the middle of the map has a high loss; one in a city with
+    a crime ratio at or above the middle is in one of the higher-crime areas.
+    - high loss, higher-crime area: "outside" (check fences, gates and cameras first)
+    - high loss, lower-crime area: "inside" (check staff, process and paperwork first)
+    - low loss: "low"
+    Without both figures, or with fewer than two sites to compare, there is no hint."""
+    for warehouse in warehouses:
+        figures = city_crime(crime, warehouse.get("city"))
+        warehouse["area_crime"] = (
+            {
+                "rate": figures["rate"],
+                "us_rate": crime["us_rate"],
+                "ratio_to_us": figures["ratio_to_us"],
+                "year": crime["year"],
+                "agency": figures["agency"],
+                "source": crime["source"],
+            }
+            if figures
+            else None
+        )
+        warehouse["area_reading"] = None
+
+    both = [w for w in warehouses if w["area_crime"] and w.get("loss_per_1000_visits") is not None]
+    if len(both) < 2:
+        return
+    loss_middle = median(w["loss_per_1000_visits"] for w in both)
+    crime_middle = median(w["area_crime"]["ratio_to_us"] for w in both)
+    for warehouse in both:
+        if warehouse["loss_per_1000_visits"] < loss_middle:
+            warehouse["area_reading"] = "low"
+        elif warehouse["area_crime"]["ratio_to_us"] >= crime_middle:
+            warehouse["area_reading"] = "outside"
+        else:
+            warehouse["area_reading"] = "inside"
 
 
 def _add_ranking(engine: Engine, warehouses: list[dict]) -> None:
