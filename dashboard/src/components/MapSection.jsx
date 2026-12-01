@@ -127,6 +127,7 @@ export default function MapSection() {
           >
             <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
             <FitToWarehouses warehouses={warehouses} />
+            <FocusOn warehouse={selectedId ? byId.get(selectedId) : null} />
             <NoLeafletCredit />
             {/* One line per pair of warehouses, along real roads (T61). Drawn in three layers so
                 the important ones end up on top: faint background routes, then the selected
@@ -278,6 +279,19 @@ function RouteLine({ pair, byId, selectedId }) {
 // So this asks it to measure again ("invalidateSize") before fitting, and repeats both
 // whenever the box changes size, which a ResizeObserver (a browser feature that reports size
 // changes) tells it.
+// When a warehouse is picked (by its pin or the panel's arrows), the map glides to it, so its
+// pin is always in view. Only the centre moves; the zoom stays as the person left it.
+function FocusOn({ warehouse }) {
+  const map = useMap();
+  const lat = warehouse?.latitude;
+  const lng = warehouse?.longitude;
+  useEffect(() => {
+    if (lat == null || lng == null) return;
+    map.panTo([lat, lng], { animate: true, duration: 0.6, easeLinearity: 0.25 });
+  }, [map, lat, lng]);
+  return null;
+}
+
 function FitToWarehouses({ warehouses }) {
   const map = useMap();
   const key = warehouses.map((w) => w.warehouse_id).join(",");
@@ -387,7 +401,14 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
   const id = warehouse.warehouse_id;
   const { data: risks } = useApi(`/risk-scores?warehouse_id=${id}&limit=3`);
   const { data: findings } = useApi(`/findings?warehouse_id=${id}&limit=500`);
-  const breakdown = useMemo(() => lossByPattern(findings), [findings]);
+  // While the next warehouse loads, the hooks still hold the previous one's rows: keep only
+  // rows that belong to this warehouse, so nothing from the last one flashes up (D6).
+  const ownFindings = useMemo(
+    () => (findings ?? []).filter((f) => f.warehouse_id === id),
+    [findings, id],
+  );
+  const ownRisks = (risks ?? []).filter((r) => r.warehouse_id === id);
+  const breakdown = useMemo(() => lossByPattern(ownFindings), [ownFindings]);
   const breakdownTotal = breakdown.reduce((sum, b) => sum + b.value, 0);
   const rankedCount = [...byId.values()].filter((w) => w.activity_rank != null).length;
   const position = order.indexOf(id);
@@ -398,132 +419,138 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
   const nameOf = (wid) => byId.get(wid)?.name ?? wid;
 
   return (
-    <aside className="map-summary" aria-live="polite" key={id}>
-      <div className="summary-head">
-        <div className="summary-head-text">
-          <p className="map-summary-kicker">{warehouse.city}</p>
-          <h3 className="map-summary-title">{warehouse.name ?? id}</h3>
-        </div>
-        {order.length > 1 && (
-          <div className="summary-nav">
-            <button type="button" onClick={() => step(-1)} aria-label="Previous warehouse">
-              ‹
-            </button>
-            <span>
-              {position + 1}/{order.length}
-            </span>
-            <button type="button" onClick={() => step(1)} aria-label="Next warehouse">
-              ›
-            </button>
+    <aside className="map-summary" aria-live="polite">
+      <div className="summary-body" key={id}>
+        <div className="summary-head">
+          <div className="summary-head-text">
+            <p className="map-summary-kicker">{warehouse.city}</p>
+            <h3 className="map-summary-title">{warehouse.name ?? id}</h3>
           </div>
+          {order.length > 1 && (
+            <div className="summary-nav">
+              <button type="button" onClick={() => step(-1)} aria-label="Previous warehouse">
+                ‹
+              </button>
+              <span>
+                {position + 1}/{order.length}
+              </span>
+              <button type="button" onClick={() => step(1)} aria-label="Next warehouse">
+                ›
+              </button>
+            </div>
+          )}
+        </div>
+
+        {warehouse.loss_rate_rank === 1 && (
+          <span className="summary-flag">Loses the most for how busy it is</span>
+        )}
+
+        <p className="map-summary-value">
+          {formatMoney(warehouse.lost_value)} <span>lost</span>
+        </p>
+
+        {breakdownTotal > 0 && (
+          <div className="summary-breakdown">
+            <div className="share-bar summary-share" role="img" aria-label="Loss by pattern">
+              {breakdown.map((b) => (
+                <span
+                  key={b.pattern}
+                  className="share-seg"
+                  data-pattern={b.pattern}
+                  style={{ flexGrow: b.value }}
+                  title={`${patternLabel(b.pattern)}: ${formatMoney(b.value)}`}
+                />
+              ))}
+            </div>
+            <ul className="summary-rows">
+              {breakdown.map((b) => (
+                <li key={b.pattern}>
+                  <span
+                    className="row-key"
+                    data-pattern={b.pattern}
+                    title={patternLabel(b.pattern)}
+                  >
+                    {patternShort(b.pattern)}
+                  </span>
+                  <span className="summary-num">{formatMoneyShort(b.value)}</span>
+                  <span className="summary-sub">{formatPercent(b.value / breakdownTotal)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <dl className="map-facts">
+          <div>
+            <dt>Units lost</dt>
+            <dd>{formatNumber(warehouse.lost_units)}</dd>
+          </div>
+          <div>
+            <dt>Products short</dt>
+            <dd>{formatNumber(warehouse.findings)}</dd>
+          </div>
+          <div>
+            <dt>Live alerts</dt>
+            <dd>{formatNumber(warehouse.alerts)}</dd>
+          </div>
+          <div>
+            <dt>Highest risk</dt>
+            <dd>{warehouse.top_risk == null ? "–" : formatPercent(warehouse.top_risk)}</dd>
+          </div>
+        </dl>
+
+        {/* T60: how the site ranks among the warehouses, from estimated site activity. */}
+        {warehouse.weekly_visits != null && (
+          <section className="summary-section">
+            <h4>Site activity</h4>
+            <p className="summary-visits">
+              <strong>{formatNumber(warehouse.weekly_visits)}</strong> visits a week ·{" "}
+              {formatMoney(warehouse.loss_per_1000_visits)} lost per 1,000 visits
+            </p>
+            <RankMeter rank={warehouse.activity_rank} count={rankedCount} label="Busiest" />
+            <RankMeter rank={warehouse.loss_rate_rank} count={rankedCount} label="Loss rate" />
+            <p className="summary-footnote">Estimated from anonymous visit data.</p>
+          </section>
+        )}
+
+        <section className="summary-section">
+          <h4>Riskiest products, next 30 days</h4>
+          {ownRisks.length ? (
+            <ul className="summary-risks">
+              {ownRisks.map((r) => (
+                <li key={r.product_id}>
+                  <span className="summary-risk-name">{product(r.product_id) ?? r.product_id}</span>
+                  <span className="bar">
+                    <span>{formatPercent(r.risk_score)}</span>
+                    <span className="bar-track">
+                      <span className="bar-fill" style={{ width: formatPercent(r.risk_score) }} />
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted small">No risk scores yet.</p>
+          )}
+        </section>
+
+        {shortRoutes.length > 0 && (
+          <section className="summary-section">
+            <h4>Transfers arriving short</h4>
+            <ul className="summary-rows">
+              {shortRoutes.map((r) => (
+                <li key={`${r.from_warehouse_id}-${r.to_warehouse_id}`}>
+                  <span className="row-key row-key-route">
+                    {nameOf(r.from_warehouse_id)} → {nameOf(r.to_warehouse_id)}
+                  </span>
+                  <span className="summary-num">{formatNumber(r.units_lost)}</span>
+                  <span className="summary-sub">units</span>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
-
-      {warehouse.loss_rate_rank === 1 && (
-        <span className="summary-flag">Loses the most for how busy it is</span>
-      )}
-
-      <p className="map-summary-value">
-        {formatMoney(warehouse.lost_value)} <span>lost</span>
-      </p>
-
-      {breakdownTotal > 0 && (
-        <div className="summary-breakdown">
-          <div className="share-bar summary-share" role="img" aria-label="Loss by pattern">
-            {breakdown.map((b) => (
-              <span
-                key={b.pattern}
-                className="share-seg"
-                data-pattern={b.pattern}
-                style={{ flexGrow: b.value }}
-                title={`${patternLabel(b.pattern)}: ${formatMoney(b.value)}`}
-              />
-            ))}
-          </div>
-          <ul className="summary-rows">
-            {breakdown.map((b) => (
-              <li key={b.pattern}>
-                <span className="row-key" data-pattern={b.pattern} title={patternLabel(b.pattern)}>
-                  {patternShort(b.pattern)}
-                </span>
-                <span className="summary-num">{formatMoneyShort(b.value)}</span>
-                <span className="summary-sub">{formatPercent(b.value / breakdownTotal)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <dl className="map-facts">
-        <div>
-          <dt>Units lost</dt>
-          <dd>{formatNumber(warehouse.lost_units)}</dd>
-        </div>
-        <div>
-          <dt>Products short</dt>
-          <dd>{formatNumber(warehouse.findings)}</dd>
-        </div>
-        <div>
-          <dt>Live alerts</dt>
-          <dd>{formatNumber(warehouse.alerts)}</dd>
-        </div>
-        <div>
-          <dt>Highest risk</dt>
-          <dd>{warehouse.top_risk == null ? "–" : formatPercent(warehouse.top_risk)}</dd>
-        </div>
-      </dl>
-
-      {/* T60: how the site ranks among the warehouses, from estimated site activity. */}
-      {warehouse.weekly_visits != null && (
-        <section className="summary-section">
-          <h4>Site activity</h4>
-          <p className="summary-visits">
-            <strong>{formatNumber(warehouse.weekly_visits)}</strong> visits a week ·{" "}
-            {formatMoney(warehouse.loss_per_1000_visits)} lost per 1,000 visits
-          </p>
-          <RankMeter rank={warehouse.activity_rank} count={rankedCount} label="Busiest" />
-          <RankMeter rank={warehouse.loss_rate_rank} count={rankedCount} label="Loss rate" />
-          <p className="summary-footnote">Estimated from anonymous visit data.</p>
-        </section>
-      )}
-
-      <section className="summary-section">
-        <h4>Riskiest products, next 30 days</h4>
-        {risks?.length ? (
-          <ul className="summary-risks">
-            {risks.map((r) => (
-              <li key={r.product_id}>
-                <span className="summary-risk-name">{product(r.product_id) ?? r.product_id}</span>
-                <span className="bar">
-                  <span>{formatPercent(r.risk_score)}</span>
-                  <span className="bar-track">
-                    <span className="bar-fill" style={{ width: formatPercent(r.risk_score) }} />
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted small">No risk scores yet.</p>
-        )}
-      </section>
-
-      {shortRoutes.length > 0 && (
-        <section className="summary-section">
-          <h4>Transfers arriving short</h4>
-          <ul className="summary-rows">
-            {shortRoutes.map((r) => (
-              <li key={`${r.from_warehouse_id}-${r.to_warehouse_id}`}>
-                <span className="row-key row-key-route">
-                  {nameOf(r.from_warehouse_id)} → {nameOf(r.to_warehouse_id)}
-                </span>
-                <span className="summary-num">{formatNumber(r.units_lost)}</span>
-                <span className="summary-sub">units</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
     </aside>
   );
 }
