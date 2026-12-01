@@ -141,9 +141,15 @@ function CaseFile({ caseFile }) {
         <PatternChip pattern={caseFile.pattern} />
         <ConfidencePill level={caseFile.confidence} />
       </div>
+      {/* D4: the case file reads like a brief: the conclusion, why the agent is this sure, the
+          evidence it cites, how the critic's objections were settled, and what to do next. */}
+      <h4 className="case-label">Likely cause</h4>
       <p className="case-cause">{nameText(caseFile.likely_cause)}</p>
       {caseFile.confidence_reason && (
-        <p className="muted small">Why this confidence: {nameText(caseFile.confidence_reason)}</p>
+        <div className="case-why">
+          <span className="case-why-label">Why this confidence</span>
+          {nameText(caseFile.confidence_reason)}
+        </div>
       )}
       {caseFile.evidence?.length > 0 && (
         <>
@@ -155,10 +161,17 @@ function CaseFile({ caseFile }) {
           </ul>
         </>
       )}
+      {caseFile.objections_answered && (
+        <>
+          <h4>Critic's objections</h4>
+          <p className="case-objections">{nameText(caseFile.objections_answered)}</p>
+        </>
+      )}
       {caseFile.next_action && (
-        <p className="next-action">
-          <strong>Next action:</strong> {nameText(caseFile.next_action)}
-        </p>
+        <div className="next-action">
+          <span className="next-action-label">Recommended next step</span>
+          {nameText(caseFile.next_action)}
+        </div>
       )}
     </section>
   );
@@ -171,6 +184,17 @@ const STEP_KIND = {
   error: "hit an error",
 };
 
+// D4: which kind of agent took a step, for the coloured chip on each step: the team's lead
+// (coordinator), its reviewer (critic), its four specialists, or a single agent working alone.
+const SPECIALISTS = new Set(["theft", "writeoffs", "transfers", "receiving"]);
+
+function agentRole(agent) {
+  if (agent === "coordinator") return "lead";
+  if (agent === "critic") return "critic";
+  if (SPECIALISTS.has(agent)) return "specialist";
+  return "solo";
+}
+
 function StepLine({ step }) {
   const nameText = useNameText();
   const label = step.result_summary?.match(/^\[step \d+\]/)?.[0];
@@ -178,8 +202,8 @@ function StepLine({ step }) {
   return (
     <li className={`step step-${step.kind}`}>
       <div className="step-head">
+        <span className={`agent-chip agent-role-${agentRole(step.agent)}`}>{step.agent}</span>
         <span className="step-round">Round {step.round}</span>
-        <span className="muted small">{step.agent}</span>
         {label && <span className="step-label">{label}</span>}
       </div>
       <p>

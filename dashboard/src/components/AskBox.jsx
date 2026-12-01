@@ -9,6 +9,25 @@ const EXAMPLES = [
   "Why do counts at W5 come up short after supplier deliveries?",
 ];
 
+// D4: turns citations in the answer, like "[2]" or "[1, 3]", into small numbered markers that
+// match the numbered sources underneath.
+function withCitations(text) {
+  if (typeof text !== "string") return text;
+  return text.split(/(\[\d+(?:\s*,\s*\d+)*\])/g).map((part, index) => {
+    const numbers = part.match(/^\[(.+)\]$/)?.[1].split(/\s*,\s*/);
+    if (!numbers) return part;
+    return (
+      <span className="cites" key={index}>
+        {numbers.map((n) => (
+          <sup className="cite" key={n}>
+            {n}
+          </sup>
+        ))}
+      </span>
+    );
+  });
+}
+
 // Ask in plain English (T16). The answer comes only from the data, with numbered sources.
 export default function AskBox() {
   const [question, setQuestion] = useState("");
@@ -64,13 +83,31 @@ export default function AskBox() {
         ))}
       </div>
       {busy && (
-        <p className="muted thinking">Thinking… the first question can take about 15 seconds.</p>
+        <div className="answer answer-pending" aria-live="polite">
+          <p className="thinking">Reading the notes and findings…</p>
+          <span className="skeleton" />
+          <span className="skeleton" />
+          <p className="muted small">The first question can take about 15 seconds.</p>
+        </div>
       )}
       {error && <p className="error">{error}</p>}
       {answer && !busy && (
-        <div className="answer">
-          <span className="answer-label">Answer</span>
-          <p className="answer-text">{nameText(answer.answer)}</p>
+        <div className={`answer${answer.dont_know ? " answer-unknown" : ""}`}>
+          <div className="answer-head">
+            <span className="answer-label">{answer.dont_know ? "No answer" : "AI answer"}</span>
+            {!answer.dont_know && cited.length > 0 && (
+              <span className="answer-grounded">
+                Grounded in {cited.length} source{cited.length === 1 ? "" : "s"}
+              </span>
+            )}
+          </div>
+          <p className="answer-text">{withCitations(nameText(answer.answer))}</p>
+          {answer.dont_know && (
+            <p className="muted small">
+              The answer step only uses the notes and findings it finds, so it says so rather than
+              guess. Try naming a warehouse or a product.
+            </p>
+          )}
           {cited.length > 0 && (
             <ol className="sources">
               {cited.map((s) => (

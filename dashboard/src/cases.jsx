@@ -77,14 +77,16 @@ export function AgentResult({ type, id }) {
   );
   const note = message && <p className="agent-message">{message}</p>;
 
+  // D4: not investigated yet: one quiet line with an AI action, instead of a full strip.
   if (!found) {
     return (
       <>
         <div className="agent-line agent-none">
-          <span>Agent: not investigated yet</span>
+          <span className="agent-none-text">Not investigated yet</span>
           {shownRun === null && (
-            <button type="button" className="agent-more" disabled={busy} onClick={() => ask(false)}>
-              {busy ? "Starting…" : "Investigate"}
+            <button type="button" className="ai-button" disabled={busy} onClick={() => ask(false)}>
+              <span className="ai-spark" aria-hidden="true" />
+              {busy ? "Starting…" : "Investigate with AI"}
             </button>
           )}
         </div>
@@ -94,30 +96,34 @@ export function AgentResult({ type, id }) {
     );
   }
 
+  // D4: the agent's conclusion, read top to bottom: who said it and how sure, what it found,
+  // and what to do next.
   return (
     <>
       <div className="agent-line">
-        <div className="agent-text">
-          <p className="agent-cause">
-            <span className="agent-tag">Agent</span>
-            {nameText(found.likely_cause)}
-          </p>
-          {found.next_action && (
-            <p className="agent-next">
-              <strong>Next:</strong> {nameText(found.next_action)}
-            </p>
-          )}
+        <div className="agent-head">
+          <span className="agent-tag">Agent</span>
+          <ConfidencePill level={found.confidence} />
           {found.status !== "finished" && (
-            <p className="muted small">The agent stopped early, so this is only partly checked.</p>
+            <span className="agent-partial" title="The agent stopped early">
+              Partly checked
+            </span>
           )}
         </div>
-        <div className="agent-side">
-          <ConfidencePill level={found.confidence} />
+        <p className="agent-cause">{nameText(found.likely_cause)}</p>
+        <div className="agent-foot">
+          {found.next_action ? (
+            <p className="agent-next">
+              <span className="agent-next-label">Next</span>
+              {nameText(found.next_action)}
+            </p>
+          ) : (
+            <span />
+          )}
           {shownRun === null && (
-            <button type="button" className="agent-more" onClick={() => setShownRun(found.run_id)}>
-              {/* T48: the athletic style shows a text link instead of a small button. */}
-              <span className="label-default">Evidence ▸</span>
-              <span className="label-athletic">See evidence →</span>
+            <button type="button" className="agent-link" onClick={() => setShownRun(found.run_id)}>
+              See evidence
+              <span aria-hidden="true">→</span>
             </button>
           )}
         </div>
