@@ -2600,3 +2600,161 @@ tr.clickable:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- 18. Fixes after the first look (D1) -------------------------------------------------- */
+
+/* Pattern cards are narrow: the agent note stacks (text on top, confidence and link below)
+   instead of squeezing into two columns. */
+.pattern .agent-line {
+  grid-template-columns: 1fr;
+  gap: var(--s-3);
+}
+
+.pattern .agent-side {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pattern .agent-cause {
+  -webkit-line-clamp: 3;
+}
+
+/* The loss is the card's headline. ".pattern p" is more specific than ".pattern-value" alone,
+   so this rule names both. */
+.pattern .pattern-value {
+  color: var(--text);
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.pattern .pattern-value span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+/* Inside tables the agent note is lighter: a soft grey strip with the violet edge, so a list
+   of ten rows does not become a wall of boxes. */
+tbody tr.agent-row .agent-line {
+  padding: 8px 12px 8px 16px;
+  border-color: transparent;
+  background: var(--surface-2);
+}
+
+tbody tr.agent-row .agent-line.agent-none {
+  padding: 4px 6px 4px 14px;
+  border: 0;
+  background: transparent;
+}
+
+/* In the risk list the warehouse repeats on many rows; it steps back so the product leads. */
+.risk-list td:nth-child(2) {
+  color: var(--muted);
+}
+
+/* The tabs: a compact segmented control with a clearly marked active tab. */
+.tabs {
+  width: fit-content;
+}
+
+.tab {
+  flex: 0 0 auto;
+}
+
+.tab-active {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tab-active:hover {
+  color: var(--on-accent);
+}
+
+/* ---- 19. Pattern card layout fix (D1) ----------------------------------------------------- */
+
+/* Four narrow columns left too little room for the agent note, so the cards sit two by two:
+   each gets twice the width for its text, evidence and the agent's conclusion. */
+.pattern-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+
+/* The note's column may shrink to the card's width ("minmax(0, ...)"); without it, the
+   confidence tag and the button, which never wrap, pushed it wider than the card. */
+.pattern .agent-line {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.agent-side {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .pattern-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- 20. Wide tables never get cut off (D1) ----------------------------------------------- */
+
+/* A table wider than its frame scrolls sideways inside it, instead of being clipped. */
+[role="tabpanel"] {
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+/* The agent log has seven columns: long run titles wrap onto two lines so the table fits, and
+   the short columns stay tight. */
+.run-list td:nth-child(2) {
+  min-width: 220px;
+  white-space: normal;
+  line-height: 1.4;
+}
+
+.run-list th,
+.run-list td {
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.run-list td:first-child {
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+}
+
+.run-list td:nth-child(3) {
+  color: var(--muted);
+}
+
+.run-list .chip {
+  white-space: nowrap;
+}
+
+/* ---- 21. A pattern card with its evidence open (D1) --------------------------------------- */
+
+/* Cards keep their own height instead of stretching to match the tallest one in their row. */
+.pattern-grid {
+  align-items: start;
+}
+
+/* While a card shows its evidence (the case file and the step timeline), it takes the whole
+   row: the timeline gets room to read, and no neighbour is stretched beside it. ":has()" lets
+   the card react to what it contains. */
+.pattern:has(.agent-detail) {
+  grid-column: 1 / -1;
+  transform: none;
+}
+
+.pattern:has(.agent-detail):hover {
+  transform: none;
+}
+
+.pattern .agent-detail {
+  margin-top: var(--s-2);
+}
