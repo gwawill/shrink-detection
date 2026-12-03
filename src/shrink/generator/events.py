@@ -19,7 +19,7 @@ from datetime import datetime, time, timedelta
 import numpy as np
 import pandas as pd
 
-from shrink.generator.background import build_background_key, steal_in_background
+from shrink.generator.break_ins import build_break_in_key, plant_break_ins
 from shrink.generator.config import GeneratorConfig
 from shrink.generator.hidden import build_hidden_key, make_hidden_plan, overload_shipments
 from shrink.generator.scenarios import (
@@ -400,11 +400,9 @@ def simulate_events(
     # its own random numbers, so nothing above changes when it is switched on.
     hidden_plan = make_hidden_plan(cfg, world) if cfg.plant_hidden else None
     stolen = overload_shipments(cfg, world, hidden_plan, events) if hidden_plan else {}
-    # S6 (T64): background outside theft, scaled by area crime. A simulated assumption, planted
-    # last with its own random numbers, so S1 to S5 stay exactly as they were.
-    background = (
-        steal_in_background(cfg, world, events) if shrink and cfg.plant_background_theft else None
-    )
+    # S6 (T66): rare break-ins, more often in higher-crime cities. A simulated assumption,
+    # planted last with its own random numbers, so S1 to S5 stay exactly as they were.
+    break_ins = plant_break_ins(cfg, world, events) if shrink and cfg.plant_break_ins else None
     # A stable sort keeps same-second events in the order they were applied.
     events = events.sort_values("event_time", kind="stable").reset_index(drop=True)
     events.insert(0, "event_id", [f"EV{i:07d}" for i in range(1, len(events) + 1)])
@@ -413,8 +411,8 @@ def simulate_events(
     if shrink:
         row_to_event_id = dict(zip(events["_row"], events["event_id"], strict=True))
         answer_key = build_answer_key(cfg, world, shrink, log, events, row_to_event_id)
-        if background is not None:
-            answer_key["scenarios"].append(build_background_key(cfg, world, background))
+        if break_ins is not None:
+            answer_key["scenarios"].append(build_break_in_key(cfg, world, break_ins))
     hidden_key = build_hidden_key(cfg, world, hidden_plan, events, stolen) if hidden_plan else None
 
     # History is everything before the first live business day (05:00 on day `cfg.days`).

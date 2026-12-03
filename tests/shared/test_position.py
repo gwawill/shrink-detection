@@ -8,7 +8,12 @@ from positions import positions_for
 from replay import gaps_by_pair
 
 from shrink.generator import GeneratorConfig, generate
-from shrink.pipeline.answer_check import NOISE_TOLERANCE, check_gaps, planted_losses
+from shrink.pipeline.answer_check import (
+    NOISE_TOLERANCE,
+    check_gaps,
+    planted_losses,
+    visible_losses,
+)
 from shrink.shared.position import POSITION_COLUMNS, daily_position
 
 
@@ -136,10 +141,11 @@ def test_answer_check_passes_on_generated_data(dataset, position):
 
 
 def test_answer_check_notices_a_missing_loss(dataset, position):
-    """If the answer key forgot a big loss, the check must fail."""
+    """If the answer key forgot a big loss, the check must fail. Only a loss a count could
+    see counts here: a break-in on the last night (T66) is first counted in the live days."""
     time_of = dict(zip(dataset.events["event_id"], dataset.events["event_time"], strict=True))
     losses = planted_losses(dataset.answer_key, time_of)
-    biggest_pair = losses.groupby(["warehouse_id", "product_id"])["units"].sum().idxmax()
+    biggest_pair = visible_losses(position, losses).idxmax()
     without = losses[
         (losses["warehouse_id"] != biggest_pair[0]) | (losses["product_id"] != biggest_pair[1])
     ]

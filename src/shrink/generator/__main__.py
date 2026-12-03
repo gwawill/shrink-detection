@@ -53,7 +53,7 @@ def main(argv: list[str] | None = None) -> None:
             f"{s['units_lost']:>5} units  ${s['value_lost']:>10,.2f}"
         )
     if any(s["scenario_id"] == "S6" for s in (dataset.answer_key or {}).get("scenarios", [])):
-        print("S6 is a simulated assumption: more area crime means more outside theft (T64)")
+        print("S6 is a simulated assumption: more area crime means more break-ins (T66)")
     if dataset.hidden_key:
         # Only that it exists: its details stay in the file, away from the screen.
         print("S5 hidden scenario planted (details in hidden/answer_key_hidden.json)")

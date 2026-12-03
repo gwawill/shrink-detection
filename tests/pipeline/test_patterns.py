@@ -65,16 +65,16 @@ def test_false_alarms_are_under_ten_percent(t10):
 
 
 def test_product_findings_are_explained(t10):
-    """Every product finding is explained by a pattern, except background theft (S6, T64):
-    no pattern explains it, so it is rightly left "unexplained"."""
+    """Every product finding is explained by a pattern, except break-ins (S6, T66): no
+    pattern explains them, so they are rightly left "unexplained"."""
     dataset, findings, _ = t10
     s6 = next(s for s in dataset.answer_key["scenarios"] if s["scenario_id"] == "S6")
-    background = {(i["warehouse_id"], i["product_id"]) for i in s6["incidents"]}
+    broken_into = {(i["warehouse_id"], i["product_id"]) for i in s6["incidents"]}
     product = findings[findings["level"] == "product"]
     assert len(product) > 0
     unexplained = product[product["pattern"] == "unexplained"]
     pairs = set(zip(unexplained["warehouse_id"], unexplained["product_id"], strict=True))
-    assert pairs <= background
+    assert pairs <= broken_into
 
 
 def test_every_pattern_finding_has_a_size(t10):

@@ -105,7 +105,7 @@ def choose_subjects(answer_key: dict, hidden: dict | None, quiet_pool: pd.DataFr
     subjects, touched = [], set()
     for scenario in answer_key["scenarios"]:
         if scenario["type"] not in EXPECTED_PATTERN:
-            continue  # S6 background theft (T64): spread thin, not a case for the agents
+            continue  # S6 break-ins (T66): a security note explains them; not a case for the agents
         warehouse = scenario.get("warehouse_id") or scenario["from_warehouse_id"]
         units: dict[str, int] = {}
         for incident in scenario["incidents"]:

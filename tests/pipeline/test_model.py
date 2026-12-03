@@ -26,11 +26,11 @@ from shrink.pipeline.model import (
     train,
 )
 
-# S6, background theft (T64), is off here: with only 40 products the test month holds so few
-# losses that S6's thin, scattered ones make SC-3's "3 times random" swing with luck. The full
-# dataset keeps it, and T65 tests the model with it.
+# S6, break-ins (T66), is off here: with only 40 products the test month holds so few losses
+# that one break-in can make SC-3's "3 times random" swing with luck. The full dataset keeps
+# them.
 CFG = GeneratorConfig(
-    seed=11, days=150, n_products=40, spot_counts_per_warehouse=6, plant_background_theft=False
+    seed=11, days=150, n_products=40, spot_counts_per_warehouse=6, plant_break_ins=False
 )
 
 

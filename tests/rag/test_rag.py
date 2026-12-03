@@ -25,14 +25,16 @@ def briefs(dataset):
     return make_briefs(dataset.answer_key, dataset.world.products, dataset.world.warehouses, 42)
 
 
-def test_briefs_cover_every_scenario_plus_noise_and_procedures(briefs):
+def test_briefs_cover_every_scenario_plus_noise_and_procedures(dataset, briefs):
     kinds = Counter(brief.scenario_id for brief in briefs if brief.kind == "incident")
+    s6 = next(s for s in dataset.answer_key["scenarios"] if s["scenario_id"] == "S6")
     assert kinds == {
         "S1": NOTES_PER_SCENARIO,
         "S2": NOTES_PER_SCENARIO,
         "S3": NOTES_PER_SCENARIO,
         "S4": NOTES_PER_SCENARIO,
         None: NOISE_NOTES,
+        **({"S6": len(s6["break_ins"])} if s6["break_ins"] else {}),  # one per break-in (T66)
     }
     assert sum(brief.kind == "procedure" for brief in briefs) == len(PROCEDURES)
     assert len({brief.note_id for brief in briefs}) == len(briefs)

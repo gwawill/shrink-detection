@@ -42,14 +42,14 @@ def in_window(timestamp: pd.Timestamp, scenario: dict) -> bool:
     return scenario["start_date"] <= timestamp.date().isoformat() <= scenario["end_date"]
 
 
-def test_answer_key_has_the_four_scenarios_and_background_theft(scenarios):
-    """S1 to S4, plus S6 background theft (T64), the simulated assumption."""
+def test_answer_key_has_the_four_scenarios_and_break_ins(scenarios):
+    """S1 to S4, plus S6 break-ins (T66), the simulated assumption."""
     assert [s["type"] for s in scenarios.values()] == [
         "night_theft",
         "fraudulent_adjustments",
         "transfer_leakage",
         "receiving_errors",
-        "background_theft",
+        "break_ins",
     ]
     for s in scenarios.values():
         assert len(s["incidents"]) > 0, s["scenario_id"]
@@ -141,7 +141,7 @@ def test_receiving_errors_match_the_answer_key(events, scenarios):
 
 
 def test_count_gaps_add_up_to_the_planted_losses(dataset, events, scenarios):
-    """Theft (S1), bad receiving (S4) and background theft (S6, T64) make the books show more
+    """Theft (S1), bad receiving (S4) and break-ins (S6, T66) make the books show more
     than the shelf. With no counting noise, the gaps found at counts must add up exactly to those
     losses. Losses after a product's last count are not visible yet, so they are left out. S2 and
     S3 leave no gap."""

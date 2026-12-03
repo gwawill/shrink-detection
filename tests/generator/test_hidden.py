@@ -152,7 +152,7 @@ def test_the_four_patterns_leave_it_unexplained(hidden, s5):
 
 def test_the_secret_stays_out_of_the_public_answer_key(hidden, s5):
     public = [s["scenario_id"] for s in hidden.answer_key["scenarios"]]
-    assert public == ["S1", "S2", "S3", "S4", "S6"]  # S6, background theft, is public (T64)
+    assert public == ["S1", "S2", "S3", "S4", "S6"]  # S6, break-ins, is public (T66)
     assert s5["type"] == "truck_overloading"
     assert s5["units_lost"] == sum(i["units"] for i in s5["incidents"]) > 0
 
@@ -190,7 +190,7 @@ def test_answer_checks_count_s5_as_planted(hidden, s5):
     key = merge_hidden(hidden.answer_key, hidden.hidden_key)
     times = dict(zip(hidden.events["event_id"], hidden.events["event_time"], strict=True))
     losses = planted_losses(key, times)
-    # S6 background theft (T64) also hits W4, but never S5's products.
+    # S6 break-ins (T66) can also hit W4, but never S5's products.
     at_s5 = losses[(losses["warehouse_id"] == "W4") & losses["product_id"].isin(s5["product_ids"])]
     assert at_s5["units"].sum() == s5["units_lost"]
 

@@ -13,6 +13,7 @@ never put into the searchable text.
 """
 
 from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
 
 import numpy as np
 import pandas as pd
@@ -200,6 +201,27 @@ def make_briefs(answer_key: dict, products: pd.DataFrame, warehouses: pd.DataFra
 
     for title, points in PROCEDURES:
         add(kind="procedure", title=title, facts=points)
+
+    # S6 (T66): one security note per break-in, written the morning after. It names the products
+    # hit but no unit counts: nobody knows the exact loss until the shelf is counted. Added last,
+    # so the notes above keep their ids.
+    for b in s.get("S6", {}).get("break_ins", []):
+        w, when = b["warehouse_id"], datetime.fromisoformat(b["time"])
+        # A break-in after midnight still belongs to the night that began the evening before.
+        day, hour = (when - timedelta(hours=12)).date().isoformat(), when.strftime("%H:%M")
+        products = ", ".join(f"{name[p]} ({p})" for p in b["product_ids"])
+        add(
+            kind="incident",
+            title=f"Break-in at {w}",
+            facts=f"Warehouse {w} ({city[w]}), night of {day}. The intruder alarm went off at "
+            f"about {hour}. Staff arriving for the morning shift found {b['signs_of_entry']}. "
+            f"Several cartons are missing from the racks of {products}. Police were called and a "
+            "report was filed. The exact number of units taken will be confirmed at the next "
+            "stock count.",
+            scenario_id="S6",
+            warehouse_id=w,
+            date=day,
+        )
     return briefs
 
 

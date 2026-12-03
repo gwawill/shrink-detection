@@ -11,8 +11,8 @@ When the secret fifth scenario is planted (T30), a third one does too:
 Its answer key is a separate file; `load_answer_key` merges it in when it exists, so its gaps
 count as planted rather than as noise or false alarms.
 
-And S6, background outside theft (T64), a simulated assumption scaled by area crime: a unit or
-two taken now and then at every warehouse, with nothing recorded. It is in the public answer
+And S6, break-ins (T66), a simulated assumption scaled by area crime: on rare nights,
+outsiders take several cartons of a few products, at any warehouse. It is in the public answer
 key, and unlike the others each of its incidents names its own warehouse.
 
 So at every other warehouse and product, gaps must be only small counting noise. At S1 and S4
@@ -78,7 +78,7 @@ def planted_losses(answer_key: dict, event_time_of: Mapping[str, pd.Timestamp]) 
                     incident["units"],
                 )
             )
-    if "S6" in scenarios:  # background theft: every incident names its own warehouse
+    if "S6" in scenarios:  # break-ins: every incident names its own warehouse
         for incident in scenarios["S6"]["incidents"]:
             rows.append(
                 (
