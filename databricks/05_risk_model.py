@@ -217,6 +217,84 @@ print(f"Saved {len(snapshot)} rows to {SERVING_SNAPSHOT_PATH}")
 
 # COMMAND ----------
 
+# MAGIC %md
+# MAGIC ## The site-level check: does area crime help forecast break-ins? (T65)
+# MAGIC
+# MAGIC A **simulated assumption**: the generator planted more break-ins where area crime is
+# MAGIC higher. The break-ins are read from the security notes, as a business would read its
+# MAGIC security log. Two forecasts, both learned from the earlier part of the history, are compared
+# MAGIC with the break-ins in the last third: one gives every site the same share, the other scales
+# MAGIC by area crime. This is information only: the Job never fails because of it.
+
+# COMMAND ----------
+
+import json
+from datetime import timedelta
+
+from pyspark.sql import functions as F
+
+from shrink.pipeline.config import VOLUME_PATH
+from shrink.pipeline.site_check import (
+    break_ins_from_notes,
+    crime_ratios,
+    site_check,
+    summary_lines,
+)
+from shrink.shared.area_crime import load_area_crime
+
+notes_path = f"{VOLUME_PATH}/notes/notes.json"
+if not os.path.exists(notes_path):
+    print(f"Skipped: no notes at {notes_path}. Write and upload them first (T15).")
+else:
+    with open(notes_path, encoding="utf-8") as handle:
+        notes = json.load(handle)
+    # The newest upload of the warehouses table, for each warehouse's city.
+    bronze_warehouses = spark.table(table_name("bronze", "warehouses"))
+    newest = bronze_warehouses.agg(F.max("_source_modified_at")).first()[0]
+    warehouses = (
+        bronze_warehouses.where(F.col("_source_modified_at") == F.lit(newest))
+        .select("warehouse_id", "city")
+        .dropDuplicates(["warehouse_id"])
+        .toPandas()
+    )
+    ratios = crime_ratios(warehouses, load_area_crime())
+    # The history only: break-ins never fall in the live days, so counting those days would
+    # bend both forecasts. Live rows come from Kafka; a business day ends at 05:00, so the last
+    # history event (in the small hours) belongs to the day before.
+    last_history_event = (
+        spark.table(table_name("silver", "stock_events"))
+        .where(~F.col("_source_file").startswith("kafka:"))
+        .agg(F.max("event_time"))
+        .first()[0]
+    )
+    history_end = (last_history_event - timedelta(hours=5)).date()
+    site = site_check(break_ins_from_notes(notes), ratios, position["date"].min(), history_end)
+    for line in summary_lines(site):
+        print(line)
+    display(spark.createDataFrame(site["sites"]))
+
+    with mlflow.start_run(run_name="site_break_in_check"):
+        mlflow.log_params(
+            {
+                "split_date": str(site["split_date"]),
+                "train_days": site["train_days"],
+                "test_days": site["test_days"],
+                "sites": len(ratios),
+                "assumption": site["assumption"][:500],
+            }
+        )
+        mlflow.log_metrics(
+            {
+                "equal_error": site["equal_error"],
+                "crime_error": site["crime_error"],
+                "train_break_ins": site["train_break_ins"],
+                "test_break_ins": site["test_break_ins"],
+            }
+        )
+        mlflow.log_text("\n".join(summary_lines(site)), "site_check.txt")
+
+# COMMAND ----------
+
 checks = {
     f"top {TOP_K} precision {result['precision_at_top_k']:.0%} is at least 3x random "
     f"({result['random_baseline']:.1%})": result["precision_at_top_k"]
