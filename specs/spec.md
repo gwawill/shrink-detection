@@ -250,11 +250,21 @@ free Crime Data Explorer API, and uses them in two clearly separated ways.
 2. **A simulated-assumption model experiment.** The PoC's losses are generated, and the
    generator knows nothing about crime, so a model could only learn a coincidence from real
    crime figures. To make the experiment honest, the generator adopts one stated assumption:
-   **higher area crime means more outside theft.** It plants a small, steady background of
-   unrecorded outside theft at every warehouse, scaled by its area crime level. The risk model
-   is then trained with and without the crime feature, and both scores are reported. The
-   result shows the pipeline from outside data to a prediction works; it does not prove that
-   crime causes shrink, because the link was put there on purpose.
+   **higher area crime means more break-ins.** On a few rare nights, outsiders break into a
+   warehouse and take several cartons of stock; a city with more crime gets more of these
+   nights. A check then asks whether the area crime figure helps forecast which warehouses
+   have break-ins. The result shows the pipeline from outside data to a forecast works; it does
+   not prove that crime causes shrink, because the link was put there on purpose.
+
+   **Why break-ins, not small nightly thefts (revised after T64).** T64 first planted a unit or
+   two taken by outsiders on many nights at every warehouse. A realism review rejected it: that
+   is how shoplifting works in a shop, not how outsiders hit a fenced, alarmed distribution
+   centre. Real outside crime against warehouses is rare and large (break-ins, pallet and
+   trailer theft), and its hotspots follow place: Dallas and Memphis are named cargo-theft
+   hotspots. Inside a warehouse, most loss comes from staff and process, not outsiders. A
+   break-in is also usually discovered the next morning, so it leaves a security note as well
+   as a gap at the counts. Because break-ins are rare, they cannot be forecast product by
+   product; the experiment is about sites instead.
 
 - **FR-42 — Area crime rates.** A script, run once, asks the FBI Crime Data Explorer API for
   each generator city's police department and its property-crime rate per 100,000 people for
@@ -264,19 +274,35 @@ free Crime Data Explorer API, and uses them in two clearly separated ways.
   to the US rate; the warehouse panel shows them as context with the source and year, and an
   "outside or inside?" reading that sets the area crime level against the warehouse's loss per
   1,000 visits.
-- **FR-44 — Background outside theft (simulated assumption).** The generator plants a small,
-  steady loss of unrecorded outside theft at every warehouse, scaled by its area crime ratio,
-  with its own random numbers so S1 to S5 stay unchanged. Its answer key is part of the public
-  answer key (as scenario S6, "background theft"), so the gap checks count it as planted.
-- **FR-45 — The model experiment.** `05_risk_model` trains with and without the area crime
-  feature on the same split and prints and logs both scores, alongside the simple rule.
+- **FR-44 — Background outside theft (simulated assumption).** *Built in T64, then replaced
+  by FR-46 after the realism review.* The generator plants a small, steady loss of unrecorded
+  outside theft at every warehouse, scaled by its area crime ratio, as scenario S6.
+- **FR-45 — The model experiment.** *Replaced by FR-47: the product-level risk model cannot
+  learn from rare break-ins.* `05_risk_model` trains with and without the area crime feature.
+- **FR-46 — Break-ins (simulated assumption).** S6 becomes break-ins. On rare nights, outsiders
+  break into a warehouse and take several cartons of one to three popular ordinary products,
+  about 20 to 60 units in all (never the expensive products, never S5's, never the shelf's last
+  unit). Each warehouse's nightly chance is a base chance times its area crime ratio, set so a
+  city at the US rate gets about one break-in in 180 days. A city without figures gets none.
+  Each break-in is discovered the next morning: the generator writes a short security note
+  (date, warehouse, signs of entry; no unit counts, which only the counts reveal), and the
+  counts show one large, sudden gap. It is planted after the main simulation with its own
+  random numbers, so S1 to S5 stay unchanged, and its answer key is part of the public answer
+  key, so the gap checks count it as planted.
+- **FR-47 — The site-level check.** On the history, the check compares two forecasts of each
+  warehouse's break-ins in the last part of the history, both fitted on the earlier part: one
+  that treats every warehouse the same, and one that scales by area crime. It prints and logs
+  how far each forecast is from what happened, how many break-ins it rests on, and the
+  assumption, and says plainly that five sites and a handful of break-ins make the result weak.
 - **NFR-21 — Assumption in the open.** The assumption is written in the generator, the answer
   key, the map label and the model printout. Area crime is never used by detection, findings or
   the agents.
 - **SC-28 — Honest context.** Every warehouse whose city has a saved rate shows it with the
   source and year; a city without one shows nothing rather than a guess.
-- **SC-29 — Nothing else changes.** With background theft added, S1 to S5 and their answer keys
-  are identical to before, the gap checks still pass, and detection's false alarms stay under
-  10%.
+- **SC-29 — Nothing else changes.** With S6 added, S1 to S5 and their answer keys are
+  identical to before, the gap checks still pass, and detection's false alarms stay under 10%.
   S6 depends on each warehouse's real city on purpose, so SC-21 (same data, new names) holds
   with S6 switched off; a brand whose warehouses are in cities without figures gets no S6.
+- **SC-30 — Break-ins look like break-ins.** Each break-in shows as one large gap at the next
+  counts of its products, with a security note for the same night; higher-crime cities get
+  more break-ins; none fall in the live days.

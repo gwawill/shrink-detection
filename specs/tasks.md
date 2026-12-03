@@ -549,9 +549,14 @@ distinct visual language for agent output. No business logic, API or feature cha
 
 ## Phase 20 — Area crime: context, and a model experiment (added after D6)
 
-Specified in `spec.md`, section 10, with FR-42 to FR-45, NFR-21, SC-28 and SC-29. Real FBI
+Specified in `spec.md`, section 10, with FR-42 to FR-47, NFR-21 and SC-28 to SC-30. Real FBI
 property-crime rates per city, shown on the map as context, and used in a clearly labelled
-simulated-assumption experiment: higher area crime means more outside theft.
+simulated-assumption experiment: higher area crime means more break-ins.
+
+Order: T62, T63, T64 (built, then replaced), T66, then T65. A realism review after T64 found
+that small nightly thefts by outsiders are not how distribution centres lose stock; T66
+replaces them with rare break-ins, and T65 becomes a site-level check. The review also found
+S1 to S4 unrealistic; rebuilding them is planned as a separate phase.
 
 ### T62 — Area crime rates from the FBI API
 - **Builds:** a script that finds each generator city's police department through the FBI Crime
@@ -570,7 +575,7 @@ simulated-assumption experiment: higher area crime means more outside theft.
 - **Done when:** tests check the rate and ratio per warehouse and that a city without one shows
   nothing; the panel shows the block with its label.
 
-### T64 — Background outside theft (simulated assumption)
+### T64 — Background outside theft (simulated assumption) — built, then replaced by T66
 - **Builds:** the generator plants a small, steady unrecorded outside theft at every warehouse,
   scaled by its area crime ratio, with its own random numbers; the answer key gains S6
   "background theft"; the gap checks count it as planted.
@@ -579,9 +584,32 @@ simulated-assumption experiment: higher area crime means more outside theft.
 - **Done when:** tests prove S1 to S5 are unchanged, the losses scale with the crime ratio, the
   gap checks pass, and detection's false alarms stay under 10%.
 
-### T65 — The model experiment
-- **Builds:** the area crime ratio as a risk-model feature; `05_risk_model` trains with and
-  without it on the same split, and prints and logs both scores next to the simple rule.
-- **Covers:** FR-45, NFR-21
+### T66 — Break-ins replace background theft
+- **Purpose:** give area crime a realistic job: rare, large break-ins, more often in
+  higher-crime cities.
+- **Builds:** S6 becomes break-ins: on rare nights outsiders take several cartons (about 20 to
+  60 units) of one to three popular ordinary products; the nightly chance is a base chance
+  times the area crime ratio (about one break-in in 180 days at the US rate); later counts are
+  lowered; a security note is written for each break-in; the answer key's S6 entry describes
+  the break-ins and states the assumption. The small nightly thefts from T64 are removed.
+- **Input:** the finished events, the warehouses' cities, `area_crime.json`.
+- **Output:** lowered counts, the S6 answer key, the security notes; the gap and false-alarm
+  checks count the break-ins as planted.
+- **Covers:** FR-46, NFR-21, SC-29, SC-30
+- **You do:** regenerate, upload, and run `shrink-daily`.
+- **Done when:** tests prove S1 to S5 are unchanged, the gaps add up exactly, each break-in
+  shows as one large gap with a note for the same night, higher-crime cities get more
+  break-ins, none fall in the live days, and detection's false alarms stay under 10%.
+
+### T65 — The site-level check (runs after T66)
+- **Purpose:** see whether the area crime figure helps forecast where break-ins happen.
+- **Builds:** a check that fits two forecasts of break-ins per warehouse on the earlier part of
+  the history (every site the same; scaled by area crime) and compares them with the break-ins
+  in the last part; it prints and logs both errors, the number of break-ins, the assumption,
+  and a plain warning that five sites make the result weak.
+- **Input:** the break-ins as the counts and security notes show them, and `area_crime.json`.
+- **Output:** the comparison in the printout and in MLflow.
+- **Covers:** FR-47, NFR-21
 - **You do:** run `shrink-weekly`.
-- **Done when:** the printout shows both scores and states the assumption.
+- **Done when:** tests check both forecasts on hand-made break-ins, and the printout shows both
+  errors and states the assumption.
