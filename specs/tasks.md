@@ -556,7 +556,7 @@ simulated-assumption experiment: higher area crime means more break-ins.
 Order: T62, T63, T64 (built, then replaced), T66, then T65. A realism review after T64 found
 that small nightly thefts by outsiders are not how distribution centres lose stock; T66
 replaces them with rare break-ins, and T65 becomes a site-level check. The review also found
-S1 to S4 unrealistic; rebuilding them is planned as a separate phase.
+S1 and S2 far too loud; they are rebuilt in Phase 21. S3 and S4 stay as they are by decision.
 
 ### T62 — Area crime rates from the FBI API
 - **Builds:** a script that finds each generator city's police department through the FBI Crime
@@ -613,3 +613,47 @@ S1 to S4 unrealistic; rebuilding them is planned as a separate phase.
 - **You do:** run `shrink-weekly`.
 - **Done when:** tests check both forecasts on hand-made break-ins, and the printout shows both
   errors and states the assumption.
+
+## Phase 21 — Realistic insider scenarios (added after T65)
+
+Specified in `spec.md`, section 11, with FR-48 to FR-51, NFR-22, SC-31 and SC-32. S1 and S2 keep
+their story but become quiet enough to be believable: a small, steady loss hidden among normal
+noise. Only existing data is used. S3, S4 and S5 stay as they are; S6 is Phase 20's break-ins.
+This phase runs after T66 and T65.
+
+### T67 — Quiet insider theft (S1)
+- **Purpose:** make S1 the size and shape of real insider theft, and still catch it.
+- **Builds:** the generator's S1 becomes one night-shift employee at W3 taking one or two units
+  on about one in three nights, leaning towards small, easy-to-sell products and growing slowly,
+  about 60 to 120 units in all; the answer key names the employee. Detection replaces
+  `expensive_products` with a pattern for a warehouse with far more small, repeated,
+  unexplained gaps than its peers, with the product mix as evidence.
+- **Input:** the world, the existing shifts and employees.
+- **Output:** new S1 events and answer key; the new pattern's findings.
+- **Covers:** FR-48, FR-50, NFR-22
+- **Done when:** tests prove the S1 size and lean, that S2 to S6 are unchanged, that the gaps
+  add up exactly, that the new pattern flags W3 on the full dataset, that S5 stays
+  `unexplained`, and that false alarms stay under 10%.
+
+### T68 — Quiet fake write-offs (S2)
+- **Purpose:** make S2 hide among honest damage write-offs, as real write-off fraud does.
+- **Builds:** S2's fake write-offs fall to about two to three times colleagues' median, only on
+  some of the employee's shifts, leaning towards small, easy-to-sell products.
+  `employee_writeoffs` is retuned to still flag that level, and its evidence compares product
+  mix with colleagues'.
+- **Input:** the world, the existing employees and their write-offs.
+- **Output:** new S2 events and answer key; retuned write-off findings.
+- **Covers:** FR-49, FR-51, NFR-22
+- **Done when:** tests prove the S2 rate against colleagues, that the right employee is flagged
+  on the full dataset, that no honest employee is, and that false alarms stay under 10%.
+
+### T69 — Agents, notes, dashboard and the total
+- **Purpose:** make every place that talks about S1 and S2 tell the new story.
+- **Builds:** the agents, `check_agents`, the API and the dashboard use the new S1 pattern name
+  and wording; the incident notes and README describe the quieter scenarios; the generator
+  prints the total planted loss as a share of value shipped out.
+- **Covers:** SC-31, SC-32
+- **You do:** regenerate with `--with-hidden`, upload, run `shrink-daily`, then
+  `check_agents`.
+- **Done when:** `04_detection` and `check_agents` pass on the new data, and the printed total
+  is roughly 0.2 to 0.5%.

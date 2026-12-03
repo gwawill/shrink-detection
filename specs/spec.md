@@ -39,8 +39,10 @@ on purpose, so we can check whether the system finds them.
   (loading area).
 - **FR-2 — Planted shrink.** The generator plants a known set of shrink scenarios and writes an
   answer key that says exactly where and when each one happens. At least these four:
-  1. Theft of expensive products at one warehouse, mostly on the night shift.
-  2. One employee making many suspicious manual adjustments.
+  1. Theft of expensive products at one warehouse, mostly on the night shift. *(Revised in
+     section 11: one night-shift insider takes a small, steady amount of mixed stock.)*
+  2. One employee making many suspicious manual adjustments. *(Revised in section 11: fewer
+     fake write-offs, about two to three times the colleagues' rate.)*
   3. Transfer leakage: one warehouse ships more to another than that warehouse records receiving.
   4. Receiving errors at one dock.
 - **FR-3 — Fake incident notes.** Generate short written incident reports and a few standard
@@ -306,3 +308,57 @@ free Crime Data Explorer API, and uses them in two clearly separated ways.
 - **SC-30 — Break-ins look like break-ins.** Each break-in shows as one large gap at the next
   counts of its products, with a security note for the same night; higher-crime cities get
   more break-ins; none fall in the live days.
+
+## 11. Realistic insider scenarios (added after the realism review)
+
+A realism review of the planted scenarios found that S1 and S2 are the right kinds of loss but
+far too loud. S1 takes 542 expensive units at Reno in four months, about 13% of everything those
+products move; one employee stealing that much would be caught within weeks. S2 records about
+1.2 fake write-offs a day with no days off, roughly ten times an honest colleague, which
+triples the warehouse's whole damage rate. Real insider loss is small, steady and hidden among
+normal noise.
+
+Both are rebuilt to be quieter, using only the data the generator already makes: the
+`employees` table (each employee has one fixed shift), and the employee and shift recorded on
+every event. No new tables, columns or event types are added.
+
+Decided and left as they are: S3 (transfer leakage) keeps its known limit that the receiver
+records the shortage on arrival, so the loss is not truly hidden; S4 (one dock) and S5 (truck
+over-loading) were judged realistic; S6 is the break-ins of section 10. Mis-picks (wrong sizes,
+which would also create overages) were considered and not added.
+
+**What insiders take.** Thieves prefer what is easy to hide, carry and resell, not simply the
+most expensive thing. So the new S1 and S2 lean towards small, valuable, easy-to-sell items
+(shoes and accessories), sometimes take cheaper things, and rarely take bulky equipment. Price
+is one factor, not the rule.
+
+**What the data can and cannot show.** Because each employee works one fixed shift every day,
+the data can point to a warehouse, a kind of product and, for write-offs, one employee (each
+write-off records who made it). It cannot single out one person for S1: the same few people
+work every night, and a gap at a count only shows that stock went missing since the last count,
+not on which shift. Detection never accuses anyone; it says where to look, and a manager
+confirms with cameras or checks.
+
+- **FR-48 — S1, quiet insider theft.** One night-shift employee at W3 takes stock on about one
+  in three nights in the window: usually one unit, sometimes two, chosen with a lean towards
+  small, easy-to-sell products. They start cautious and take a little more over time. The total
+  is roughly 60 to 120 units, about 1 to 2% of those products' flow. Nothing is recorded, so
+  only the counts show it. The answer key names the warehouse, shift, employee, products and
+  every incident.
+- **FR-49 — S2, quiet fake write-offs.** The same evening-shift employee at W2 records fake
+  "damage" write-offs only on some of their shifts, at about two to three times the median of
+  colleagues at the same warehouse, leaning towards small, easy-to-sell products. Honest damage
+  write-offs continue as before, so the fraud hides in a realistic background.
+- **FR-50 — Detection for the new S1.** The `expensive_products` pattern is replaced by a
+  pattern that finds a warehouse with far more small, repeated, unexplained gaps than the other
+  warehouses, and describes their product mix as evidence. It must not explain S5's losses at
+  W4 (they stay `unexplained` for the explorer) or S6's single large break-in gaps.
+- **FR-51 — Detection for the new S2.** `employee_writeoffs` is retuned so an employee at about
+  two to three times colleagues' median is still flagged, and its evidence also compares the
+  employee's written-off product mix with colleagues'.
+- **NFR-22 — No new data.** The rebuild uses only existing tables, columns and event types.
+- **SC-31 — Still found, still few false alarms.** On the full dataset, detection finds the new
+  S1 and S2 with the right warehouse (and, for S2, the right employee), S5 stays `unexplained`,
+  and false alarms stay under 10%.
+- **SC-32 — A believable total.** The run prints the total planted loss as a share of the value
+  shipped out; it should fall to roughly 0.2 to 0.5%, down from about 0.5% today.
