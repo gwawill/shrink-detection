@@ -691,7 +691,7 @@ This phase runs after T66 and T65.
   and wording; the incident notes and README describe the quieter scenarios; the generator
   prints the total planted loss as a share of value shipped out.
 - **Covers:** SC-31, SC-32
-- **You do:** regenerate with `--with-hidden`, upload, run `shrink-daily`, then
-  `check_agents`.
+- **You do:** regenerate with `--with-hidden`, upload, run `shrink-daily`, rewrite the notes
+  (`write_notes --force`) and upload again, then run `check_agents`.
 - **Done when:** `04_detection` and `check_agents` pass on the new data, and the printed total
-  is roughly 0.2 to 0.5%.
+  is roughly 0.1 to 0.5%.

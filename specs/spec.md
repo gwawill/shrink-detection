@@ -361,4 +361,6 @@ confirms with cameras or checks.
   S1 and S2 with the right warehouse (and, for S2, the right employee), S5 stays `unexplained`,
   and false alarms stay under 10%.
 - **SC-32 — A believable total.** The run prints the total planted loss as a share of the value
-  shipped out; it should fall to roughly 0.2 to 0.5%, down from about 0.5% today.
+  shipped out (bulk shipments plus store sales); it should fall to roughly 0.1 to 0.5%, down
+  from about 0.4% before the rebuild. (Lowered from 0.2% in T69: with quiet S1 and S2 the
+  total is about 0.17% with S5, and real distribution centres lose well under half a percent.)
