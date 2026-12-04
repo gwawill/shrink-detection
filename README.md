@@ -193,13 +193,15 @@ uv run python -m shrink.generator
 uv run python -m shrink.upload
 ```
 
-**Expect:** about 429,000 rows in `stock_events.parquet` (428,134 real events plus a few
-hundred duplicates and 30 broken rows, planted for Silver to clean), 17,435 live events in
-`data/generated/live/`, and the four planted scenarios: S1 night theft (542 units), S2 fake
-write-offs (378), S3 transfer leakage (238), S4 bad receiving (592). With `--with-hidden`,
-the secret fifth scenario adds truck over-loading at W4 (about 145 units; see Part D). Every
-scenario starts on
-its own day and keeps going until the last history day (T37). The upload sends only new or
+**Expect:** about 428,000 rows in `stock_events.parquet` (427,362 real events plus a few
+hundred duplicates and 30 broken rows, planted for Silver to clean), 17,416 live events in
+`data/generated/live/`, and the planted scenarios: S1 quiet night theft at W3 (81 units, a unit
+or two on about one night in three), S2 fake write-offs at W2 (37 units, about 2.5 times
+colleagues), S3 transfer leakage (209), S4 bad receiving (518), and S6 break-ins (266, a
+simulated assumption scaled by area crime). With `--with-hidden`, the secret fifth scenario
+adds truck over-loading at W4 (about 200 units; see Part D). The last line prints the planted
+loss as a share of the value shipped out: about 0.12%, or 0.17% with S5. Every scenario starts
+on its own day and keeps going until the last history day (T37). The upload sends only new or
 changed files; running it again uploads nothing.
 
 ## B2. Run the pipeline (Databricks)

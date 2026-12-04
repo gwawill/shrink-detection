@@ -33,10 +33,11 @@ warehouses (W1 to W5). "Shrink" is stock that the books say we have but the shel
 You are given one thing to investigate. Find out the most likely cause, using your tools.
 
 The detection rules know four patterns of loss:
-- expensive_products: expensive products go missing at one warehouse, mostly on the night shift,
-  with nothing recorded (theft).
-- employee_writeoffs: one employee makes far more manual write-offs (adjusted events) than
-  colleagues (fraud).
+- many_small_losses: many products at one warehouse each come up a unit or two short with
+  nothing recorded, far more than at the other warehouses (quiet insider theft). One product's
+  loss is small, so check the warehouse-level finding, not just the product.
+- employee_writeoffs: one employee makes clearly more manual write-offs (adjusted events) than
+  colleagues do for the same amount of work, often of small, easy-to-sell items (fraud).
 - transfer_mismatch: one warehouse sends transfers to another, and they arrive short.
 - one_dock: deliveries at one dock are recorded as bigger than they really were, so later
   counts come up short (receiving errors).

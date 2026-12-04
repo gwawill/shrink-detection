@@ -81,7 +81,7 @@ def test_known_pairs_are_labelled_product_findings():
     findings = pd.DataFrame(
         {
             "level": ["product", "product", "warehouse"],
-            "pattern": ["one_dock", "unexplained", "expensive_products"],
+            "pattern": ["one_dock", "unexplained", "many_small_losses"],
             "warehouse_id": ["W5", "W4", "W3"],
             "product_id": ["P051", "P016", None],
         }

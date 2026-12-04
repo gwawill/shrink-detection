@@ -66,7 +66,7 @@
   --ai-line: #ddd8ff;
 
   /* One muted hue per detection pattern, for the small dots on chips and cards. */
-  --p-expensive: #8b5cf6;
+  --p-small-losses: #8b5cf6;
   --p-writeoffs: #d97706;
   --p-transfer: #0d9488;
   --p-dock: #2563eb;
@@ -916,8 +916,8 @@ main > section {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 18%, transparent);
 }
 
-[data-pattern="expensive_products"] {
-  --tint: var(--p-expensive);
+[data-pattern="many_small_losses"] {
+  --tint: var(--p-small-losses);
 }
 
 [data-pattern="employee_writeoffs"] {

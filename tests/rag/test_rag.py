@@ -177,7 +177,7 @@ def test_rebuild_index_replaces_rag_chunks_with_notes_and_findings():
     finding = {
         "finding_id": "F-W3-P009",
         "level": "product",
-        "pattern": "expensive_products",
+        "pattern": "many_small_losses",
         "warehouse_id": "W3",
         "product_id": "P009",
         "first_date": date(2025, 3, 2),  # every real finding has both dates
@@ -222,9 +222,9 @@ def test_finding_sentences_have_no_nan_and_plain_dates():
     findings = pd.DataFrame(
         [
             {
-                "finding_id": "P-W3-expensive",
+                "finding_id": "P-W3-small-losses",
                 "level": "warehouse",
-                "pattern": "expensive_products",
+                "pattern": "many_small_losses",
                 "warehouse_id": "W3",
                 "product_id": np.nan,
                 "employee_id": np.nan,

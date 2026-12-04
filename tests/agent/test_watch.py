@@ -67,7 +67,7 @@ def finishing_replies(n):
             call(
                 "submit_case",
                 likely_cause="Night theft.",
-                pattern="expensive_products",
+                pattern="many_small_losses",
                 confidence="low",
                 confidence_reason="Only one count so far.",
                 evidence=["no recent positions [step 1]"],

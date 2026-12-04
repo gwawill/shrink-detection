@@ -4,7 +4,7 @@ import { useIdText, useNameText } from "../names";
 import Panel from "./Panel";
 
 const EXAMPLES = [
-  "Why is W3 losing stock of its expensive products?",
+  "Why are so many products at W3 coming up a little short?",
   "What is going on with the damage write-offs at W2?",
   "Why do counts at W5 come up short after supplier deliveries?",
 ];

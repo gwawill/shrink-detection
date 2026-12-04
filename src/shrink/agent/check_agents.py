@@ -44,7 +44,7 @@ TRIGGER = "check"  # marks the runs this script starts, so --no-run can find the
 TIME_SLACK = 60  # a run may finish its last model call just after its time limit
 
 EXPECTED_PATTERN = {
-    "night_theft": "expensive_products",
+    "night_theft": "many_small_losses",
     "fraudulent_adjustments": "employee_writeoffs",
     "transfer_leakage": "transfer_mismatch",
     "receiving_errors": "one_dock",

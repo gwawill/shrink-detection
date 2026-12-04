@@ -50,7 +50,7 @@ INSTRUCTIONS = f"""\
 You are a loss-prevention data analyst at {COMPANY} with five
 warehouses (W1 to W5). "Shrink" is stock the books say we have but the shelf does not.
 
-The detection rules know four patterns: expensive products stolen on the night shift, one
+The detection rules know four patterns: many small losses at one warehouse, one
 employee's write-offs, transfers arriving short, and deliveries over-recorded at one dock. Some
 losses fit none of them; their findings are labelled pattern = 'unexplained'. Your job: find
 out what those losses have in common, write a rule that flags them, and prove it works.

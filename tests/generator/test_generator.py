@@ -95,3 +95,13 @@ def test_with_noise_gaps_stay_small_and_rare(small_dataset):
     assert small_dataset.stats.miscounts > 0
     assert len(nonzero) <= 2 * small_dataset.stats.miscounts
     assert all(abs(gap) <= 2 * SMALL.max_miscount for gap in nonzero)
+
+
+def test_the_planted_loss_is_a_believable_share_of_what_ships_out(full):
+    """SC-32 (T69): quiet scenarios put the planted loss at a fraction of a percent of the
+    value shipped out, well below the old loud scenarios' 0.4%."""
+    from shrink.generator.__main__ import planted_loss_share
+
+    share = planted_loss_share(full)
+    assert share["hidden"] > 0 and share["shipped_out"] > 1_000_000
+    assert 0.0005 < share["public_share"] < share["total_share"] < 0.005

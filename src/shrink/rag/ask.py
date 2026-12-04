@@ -1,6 +1,6 @@
 """Command line: ask a question about the shrink data.
 
-uv run python -m shrink.rag.ask "Why is W3 losing stock of its expensive products?"
+uv run python -m shrink.rag.ask "Why are so many products at W3 coming up a little short?"
 """
 
 import argparse

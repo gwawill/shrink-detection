@@ -23,8 +23,8 @@ POSITIONS = [
 FINDINGS = [
     ["product", "unexplained", "W4", "P016", "1350.0"],
     ["product", "unexplained", "W4", "P035", "450.0"],
-    ["product", "expensive_products", "W3", "P009", "1500.0"],
-    ["warehouse", "expensive_products", "W3", None, "1500.0"],
+    ["product", "many_small_losses", "W3", "P009", "1500.0"],
+    ["warehouse", "many_small_losses", "W3", None, "1500.0"],
 ]
 GOOD_RULE = (
     "SELECT warehouse_id, product_id FROM silver_stock_events "

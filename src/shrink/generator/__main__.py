@@ -6,6 +6,30 @@ from pathlib import Path
 from shrink.brand import load_brand
 from shrink.generator import GeneratorConfig, generate, write_dataset
 
+OUT_EVENTS = ("shipped", "sold")  # what leaves the warehouses: bulk shipments and store sales
+
+
+def planted_loss_share(dataset) -> dict:
+    """SC-32: the planted loss as a share of the value shipped out (T69).
+
+    "Shipped out" is everything that leaves the warehouses in the history, priced at each
+    product's unit price. Real distribution centres lose a fraction of a percent; before T67 and
+    T68 the planted scenarios came to about 0.4%. The secret S5 is counted separately, so the
+    public figure never depends on it.
+    """
+    price = dataset.world.products.set_index("product_id")["unit_price"]
+    out = dataset.events[dataset.events["event_type"].isin(OUT_EVENTS)]
+    shipped_out = float((out["quantity"] * out["product_id"].map(price)).sum())
+    public = sum(s["value_lost"] for s in (dataset.answer_key or {}).get("scenarios", []))
+    hidden = sum(s["value_lost"] for s in (dataset.hidden_key or {}).get("scenarios", []))
+    return {
+        "shipped_out": round(shipped_out, 2),
+        "public": round(public, 2),
+        "hidden": round(hidden, 2),
+        "public_share": public / shipped_out if shipped_out else 0.0,
+        "total_share": (public + hidden) / shipped_out if shipped_out else 0.0,
+    }
+
 
 def main(argv: list[str] | None = None) -> None:
     defaults = GeneratorConfig()
@@ -57,6 +81,15 @@ def main(argv: list[str] | None = None) -> None:
     if dataset.hidden_key:
         # Only that it exists: its details stay in the file, away from the screen.
         print("S5 hidden scenario planted (details in hidden/answer_key_hidden.json)")
+    if dataset.answer_key:
+        share = planted_loss_share(dataset)
+        line = (
+            f"Planted loss: ${share['public']:,.2f} of ${share['shipped_out']:,.2f} shipped out "
+            f"({share['public_share']:.2%})"
+        )
+        if dataset.hidden_key:
+            line += f"; {share['total_share']:.2%} with S5"
+        print(line)
 
 
 if __name__ == "__main__":

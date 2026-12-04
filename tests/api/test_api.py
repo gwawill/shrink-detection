@@ -60,11 +60,11 @@ def engine():
         connection.execute(
             insert(Finding),
             [
-                finding("F-W3-P009", "product", "expensive_products", 13000.0, product_id="P009"),
+                finding("F-W3-P009", "product", "many_small_losses", 13000.0, product_id="P009"),
                 finding(
                     "F-W5-P051", "product", "one_dock", 900.0, warehouse_id="W5", product_id="P051"
                 ),
-                finding("P-W3-expensive", "warehouse", "expensive_products", 97000.0, units=433),
+                finding("P-W3-small-losses", "warehouse", "many_small_losses", 97000.0, units=433),
                 finding(
                     "P-W5-D2-receiving",
                     "dock",
@@ -193,7 +193,7 @@ def add_agent_runs(connection):
             "warehouse_id": "W3",
             "product_id": "P009",
             "likely_cause": "Expensive stock goes missing at night.",
-            "pattern": "expensive_products",
+            "pattern": "many_small_losses",
             "confidence": "medium",
             "confidence_reason": "Most losses are on the night shift.",
             "evidence": ["12 units missing [step 1]"],
@@ -205,7 +205,7 @@ def add_agent_runs(connection):
 def fake_answerer(question):
     sources = [
         Source(1, "incident_note", "N001", "Night shift alone near the cage."),
-        Source(2, "finding", "P-W3-expensive", "Expensive products short."),
+        Source(2, "finding", "P-W3-small-losses", "Expensive products short."),
     ]
     return Answer(question, "Likely night theft [1].", sources, [sources[0]])
 
@@ -222,7 +222,7 @@ def test_health(client):
 def test_findings_put_patterns_first_then_products_by_value(client):
     ids = [f["finding_id"] for f in client.get("/findings").json()]
     assert ids == [
-        "P-W3-expensive",  # warehouse level
+        "P-W3-small-losses",  # warehouse level
         "P-EMP010-writeoffs",  # employee level
         "P-W5-D2-receiving",  # dock level
         "F-W3-P009",  # products, biggest value first
@@ -263,7 +263,7 @@ def test_summary(client):
     assert body["findings"] == 5
     assert body["alerts"] == 3
     assert [p["pattern"] for p in body["patterns"]] == [
-        "expensive_products",
+        "many_small_losses",
         "employee_writeoffs",
         "one_dock",
     ]
@@ -275,7 +275,7 @@ def test_ask_returns_the_answer_with_sources(client):
     body = client.post("/ask", json={"question": "Why is W3 losing stock?"}).json()
     assert body["answer"] == "Likely night theft [1]."
     assert body["cited"] == [1]
-    assert [s["source_id"] for s in body["sources"]] == ["N001", "P-W3-expensive"]
+    assert [s["source_id"] for s in body["sources"]] == ["N001", "P-W3-small-losses"]
     assert body["dont_know"] is False
 
 
@@ -298,7 +298,7 @@ def test_runs_newest_first_with_their_case_fields(client):
     running, finished = body
     assert running["status"] == "running" and running["pattern"] is None  # no case file yet
     assert (finished["pattern"], finished["confidence"], finished["product_id"]) == (
-        "expensive_products",
+        "many_small_losses",
         "medium",
         "P009",
     )

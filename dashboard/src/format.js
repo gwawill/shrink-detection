@@ -44,7 +44,7 @@ export const formatMoneyShort = (value) => (value == null ? "–" : compactMoney
 
 // Plain-English names for the detection patterns (T10).
 export const PATTERN_LABELS = {
-  expensive_products: "Expensive products going missing",
+  many_small_losses: "Many small losses at one warehouse",
   employee_writeoffs: "One employee's write-offs",
   transfer_mismatch: "Transfers arriving short",
   one_dock: "Short deliveries at one dock",
@@ -56,7 +56,7 @@ export const patternLabel = (pattern) => PATTERN_LABELS[pattern] ?? pattern;
 
 // Shorter names for narrow table columns.
 export const PATTERN_SHORT = {
-  expensive_products: "Expensive items",
+  many_small_losses: "Small losses",
   employee_writeoffs: "Write-offs",
   transfer_mismatch: "Transfers",
   one_dock: "One dock",

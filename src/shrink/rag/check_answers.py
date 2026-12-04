@@ -21,8 +21,8 @@ ANSWER_KEY = Path("data/generated/answer_key.json")
 TEST_QUESTIONS = [
     (
         "S1",
-        "Why is W3 losing stock of its expensive products?",
-        ["theft", "stol", "steal", "night", "cage"],
+        "Why are so many products at W3 coming up a little short?",
+        ["theft", "stol", "steal", "night", "on site"],
     ),
     ("S2", "What is going on with the damage write-offs at W2?", ["EMP010"]),
     (
@@ -43,7 +43,8 @@ TEST_QUESTIONS = [
             "W5-D2",
         ],
     ),
-    ("S1", "Why is product P009 at W3 short?", ["theft", "stol", "steal", "night", "cage"]),
+    # P164: the S1 product that lost the most units on the full dataset (T67).
+    ("S1", "Why is product P164 at W3 short?", ["theft", "stol", "steal", "night", "on site"]),
 ]
 OFF_TOPIC = "What will the weather be in Reno tomorrow?"
 
@@ -54,7 +55,7 @@ def evidence_ids(scenario_id: str, answer_key: dict, notes: list[dict]) -> set[s
     ids = {note["note_id"] for note in notes if note.get("scenario_id") == scenario_id}
     if scenario_id == "S1":
         w = s["S1"]["warehouse_id"]
-        ids |= {f"P-{w}-expensive"} | {f"F-{w}-{p}" for p in s["S1"]["product_ids"]}
+        ids |= {f"P-{w}-small-losses"} | {f"F-{w}-{p}" for p in s["S1"]["product_ids"]}
         ids |= {f"risk-{w}-{p}" for p in s["S1"]["product_ids"]}
     elif scenario_id == "S2":
         ids |= {f"P-{s['S2']['employee_id']}-writeoffs"}

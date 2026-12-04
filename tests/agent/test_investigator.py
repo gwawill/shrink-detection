@@ -65,7 +65,7 @@ def engine():
                     to_warehouse_id="W4",
                 ),
                 finding(
-                    "G-W3-P153", "product", "expensive_products", "W3", 500.0, product_id="P153"
+                    "G-W3-P153", "product", "many_small_losses", "W3", 500.0, product_id="P153"
                 ),
             ]
             + [
@@ -239,7 +239,7 @@ def test_results_are_numbered_and_the_case_must_cite_real_steps(engine):
     assert first.text.startswith("[step 1] ")
     good = dict(
         likely_cause="Night theft.",
-        pattern="expensive_products",
+        pattern="many_small_losses",
         confidence="medium",
         confidence_reason="Clear night pattern.",
         evidence=["15 units missing [step 1]"],
@@ -259,7 +259,7 @@ def test_results_are_numbered_and_the_case_must_cite_real_steps(engine):
 
 CASE = dict(
     likely_cause="Expensive stock goes missing on the night shift.",
-    pattern="expensive_products",
+    pattern="many_small_losses",
     confidence="medium",
     confidence_reason="Most events are at night.",
     evidence=["73% of receipts are on the night shift [step 1]"],
@@ -296,7 +296,7 @@ def test_investigate_saves_run_steps_and_case(engine):
     assert (case.warehouse_id, case.product_id, case.pattern) == (
         "W3",
         "P000",
-        "expensive_products",
+        "many_small_losses",
     )
     assert case.evidence == CASE["evidence"]
 

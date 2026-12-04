@@ -91,10 +91,10 @@ def client():
         c.execute(
             insert(Finding),
             [
-                finding("F1", "product", "expensive_products", "W1", 100.0, 5, product_id="P001"),
+                finding("F1", "product", "many_small_losses", "W1", 100.0, 5, product_id="P001"),
                 finding("F2", "product", "unexplained", "W1", 50.0, 2, product_id="P002"),
                 finding("F3", "product", "one_dock", "W2", 30.0, 1, product_id="P003"),
-                finding("PW1", "warehouse", "expensive_products", "W1", 150.0, 7),
+                finding("PW1", "warehouse", "many_small_losses", "W1", 150.0, 7),
                 finding("D1", "dock", "one_dock", "W2", 30.0, 1, dock_id="W2-D1"),
                 # A write-off pattern: its loss leaves no count gap, so no product findings.
                 finding("E1", "employee", "employee_writeoffs", "W3", 400.0, 20,
@@ -148,7 +148,7 @@ def test_each_warehouse_has_its_place_and_totals(client):
     # expensive product F1 is inside the warehouse pattern, so it is not counted twice.
     assert (w1["lost_value"], w1["lost_units"]) == (290.0, 18)
     assert w1["findings"] == 2  # two products came up short
-    assert w1["patterns"] == ["expensive_products", "transfer_mismatch"]
+    assert w1["patterns"] == ["many_small_losses", "transfer_mismatch"]
     assert (w1["top_risk"], w1["alerts"]) == (0.9, 0)
     w2 = warehouses["W2"]
     assert (w2["lost_value"], w2["alerts"], w2["top_risk"]) == (30.0, 1, 0.7)
@@ -242,7 +242,7 @@ def test_sites_are_ranked_by_activity_and_by_loss_per_visit():
         c.execute(
             insert(Finding),
             [
-                finding("PW1", "warehouse", "expensive_products", "W1", 3000.0, 30),
+                finding("PW1", "warehouse", "many_small_losses", "W1", 3000.0, 30),
                 finding("PW2", "warehouse", "one_dock", "W2", 2000.0, 20),
                 finding("PW3", "warehouse", "one_dock", "W3", 500.0, 5),
             ],

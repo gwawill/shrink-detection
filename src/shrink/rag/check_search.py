@@ -18,7 +18,7 @@ from shrink.rag.write_notes import NOTES_FILE
 TOP_K = 3
 
 SCENARIO_QUESTIONS = {
-    "S1": "Why are expensive products going missing at W3?",
+    "S1": "Why are so many products at W3 coming up a little short?",
     "S2": "Why does W2 have so many damaged stock write-offs?",
     "S3": "Why do stock transfers from W1 arrive at W4 with units missing?",
     "S4": "Why do counts at W5 come up short after supplier deliveries?",

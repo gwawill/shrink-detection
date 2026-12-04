@@ -130,7 +130,7 @@ def create_app(
     @app.get("/findings", response_model=list[FindingOut], tags=["detection"])
     def findings(
         level: str | None = Query(None, description="e.g. product, dock, employee"),
-        pattern: str | None = Query(None, description="e.g. one_dock, expensive_products"),
+        pattern: str | None = Query(None, description="e.g. one_dock, many_small_losses"),
         warehouse_id: str | None = None,
         limit: int = Query(100, ge=1, le=1000),
     ):

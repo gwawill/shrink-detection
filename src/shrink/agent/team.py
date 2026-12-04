@@ -1,6 +1,6 @@
 """The investigation team: six agents that split a case, argue once, then agree (Part C, T29).
 
-    uv run python -m shrink.agent.team finding P-W3-expensive
+    uv run python -m shrink.agent.team finding P-W3-small-losses
 
     coordinator --ask_specialists--> theft, writeoffs, transfers, receiving (the ones it picks)
                                      each investigates its own kind of loss -> submit_brief
@@ -45,15 +45,17 @@ COMPANY = load_brand().description
 # name -> (the FR-8 pattern it owns, what that loss looks like, where to look first)
 SPECIALISTS = {
     "theft": (
-        "expensive_products",
-        "expensive products go missing at one warehouse, mostly on the night shift, with "
-        "nothing recorded",
-        "stock_gaps for the product, then event_breakdown by shift, and list_findings with "
-        "pattern expensive_products",
+        "many_small_losses",
+        "many products at one warehouse each come up a unit or two short with nothing "
+        "recorded, far more than at the other warehouses (quiet insider theft); one product's "
+        "loss is small, so the warehouse-level finding matters most",
+        "list_findings with pattern many_small_losses for the warehouse (its evidence gives "
+        "the product mix), then stock_gaps for the product",
     ),
     "writeoffs": (
         "employee_writeoffs",
-        "one employee makes far more manual write-offs (adjusted events) than colleagues",
+        "one employee makes clearly more manual write-offs (adjusted events) than colleagues "
+        "do for the same amount of work, often of small, easy-to-sell items",
         "event_breakdown with event_type adjusted, grouped by employee_id, and list_findings "
         "with pattern employee_writeoffs",
     ),
@@ -121,7 +123,7 @@ You lead a loss-prevention team at {COMPANY}. You have no data tools:
 your specialists investigate, a critic checks their work, and you decide.
 
 1. Read the subject, then call ask_specialists with the specialists worth asking (1 to 4):
-   theft (expensive products, night shift), writeoffs (one employee's write-offs),
+   theft (many small losses at one warehouse), writeoffs (one employee's write-offs),
    transfers (transfers arriving short), receiving (deliveries at one dock).
    You get their briefs and the critic's numbered objections back.
 2. For each objection that could change the answer, call send_objection with its number. Each

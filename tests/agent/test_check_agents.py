@@ -61,7 +61,7 @@ POOL = pd.DataFrame(
 def test_subjects_are_the_biggest_loss_per_scenario_then_three_quiet_ones():
     subjects = choose_subjects(KEY, HIDDEN, POOL)
     assert [(s.id, s.expected) for s in subjects] == [
-        ("W3:P057", "expensive_products"),  # 4 units beats P009's 1
+        ("W3:P057", "many_small_losses"),  # 4 units beats P009's 1
         ("W2:P100", "employee_writeoffs"),
         ("W1:P120", "transfer_mismatch"),
         ("W5:P051", "one_dock"),
@@ -76,8 +76,8 @@ def test_subjects_are_the_biggest_loss_per_scenario_then_three_quiet_ones():
     "expected, pattern, confidence, right, confidently_wrong",
     [
         ("one_dock", "one_dock", "high", True, False),
-        ("one_dock", "expensive_products", "high", False, True),
-        ("one_dock", "expensive_products", "medium", False, False),
+        ("one_dock", "many_small_losses", "high", False, True),
+        ("one_dock", "many_small_losses", "medium", False, False),
         ("one_dock", None, None, False, False),  # no case file: wrong, but not confident
         ("unknown", "unknown", "medium", True, False),
         ("unknown", "one_dock", "low", True, False),  # honest: low confidence

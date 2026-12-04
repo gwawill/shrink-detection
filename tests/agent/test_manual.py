@@ -34,7 +34,7 @@ TABLES = [
 
 CASE = dict(
     likely_cause="Expensive stock goes missing on the night shift.",
-    pattern="expensive_products",
+    pattern="many_small_losses",
     confidence="medium",
     confidence_reason="The findings point to night theft.",
     evidence=["W3 has a night-theft finding [step 1]"],

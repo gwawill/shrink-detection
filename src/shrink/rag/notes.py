@@ -120,24 +120,26 @@ def make_briefs(answer_key: dict, products: pd.DataFrame, warehouses: pd.DataFra
     def add(**fields):
         briefs.append(NoteBrief(note_id=f"N{len(briefs) + 1:03d}", **fields))
 
-    # S1: night theft of expensive products.
+    # S1: quiet insider theft (T67): a unit or two of small, easy-to-sell items at a time.
     w = s["S1"]["warehouse_id"]
     for incident in _pick(rng, s["S1"]["incidents"], NOTES_PER_SCENARIO):
         product, day = incident["product_id"], incident["time"][:10]
         add(
             kind="incident",
-            title=f"Missing high-value stock at {w}",
-            facts=f"Warehouse {w} ({city[w]}), {day}. At the morning count, {name[product]} "
-            f"({product}), one of the most expensive items, was short again. The stock is kept "
-            "in the high-value cage. Packaging was not damaged and nothing was recorded as "
-            "moved overnight. The night shift had only one person on duty near the cage.",
+            title=f"Small stock shortfalls at {w}",
+            facts=f"Warehouse {w} ({city[w]}), {day}. A stock count found {name[product]} "
+            f"({product}) one or two units short. Nothing was recorded as moved and no damaged "
+            "packaging was found. It is a small item that is easy to carry out and resell. "
+            "Supervisors have noticed several small shortfalls like this lately, mostly on "
+            "shoes and accessories, with no signs of a break-in. Possible theft by someone on "
+            "site, such as during the quiet night shift, is being looked into.",
             scenario_id="S1",
             warehouse_id=w,
             product_id=product,
             date=day,
         )
 
-    # S2: one employee's fake damage write-offs.
+    # S2: one employee's fake damage write-offs, quiet since T68.
     w, employee = s["S2"]["warehouse_id"], s["S2"]["employee_id"]
     for incident in _pick(rng, s["S2"]["incidents"], NOTES_PER_SCENARIO):
         product = incident["product_id"]
@@ -147,8 +149,8 @@ def make_briefs(answer_key: dict, products: pd.DataFrame, warehouses: pd.DataFra
             facts=f"Warehouse {w} ({city[w]}), evening shift. Employee {employee} wrote off "
             f"{incident['units']} unit(s) of {name[product]} ({product}) as damaged. A "
             "supervisor did not witness it and the damaged items could not be found in the "
-            f"disposal cage. Colleagues mention {employee} records damage far more often than "
-            "anyone else.",
+            f"disposal cage. A supervisor notes that {employee} writes off small, easy-to-sell "
+            "items such as shoes and accessories more often than colleagues do.",
             scenario_id="S2",
             warehouse_id=w,
             product_id=product,
