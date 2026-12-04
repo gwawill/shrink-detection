@@ -756,3 +756,24 @@ This phase runs after T66 and T65.
 - **You do:** run `check_agents`.
 - **Done when:** tests show the new critic rule and the reply text; `check_agents` passes SC-12,
   and SC-7 and SC-10 still pass.
+
+### T75 — Agents do not give up a link the product's data shows (added after T74)
+- **Purpose:** T74's `check_agents` run passed SC-12 but SC-7 fell to 2 of 4. In both misses
+  an agent dropped a link that the product's own data showed. The single investigator on S4
+  (run 179) cited only the dock finding and notes, was refused, and answered `unknown`,
+  although its step 3 showed P031's deliveries through the flagged dock W5-D2. On S2 (run 176)
+  the team's write-offs specialist kept its checked "fits", but the coordinator answered
+  `unknown` anyway.
+- **Builds:** when the product check refuses, it names the steps that clearly show the link in
+  the product's own data, so the agent can cite them. A query counts when it is cited, but it
+  is never named, because the check cannot read what its numbers mean and naming it could
+  push a quiet product towards a wrong answer. The coordinator's `submit_case` must name a
+  pattern whose checked "fits" still stands. It may use confidence `low`. With no checked
+  "fits", `unknown` stays allowed. A test for this found that the check accepted any
+  `stock_gaps` step as transfer evidence, because its totals always name the transfer columns.
+  Transfer evidence is now the product's own `transfer_mismatch` finding, transfer events from
+  `event_breakdown`, or a cited query.
+- **Covers:** SC-7, SC-12
+- **You do:** run `check_agents`.
+- **Done when:** tests show the named steps and the coordinator rule; `check_agents` passes
+  SC-7, SC-10 and SC-12.

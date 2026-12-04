@@ -124,9 +124,13 @@ def test_a_refusal_names_the_steps_that_could_count(engine):  # noqa: F811
     """S4 in T73's first check_agents run: the agent cited only notes, then gave up, although
     its own finding and dock breakdown for the product were there to cite."""
     tools = tools_for(engine)
-    own = step(tools, tools.stock_gaps, warehouse_id="W3", product_id="P153")
+
+    def run_sql(query):
+        return ToolOutput("units | n -2 | 3", 1)
+
+    query = step(tools, run_sql, query="SELECT ... WHERE product_id = 'P153'")
     wide = step(tools, tools.event_breakdown, warehouse_id="W3", group_by="shift")
-    with pytest.raises(ValueError, match=f"Steps {own} read P153's own data"):
+    with pytest.raises(ValueError, match=f"Steps {query} read P153's own data"):
         tools.check_product_link("many_small_losses", [f"night [step {wide}]"])
     empty = tools_for(engine, product="P999")
     with pytest.raises(ValueError, match="No step has read P999's own data yet"):
@@ -239,3 +243,53 @@ def test_a_fits_without_product_steps_can_still_be_dropped(engine):  # noqa: F81
     team._helper = lambda *args: None
     team.briefs["theft"] = Brief("theft", "fits", "Theft.", [f"night [step {wide}]"], "high")
     assert team.run_reply("theft", "weak").verdict is None
+
+
+def test_a_refusal_names_the_step_that_clearly_shows_the_link(engine):  # noqa: F811
+    """T75: in run 179 the investigator gave up although its step 3 showed the product's
+    deliveries through the flagged dock. A query is not named, because we cannot read it."""
+    tools = tools_for(engine)
+
+    def run_sql(query):
+        return ToolOutput("units | n -2 | 3", 1)
+
+    query = step(tools, run_sql, query="SELECT ... WHERE product_id = 'P153'")
+    gaps = step(tools, tools.stock_gaps, warehouse_id="W3", product_id="P153")
+    wide = step(tools, tools.event_breakdown, warehouse_id="W3", group_by="shift")
+    with pytest.raises(ValueError, match=rf"Step\(s\) {gaps} show this link in P153's own data"):
+        tools.check_product_link("many_small_losses", [f"night [step {wide}]"])
+    with pytest.raises(ValueError, match=f"Steps {query}, {gaps} read"):
+        tools.check_product_link("transfer_mismatch", [f"night [step {wide}]"])
+
+
+def test_the_coordinator_must_name_a_pattern_whose_checked_fits_stands(engine):  # noqa: F811
+    """T75: in run 176 the write-offs "fits" survived its reply, yet the coordinator answered
+    "unknown". With no checked "fits", "unknown" stays allowed."""
+    from shrink.agent.team import Brief
+
+    tools = tools_for(engine)
+    team = Team(FakeChat([]), tools, "subject", Budget())
+    team.check_checked_fits("unknown")  # no briefs yet
+    gaps = step(tools, tools.stock_gaps, warehouse_id="W3", product_id="P153")
+    team.briefs["theft"] = Brief("theft", "fits", "Theft.", [f"gaps [step {gaps}]"], "low")
+    team.briefs["receiving"] = Brief("receiving", "does_not_fit", "No.", ["[step 1]"], "high")
+    with pytest.raises(ValueError, match=rf"many_small_losses \(\[step {gaps}\]\)"):
+        team.check_checked_fits("unknown")
+    with pytest.raises(ValueError):
+        team.check_checked_fits("one_dock")
+    team.check_checked_fits("many_small_losses")
+
+
+def test_stock_gaps_alone_do_not_show_transfers_but_transfer_events_do(engine):  # noqa: F811
+    """T75: stock_gaps always names the transfer columns, even at zero, so it used to count as
+    transfer evidence for any product."""
+    tools = tools_for(engine)
+    gaps = step(tools, tools.stock_gaps, warehouse_id="W3", product_id="P153")
+    with pytest.raises(ValueError):
+        tools.check_product_link("transfer_mismatch", [f"gaps [step {gaps}]"])
+
+    def event_breakdown(**values):
+        return ToolOutput("event_type | events\ntransferred_in | 4", 1)
+
+    events = step(tools, event_breakdown, warehouse_id="W3", product_id="P153")
+    tools.check_product_link("transfer_mismatch", [f"4 transfers arrived [step {events}]"])

@@ -323,6 +323,26 @@ class Team:
         cited = {n for claim in brief.evidence for n in cited_steps(claim)}
         return sorted(n for n in cited if n in self.tools.product_steps)
 
+    def check_checked_fits(self, pattern: Any) -> None:
+        """T75: while a "fits" brief that passed the product check stands, the case must name
+        one of those patterns. Confidence may still be low. In run 176 the coordinator answered
+        "unknown" although the write-offs specialist's checked "fits" survived its reply."""
+        checked = {
+            SPECIALISTS[name][0]: self.linked_steps(brief)
+            for name, brief in self.briefs.items()
+            if brief.verdict == "fits" and self.linked_steps(brief)
+        }
+        if not checked or str(pattern).strip().lower() in checked:
+            return
+        options = "; ".join(
+            f"{p} ({', '.join(f'[step {n}]' for n in steps)})" for p, steps in checked.items()
+        )
+        raise ValueError(
+            "a specialist's \"fits\" passed the check on this product's own data and still "
+            f"stands, so the pattern must be one of: {options}. Cite those steps. If the "
+            'objections weaken it, use confidence "low" and say why'
+        )
+
     def run_reply(self, name: str, objection: str) -> Brief:
         brief = self.briefs[name]
         task = (
@@ -451,6 +471,7 @@ class Team:
         investigator_case = next(t for t in self.tools.tools(search=False) if t.finishing)
 
         def check_case(objections_answered=None, **case):
+            self.check_checked_fits(case.get("pattern"))
             self.tools.check_case(**case)
             if self.objections and not str(objections_answered or "").strip():
                 raise ValueError("say in objections_answered how each objection was settled")

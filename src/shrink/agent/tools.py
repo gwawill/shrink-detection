@@ -445,6 +445,21 @@ class InvestigatorTools:
             )
             return {value for value in values if value}
 
+    @staticmethod
+    def _shows_link(pattern: str, step: ProductStep, names: set[str], strict: bool = False):
+        """Whether one step of the product's own data shows the link for `pattern`. `names` are
+        the flagged employees or docks. With `strict`, a query counts only if its text shows
+        the link, because we cannot tell what a query's numbers mean."""
+        if pattern in ("employee_writeoffs", "one_dock"):
+            return any(name in step.text for name in names)
+        query = step.tool == "run_sql" and not strict
+        if pattern == "many_small_losses":
+            return step.shows_loss or query or "many_small_losses" in step.text
+        # transfer_mismatch. Not stock_gaps: its totals always name the transfer columns, even
+        # when they are zero, so the word alone proved nothing (found in T75).
+        events = step.tool == "event_breakdown" and "transferred" in step.text
+        return query or events or "transfer_mismatch" in step.text
+
     def check_product_link(self, pattern: str, evidence: list) -> None:
         """For a product, naming a pattern needs a cited step from that product's own data that
         shows the link. A warehouse-wide note or finding is not enough: that is how a clean
@@ -453,34 +468,45 @@ class InvestigatorTools:
         if not self.product_id or pattern == "unknown":
             return
         cited = {n for claim in evidence for n in cited_steps(str(claim))}
-        steps = [self.product_steps[n] for n in sorted(cited) if n in self.product_steps]
+        names: set[str] = set()
         if pattern == "employee_writeoffs":
             names = self._flagged(Finding.employee_id, pattern)
-            ok = any(name in step.text for step in steps for name in names)
             needs = "a write-off of it by an employee with an employee_writeoffs finding"
         elif pattern == "one_dock":
             names = self._flagged(Finding.dock_id, pattern)
-            ok = any(name in step.text for step in steps for name in names)
             needs = "a delivery of it through a dock with a one_dock finding"
         elif pattern == "many_small_losses":
-            ok = any(
-                step.shows_loss or step.tool == "run_sql" or "many_small_losses" in step.text
-                for step in steps
-            )
             needs = "stock of it missing at a count, or its own many_small_losses finding"
         else:  # transfer_mismatch
-            ok = any(step.tool == "run_sql" or "transfer" in step.text for step in steps)
             needs = "transfers of it"
+        ok = any(
+            self._shows_link(pattern, self.product_steps[n], names)
+            for n in cited
+            if n in self.product_steps
+        )
         if not ok:
             product = self.product_id
-            # Name the steps that could count, so the agent can cite them instead of giving up.
+            # T75: name the steps that clearly show the link, so the agent cites them instead of
+            # giving up (run 179). Only clear links are named: a query counts when cited, but
+            # pointing a quiet product at one would push it towards a wrong answer.
+            linking = [
+                n
+                for n, step in sorted(self.product_steps.items())
+                if self._shows_link(pattern, step, names, strict=True)
+            ]
             own = ", ".join(str(n) for n in sorted(self.product_steps))
-            hint = (
-                f"Steps {own} read {product}'s own data: if one shows the link, cite it."
-                if own
-                else f"No step has read {product}'s own data yet: look with stock_gaps or "
-                f"event_breakdown for {product}, or run_sql over its whole history."
-            )
+            if linking:
+                hint = (
+                    f"Step(s) {', '.join(str(n) for n in linking)} show this link in "
+                    f"{product}'s own data: cite them."
+                )
+            elif own:
+                hint = f"Steps {own} read {product}'s own data: if one shows the link, cite it."
+            else:
+                hint = (
+                    f"No step has read {product}'s own data yet: look with stock_gaps or "
+                    f"event_breakdown for {product}, or run_sql over its whole history."
+                )
             raise ValueError(
                 f"pattern {pattern} needs evidence from {product}'s own data: cite a step that "
                 f"shows {needs}. Steps about the warehouse, other products or notes do not count. "
