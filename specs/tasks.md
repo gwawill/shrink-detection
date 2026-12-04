@@ -777,3 +777,30 @@ This phase runs after T66 and T65.
 - **You do:** run `check_agents`.
 - **Done when:** tests show the named steps and the coordinator rule; `check_agents` passes
   SC-7, SC-10 and SC-12.
+
+## Phase 22 — A manager's dashboard (added after T75)
+
+The dashboard still reads like a brand's website: a large banner with a headline, full-width
+sections down one long scroll, and a footer. Managers use it as a working tool, so this phase
+turns it into an application: navigation in a sidebar, one page per area, and the important
+numbers and lists on one screen. The stylesheet had grown to 33 layers of fixes over earlier
+designs, so it is rebuilt from scratch. No business logic, API or feature changes.
+
+| Step | What it builds |
+|---|---|
+| E1 | the app shell: a left sidebar, a slim top bar, one page per area (switched by the address's `#...`), no banner or footer, and a stylesheet rebuilt from scratch on new tokens |
+| E2 | the overview grid: KPI tiles with trends, a loss chart, the live alerts feed, top risks and the latest agent cases |
+| E3 | the data pages: full-height tables with sticky headers, and a side panel with each row's detail |
+| E4 | the map and Ask pages, a light/dark switch, small screens, and a final polish pass |
+
+### E1 — The app shell
+- **Purpose:** make the dashboard look and behave like an application rather than a website.
+- **Builds:** a fixed left sidebar with the pages (Overview, Map, Risks, Alerts, Losses,
+  Agents, Ask) and the brand; a slim top bar with the page title and the live indicator; each
+  page shows only its own components. The hero banner and the footer go. `styles.css` is
+  rewritten from scratch: tokens for colour, type, space and radius in light and dark, and
+  styles for every class the components use, with no override layers.
+- **You do:** `npm run dev` in `dashboard`, then open every page in the sidebar, in light and
+  dark mode.
+- **Done when:** `npm run build` succeeds; every page shows its components with no unstyled
+  parts; the browser's back button moves between pages.

@@ -1,91 +1,80 @@
 /* =============================================================================================
-   Shrink Intelligence — design system "Graphite & Signal" (D1)
+   Shrink Detection — the manager's dashboard (E1)
 
-   One calm, precise, monochrome interface: near-black ink on layered neutral greys, hairline
-   borders, generous whitespace, and one signature colour, signal orange, kept for risk so that
-   alarm only appears where it means something. AI output has its own visual language (the
-   "agent" mark, confidence meters, evidence as citations).
+   An application, not a website: a fixed sidebar, a slim top bar, and one page at a time. The
+   look is calm and precise: neutral greys, hairline borders, Geist type with tabular numbers,
+   and colour only where it means something. Signal orange marks risk and loss, violet marks
+   anything an AI agent wrote, and each detection pattern has one muted hue for its dots.
 
-   Everything is built from the tokens below: change a token, and every component follows.
-   Light and dark mode share the same structure; dark mode only swaps the tokens.
-
-   The brand file (T42) may still set --accent, --accent-2 and --accent-soft from the header.
+   Everything is built from the tokens in section 1. Dark mode swaps the tokens only. The brand
+   file (T42) may override --accent, --accent-2 and --accent-soft from the sidebar's header.
    ============================================================================================= */
 
 /* ---- 1. Tokens ---------------------------------------------------------------------------- */
 
 :root {
-  /* Neutrals: a cool graphite ramp, lightest to darkest. */
-  --gray-0: #ffffff;
-  --gray-25: #fbfbfc;
-  --gray-50: #f6f6f8;
-  --gray-100: #efeff2;
-  --gray-150: #e6e6ea;
-  --gray-200: #dcdce2;
-  --gray-300: #c5c5cd;
-  --gray-400: #9a9aa6;
-  --gray-500: #717180;
-  --gray-600: #52525e;
-  --gray-700: #3a3a44;
-  --gray-800: #24242b;
-  --gray-900: #16161b;
-  --gray-950: #0b0b0e;
+  color-scheme: light;
 
-  /* Roles. Components use these, never the raw ramp above. */
-  --bg: var(--gray-50);
-  --surface: var(--gray-0);
-  --surface-2: var(--gray-25);
-  --surface-sunken: var(--gray-100);
-  --text: var(--gray-950);
-  --text-2: var(--gray-600);
-  --muted: var(--gray-500);
-  --faint: var(--gray-400);
-  --line: var(--gray-150);
-  --line-strong: var(--gray-200);
-  --accent: var(--gray-950); /* primary actions; the brand file may override */
-  --accent-2: var(--gray-700);
-  --accent-soft: var(--gray-100);
+  /* Surfaces, from the page behind everything to the raised panels. */
+  --bg: #f6f6f7;
+  --sidebar: #fbfbfc;
+  --surface: #ffffff;
+  --surface-2: #fafafb;
+  --surface-sunken: #f1f1f3;
+  --hover: #f3f3f5;
+
+  /* Text. */
+  --text: #0b0b0e;
+  --text-2: #45454f;
+  --muted: #6b6b77;
+  --faint: #a0a0aa;
+
+  /* Lines. */
+  --line: #e7e7ea;
+  --line-strong: #d9d9de;
+
+  /* Actions. The brand file may override these three. */
+  --accent: #111114;
+  --accent-2: #4a4a52;
+  --accent-soft: #efeff2;
   --on-accent: #ffffff;
 
-  /* Signal: the one strong colour, for risk and loss. */
-  --signal: #ff4f1a;
-  --signal-strong: #e63d0b;
-  --signal-soft: #fff0ea;
-  --signal-line: #ffd2c2;
-  --warning: #c77700;
-  --warning-soft: #fff6e5;
-  --success: #0f9f6e;
-  --success-soft: #e8f8f1;
-  --danger: var(--signal-strong);
-  --danger-soft: var(--signal-soft);
+  /* Signal: risk and loss. */
+  --signal: #f0531c;
+  --signal-soft: #fff1eb;
+  --signal-line: #ffd6c6;
+  --warning: #b86e00;
+  --warning-soft: #fff6e3;
+  --success: #0c8f63;
+  --success-soft: #e7f7f0;
+  --danger: #d93b0b;
 
-  /* AI: a quiet violet-to-blue, only on agent output. */
-  --ai: #6d5ef5;
-  --ai-2: #2f80ff;
-  --ai-soft: #f2f0ff;
-  --ai-line: #ddd8ff;
+  /* AI: only on what an agent wrote or does. */
+  --ai: #6b5cf0;
+  --ai-2: #2f7bf5;
+  --ai-soft: #f3f1ff;
+  --ai-line: #e0dbff;
 
-  /* One muted hue per detection pattern, for the small dots on chips and cards. */
+  /* One hue per detection pattern. */
   --p-small-losses: #8b5cf6;
   --p-writeoffs: #d97706;
   --p-transfer: #0d9488;
   --p-dock: #2563eb;
-  --p-unexplained: #9a9aa6;
+  --p-unexplained: #a0a0aa;
   --p-discovered: #db2777;
 
   /* Type. */
   --font: "Geist", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
-  --text-base: 0.9375rem;
-  --text-md: 1.0625rem;
-  --text-lg: 1.375rem;
-  --text-xl: 1.875rem;
-  --text-2xl: 2.5rem;
-  --text-hero: clamp(2.6rem, 5.6vw, 4.4rem);
+  --text-base: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
 
-  /* Space (a 4 px grid). */
+  /* Space, on a 4 px grid. */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
@@ -94,84 +83,97 @@
   --s-6: 24px;
   --s-8: 32px;
   --s-10: 40px;
-  --s-12: 48px;
-  --s-16: 64px;
-  --s-20: 80px;
 
   /* Shape and depth. */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
-  --shadow-xs: 0 1px 2px rgb(11 11 14 / 0.04);
-  --shadow-sm: 0 1px 2px rgb(11 11 14 / 0.05), 0 1px 1px rgb(11 11 14 / 0.03);
-  --shadow: 0 1px 2px rgb(11 11 14 / 0.04), 0 4px 12px -2px rgb(11 11 14 / 0.06);
-  --shadow-lg: 0 2px 4px rgb(11 11 14 / 0.04), 0 16px 40px -12px rgb(11 11 14 / 0.18);
-  --shadow-hover: 0 2px 4px rgb(11 11 14 / 0.05), 0 12px 28px -10px rgb(11 11 14 / 0.16);
+  --radius-xs: 5px;
+  --radius-sm: 7px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --shadow-xs: 0 1px 2px rgb(10 10 14 / 0.04);
+  --shadow: 0 1px 2px rgb(10 10 14 / 0.04), 0 2px 8px -2px rgb(10 10 14 / 0.06);
+  --shadow-lg: 0 4px 12px -2px rgb(10 10 14 / 0.08), 0 16px 40px -12px rgb(10 10 14 / 0.2);
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 
   /* Motion. */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --fast: 140ms;
-  --normal: 220ms;
-  --slow: 420ms;
+  --fast: 120ms;
+  --normal: 200ms;
 
   /* Layout. */
-  --max-width: 1240px;
-  --gutter: clamp(16px, 4vw, 40px);
-  --header-height: 64px;
-
-  color-scheme: light;
-  font-family: var(--font);
-  font-size: 16px;
-  font-feature-settings: "ss01", "cv11";
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
+  --sidebar-width: 236px;
+  --topbar-height: 64px;
+  --page-max: 1440px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0a0a0d;
-    --surface: #121217;
-    --surface-2: #16161c;
-    --surface-sunken: #0e0e12;
-    --text: #f2f2f5;
-    --text-2: #b4b4c0;
-    --muted: #8a8a98;
-    --faint: #5e5e6b;
-    --line: #23232b;
-    --line-strong: #30303a;
-    --accent: #f2f2f5;
-    --accent-2: #c9c9d3;
-    --accent-soft: #1d1d24;
-    --on-accent: #0a0a0d;
+    color-scheme: dark;
 
-    --signal: #ff6a3d;
-    --signal-strong: #ff7d55;
-    --signal-soft: #2a1610;
-    --signal-line: #5a2a1b;
+    --bg: #09090b;
+    --sidebar: #0c0c0f;
+    --surface: #111114;
+    --surface-2: #151518;
+    --surface-sunken: #0d0d10;
+    --hover: #1a1a1e;
+
+    --text: #f4f4f5;
+    --text-2: #babac3;
+    --muted: #8c8c97;
+    --faint: #5e5e68;
+
+    --line: #222227;
+    --line-strong: #2e2e35;
+
+    --accent: #f4f4f5;
+    --accent-2: #babac3;
+    --accent-soft: #1d1d22;
+    --on-accent: #0b0b0e;
+
+    --signal: #ff6a33;
+    --signal-soft: rgb(255 106 51 / 0.12);
+    --signal-line: rgb(255 106 51 / 0.32);
     --warning: #f0a53a;
-    --warning-soft: #2b2010;
-    --success: #34d399;
-    --success-soft: #0f2a20;
+    --warning-soft: rgb(240 165 58 / 0.12);
+    --success: #34c98d;
+    --success-soft: rgb(52 201 141 / 0.12);
+    --danger: #ff6a33;
 
-    --ai: #a397ff;
-    --ai-2: #6aa8ff;
-    --ai-soft: #1a1830;
-    --ai-line: #322d5c;
+    --ai: #9d92ff;
+    --ai-2: #6aa5ff;
+    --ai-soft: rgb(157 146 255 / 0.1);
+    --ai-line: rgb(157 146 255 / 0.28);
+
+    --p-small-losses: #a78bfa;
+    --p-writeoffs: #f59e0b;
+    --p-transfer: #2dd4bf;
+    --p-dock: #60a5fa;
+    --p-unexplained: #71717a;
+    --p-discovered: #f472b6;
 
     --shadow-xs: none;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -10px rgb(0 0 0 / 0.6);
-    --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(0 0 0 / 0.7);
-    --shadow-hover: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 36px -12px rgb(0 0 0 / 0.7);
-
-    color-scheme: dark;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 0.7);
   }
+}
+
+/* Each pattern's hue, picked up by chips, bars, dots and cards through --pc. */
+[data-pattern="many_small_losses"] {
+  --pc: var(--p-small-losses);
+}
+[data-pattern="employee_writeoffs"] {
+  --pc: var(--p-writeoffs);
+}
+[data-pattern="transfer_mismatch"] {
+  --pc: var(--p-transfer);
+}
+[data-pattern="one_dock"] {
+  --pc: var(--p-dock);
+}
+[data-pattern="unexplained"] {
+  --pc: var(--p-unexplained);
+}
+[data-pattern="discovered"] {
+  --pc: var(--p-discovered);
 }
 
 /* ---- 2. Base ------------------------------------------------------------------------------ */
@@ -183,16 +185,19 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  min-height: 100vh;
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font);
   font-size: var(--text-base);
-  line-height: 1.55;
+  line-height: 1.5;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -201,32 +206,9 @@ h3,
 h4,
 h5 {
   margin: 0;
-  color: var(--text);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-
-h2 {
-  font-size: var(--text-lg);
-}
-
-h3 {
-  font-size: var(--text-md);
-  letter-spacing: -0.015em;
-}
-
-h4 {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-h5 {
-  font-size: var(--text-base);
   letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
 p {
@@ -235,15 +217,41 @@ p {
 
 a {
   color: inherit;
+  text-decoration: none;
+}
+
+code,
+pre {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+
+pre {
+  overflow-x: auto;
+  margin: var(--s-2) 0 0;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
 }
 
 button {
-  font: inherit;
   cursor: pointer;
 }
 
 button:disabled {
-  cursor: progress;
+  cursor: not-allowed;
   opacity: 0.55;
 }
 
@@ -253,48 +261,23 @@ button:disabled {
   border-radius: var(--radius-xs);
 }
 
-::selection {
-  background: color-mix(in srgb, var(--signal) 22%, transparent);
-}
-
-pre {
-  margin: var(--s-2) 0 0;
-  padding: var(--s-3) var(--s-4);
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
-  color: var(--text-2);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  line-height: 1.6;
-  white-space: pre-wrap;
-}
-
-details summary {
+details > summary {
+  width: fit-content;
   cursor: pointer;
-  user-select: none;
   list-style: none;
-  transition: color var(--fast) var(--ease);
+  user-select: none;
 }
 
-details summary::-webkit-details-marker {
+details > summary::-webkit-details-marker {
   display: none;
 }
 
-details summary::before {
-  content: "›";
-  display: inline-block;
-  margin-right: 6px;
-  transition: transform var(--fast) var(--ease);
+details > summary::before {
+  content: "▸ ";
 }
 
-details[open] summary::before {
-  transform: rotate(90deg);
-}
-
-details summary:hover {
-  color: var(--text);
+details[open] > summary::before {
+  content: "▾ ";
 }
 
 .muted {
@@ -302,7 +285,11 @@ details summary:hover {
 }
 
 .small {
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
+}
+
+.right {
+  text-align: right;
 }
 
 .error {
@@ -310,570 +297,155 @@ details summary:hover {
   border: 1px solid var(--signal-line);
   border-radius: var(--radius-sm);
   background: var(--signal-soft);
-  color: var(--signal-strong);
+  color: var(--danger);
   font-size: var(--text-sm);
 }
 
-/* Numbers line up in columns when every digit has the same width. */
-.num,
-td,
-.card-value,
-.pattern-value,
-.map-summary-value,
-.map-facts dd,
-.row-value,
-.risk-pill,
-.rank,
-.bar span {
-  font-variant-numeric: tabular-nums;
+.named {
+  text-decoration: underline dotted var(--faint);
+  text-underline-offset: 3px;
 }
 
-/* ---- 3. Page layout ----------------------------------------------------------------------- */
-
-main {
-  margin: 0;
-  padding: 0;
-}
-
-.container {
-  width: 100%;
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: 0 var(--gutter);
-}
-
-/* Jumping to a section from the menu stops below the sticky header. */
-main > section {
-  scroll-margin-top: calc(var(--header-height) + 8px);
-}
-
-.band {
-  padding: var(--s-16) 0;
-  background: var(--bg);
-}
-
-.band-alt {
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-/* The hero: a graphite band with a faint grid and a soft signal glow, holding the headline
-   and the four headline numbers. It stays dark in both colour modes. */
-.hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: calc(var(--header-height) + var(--s-16)) 0 var(--s-16);
-  background: #0b0b0e;
-  color: #f2f2f5;
-}
-
-.hero::before {
-  /* A hairline grid that fades out towards the bottom. */
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 40%, transparent 100%);
-}
-
-.hero::after {
-  /* A soft signal-orange glow behind the headline. */
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -260px;
-  right: -120px;
-  width: 640px;
-  height: 640px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgb(255 79 26 / 0.22), transparent 62%);
-  filter: blur(8px);
-  pointer-events: none;
-}
-
-.hero-title {
-  max-width: 14ch;
-  margin: 0;
-  color: #ffffff;
-  font-size: var(--text-hero);
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
-  background: linear-gradient(180deg, #ffffff 30%, #a9a9b6);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.hero-lede {
-  max-width: 52ch;
-  margin: var(--s-5) 0 var(--s-12);
-  color: #a9a9b6;
-  font-size: var(--text-md);
-  line-height: 1.55;
-}
-
-/* The footer. */
-.site-footer {
-  padding: var(--s-12) 0 var(--s-16);
-  border-top: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.footer-inner {
-  display: flex;
+.place-pair {
+  display: inline-flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--s-8);
+  align-items: baseline;
+  gap: 0 6px;
 }
 
-.footer-inner p {
-  max-width: 46ch;
-  margin: 0 0 var(--s-2);
+.place-sep {
+  color: var(--faint);
 }
 
-.footer-title {
-  color: var(--text);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+/* Loading placeholders that shimmer. */
+.skeleton {
+  display: block;
+  height: 12px;
+  margin: var(--s-2) 0;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(
+    90deg,
+    var(--surface-sunken) 0%,
+    var(--hover) 40%,
+    var(--surface-sunken) 80%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
 }
 
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2) var(--s-6);
+.skeleton-big {
+  height: 28px;
 }
 
-.footer-links a {
-  color: var(--muted);
-  text-decoration: none;
-  transition: color var(--fast) var(--ease);
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
 }
 
-.footer-links a:hover {
-  color: var(--text);
-}
+/* ---- 3. The app shell: sidebar, top bar and page ------------------------------------------- */
 
-/* ---- 4. Header and navigation ------------------------------------------------------------- */
-
-/* Clear over the dark hero; once the page scrolls (App adds "is-solid") it becomes a frosted
-   bar. */
-.topbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  border-bottom: 1px solid transparent;
-  background: transparent;
-  transition:
-    background var(--normal) var(--ease),
-    border-color var(--normal) var(--ease),
-    backdrop-filter var(--normal) var(--ease);
-}
-
-.topbar.is-solid {
-  border-bottom-color: var(--line);
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  backdrop-filter: saturate(1.6) blur(16px);
-  -webkit-backdrop-filter: saturate(1.6) blur(16px);
-}
-
-.topbar-inner {
+.app {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: var(--s-6);
-  max-width: var(--max-width);
-  height: var(--header-height);
-  margin: 0 auto;
-  padding: 0 var(--gutter);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: var(--s-4) var(--s-3);
+  border-right: 1px solid var(--line);
+  background: var(--sidebar);
+  overflow-y: auto;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  min-width: 0;
+  padding: var(--s-1) var(--s-2) var(--s-5);
+}
+
+.brand-logo-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
 
 .brand-logo {
+  width: 22px;
   height: 22px;
-  width: auto;
-  max-width: 80px;
   object-fit: contain;
-  transition: filter var(--normal) var(--ease);
 }
 
 .brand-mark {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
-/* Beside the logo: a thin divider, then the product name. The tagline lives in the hero. */
-.brand > div {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  padding-left: var(--s-3);
-  border-left: 1px solid var(--line-strong);
-}
-
-.brand .brand-name,
-.brand > div > p:last-child {
-  display: none;
-}
-
-.brand h1 {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-/* The section menu: a quiet segmented control. */
-.topnav {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--surface) 60%, transparent);
-}
-
-.topnav a {
-  padding: 6px 14px;
-  border-radius: 999px;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    color var(--fast) var(--ease),
-    background var(--fast) var(--ease);
-}
-
-.topnav a:hover {
-  color: var(--text);
-  background: var(--accent-soft);
-}
-
-.topbar-meta {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--s-3);
-}
-
-.live {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  padding: 5px 11px 5px 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.live-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--success);
-  box-shadow: 0 0 0 0 rgb(15 159 110 / 0.55);
-  animation: pulse 2.4s var(--ease) infinite;
-}
-
-@keyframes pulse {
-  70% {
-    box-shadow: 0 0 0 7px rgb(15 159 110 / 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgb(15 159 110 / 0);
-  }
-}
-
-/* While the header floats over the dark hero, everything in it is light. */
-.topbar:not(.is-solid) .brand h1,
-.topbar:not(.is-solid) .topnav a {
-  color: #e8e8ee;
-}
-
-.topbar:not(.is-solid) .brand > div {
-  border-left-color: rgb(255 255 255 / 0.18);
-}
-
-.topbar:not(.is-solid) .brand-logo {
-  filter: invert(1);
-}
-
-.topbar:not(.is-solid) .brand-mark {
-  background: #ffffff;
-  color: #0b0b0e;
-}
-
-.topbar:not(.is-solid) .topnav {
-  border-color: rgb(255 255 255 / 0.12);
-  background: rgb(255 255 255 / 0.05);
-}
-
-.topbar:not(.is-solid) .topnav a:hover {
-  color: #ffffff;
-  background: rgb(255 255 255 / 0.1);
-}
-
-.topbar:not(.is-solid) .live {
-  border-color: rgb(255 255 255 / 0.14);
-  background: rgb(255 255 255 / 0.05);
-  color: #e8e8ee;
-}
-
-@media (prefers-color-scheme: dark) {
-  .topbar.is-solid .brand-logo {
-    filter: invert(1);
-  }
-}
-
-/* ---- 5. Sections and panels --------------------------------------------------------------- */
-
-/* A section's content sits on the page itself; the heading carries the structure. */
-.panel {
-  position: relative;
-}
-
-.panel-header {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  max-width: 72ch;
-  margin-bottom: var(--s-8);
-}
-
-.panel-header h2 {
-  font-size: var(--text-xl);
-  letter-spacing: -0.035em;
-}
-
-.panel-header .muted {
-  color: var(--text-2);
-  font-size: var(--text-base);
-}
-
-/* Loading placeholders: soft shimmering bars. */
-.skeleton {
-  height: 16px;
-  margin: 10px 0;
-  border-radius: var(--radius-xs);
-  background: linear-gradient(
-    90deg,
-    var(--surface-sunken) 0%,
-    var(--line) 40%,
-    var(--surface-sunken) 80%
-  );
-  background-size: 300% 100%;
-  animation: shimmer 1.6s linear infinite;
-}
-
-.skeleton:nth-child(2) {
-  width: 86%;
-}
-
-.skeleton:nth-child(3) {
-  width: 62%;
-}
-
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-
-/* ---- 6. Headline metric cards (in the hero) ----------------------------------------------- */
-
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: var(--radius-lg);
-  background: rgb(255 255 255 / 0.08);
-}
-
-.card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
+.brand-text {
   min-width: 0;
-  padding: var(--s-6);
-  background: rgb(18 18 23 / 0.92);
-  transition: background var(--normal) var(--ease);
 }
 
-.card:hover {
-  background: rgb(26 26 33 / 0.96);
-}
-
-/* A short coloured rule at the top of each card says what kind of number it is. */
-.card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: var(--s-6);
-  width: 24px;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: var(--card-tint, #ffffff);
-}
-
-.card-loss {
-  --card-tint: var(--signal);
-}
-
-.card-patterns {
-  --card-tint: #a397ff;
-}
-
-.card-risk {
-  --card-tint: #f0a53a;
-}
-
-.card-alerts {
-  --card-tint: #34d399;
-}
-
-.card-label {
-  color: #9a9aa6;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.card-value {
+.brand-name {
   overflow: hidden;
-  color: #ffffff;
-  font-size: var(--text-2xl);
+  font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.card .muted {
-  color: #8a8a98;
-  font-size: var(--text-sm);
+.brand-product {
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
-.hero .error,
-.hero > .container > .muted {
-  border-color: rgb(255 255 255 / 0.12);
-  background: rgb(255 255 255 / 0.04);
-  color: #c9c9d3;
+.nav {
+  display: grid;
+  gap: var(--s-5);
 }
 
-/* ---- 7. Buttons and small controls -------------------------------------------------------- */
-
-/* Text-link actions: "See evidence →", "Investigate", "Re-check". */
-.agent-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  box-shadow: var(--shadow-xs);
-  transition:
-    border-color var(--fast) var(--ease),
-    background var(--fast) var(--ease),
-    transform var(--fast) var(--ease),
-    box-shadow var(--fast) var(--ease);
+.nav-group {
+  display: grid;
+  gap: 2px;
 }
 
-.agent-more:hover:not(:disabled) {
-  border-color: var(--gray-300);
-  background: var(--surface-2);
-  box-shadow: var(--shadow-sm);
-}
-
-.agent-more:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-/* Main actions ("Look for new patterns", "Use this rule"): solid, primary. */
-.discover-box .agent-more,
-.rule-decision .agent-more,
-.show-more button {
-  padding: 9px 16px;
-  border-color: transparent;
-  background: var(--accent);
-  color: var(--on-accent);
+.nav-group-label {
+  padding: 0 var(--s-2) var(--s-1);
+  color: var(--faint);
+  font-size: var(--text-2xs);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-.discover-box .agent-more:hover:not(:disabled),
-.rule-decision .agent-more:hover:not(:disabled),
-.show-more button:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--accent-2);
-  box-shadow: var(--shadow);
-}
-
-.show-more {
+.nav-link {
   display: flex;
-  justify-content: center;
-  margin-top: var(--s-6);
-}
-
-.show-more button {
-  border-radius: 999px;
-  padding: 9px 20px;
-}
-
-/* The two wordings of the evidence button: the arrow version is the one shown. */
-
-.back {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: var(--s-5);
-  padding: 6px 10px 6px 8px;
-  border: 1px solid transparent;
+  gap: 10px;
+  height: 34px;
+  padding: 0 var(--s-2);
   border-radius: var(--radius-sm);
-  background: transparent;
   color: var(--text-2);
   font-size: var(--text-sm);
   font-weight: 500;
@@ -882,28 +454,389 @@ main > section {
     color var(--fast) var(--ease);
 }
 
-.back:hover {
-  background: var(--accent-soft);
+.nav-link:hover {
+  background: var(--hover);
   color: var(--text);
 }
 
-/* ---- 8. Chips, pills and status ----------------------------------------------------------- */
+.nav-link.is-active {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-xs);
+  color: var(--text);
+}
 
-/* A detection pattern: a small dot in the pattern's hue, then its name. */
-.chip {
-  --tint: var(--p-unexplained);
+.nav-link.is-active .icon {
+  color: var(--text);
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--muted);
+}
+
+.nav-badge {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--signal-soft);
+  color: var(--signal);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  text-align: center;
+}
+
+.sidebar-foot {
+  margin-top: auto;
+  padding: var(--s-4) var(--s-2) 0;
+  color: var(--faint);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
+}
+
+.main {
+  min-width: 0;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 500; /* above the map's own layers */
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-height: var(--topbar-height);
+  padding: var(--s-3) var(--s-8);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+
+.topbar-title {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 0 var(--s-2);
+  min-width: 0;
+}
+
+.crumb {
+  display: flex;
+  gap: var(--s-2);
+  color: var(--faint);
+  font-size: var(--text-sm);
+}
+
+.topbar h1 {
+  font-size: var(--text-md);
+}
+
+.page-desc {
+  overflow: hidden;
+  margin-left: var(--s-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-left: auto;
+}
+
+.live {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  align-self: flex-start;
-  padding: 3px 9px 3px 8px;
+  height: 28px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
   color: var(--text-2);
   font-size: var(--text-xs);
   font-weight: 500;
-  line-height: 1.5;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success) 22%, transparent);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--success) 0%, transparent);
+  }
+}
+
+.menu-toggle {
+  display: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.menu-toggle .icon {
+  color: var(--text);
+}
+
+.scrim {
+  display: none;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the screen, whatever is inside */
+  gap: var(--s-6);
+  max-width: var(--page-max);
+  padding: var(--s-6) var(--s-8) var(--s-10);
+  animation: page-in var(--normal) var(--ease);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---- 4. Panels ---------------------------------------------------------------------------- */
+
+.panel {
+  min-width: 0;
+  overflow-x: auto; /* a wide table scrolls inside its panel, never the whole page */
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.panel-header {
+  display: grid;
+  gap: 2px;
+  margin-bottom: var(--s-4);
+}
+
+.panel-header h2 {
+  font-size: var(--text-md);
+}
+
+.panel-header p {
+  max-width: 80ch;
+  font-size: var(--text-sm);
+}
+
+/* The intro line at the top of a table page. */
+.tab-intro {
+  max-width: 90ch;
+  margin-bottom: var(--s-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- 5. KPI cards ------------------------------------------------------------------------- */
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--normal) var(--ease),
+    transform var(--normal) var(--ease);
+}
+
+a.card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow);
+  transform: translateY(-1px);
+}
+
+.card-label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.card-value {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.card-value-text {
+  overflow: hidden;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-risk .card-value {
+  color: var(--signal);
+}
+
+.card-note {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--s-2);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.card-arrow {
+  transition: transform var(--fast) var(--ease);
+}
+
+a.card:hover .card-cta {
+  color: var(--text);
+}
+
+a.card:hover .card-arrow {
+  transform: translateX(3px);
+}
+
+.card-loading {
+  min-height: 150px;
+}
+
+.share-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.share-seg {
+  min-width: 3px;
+  background: var(--pc, var(--faint));
+}
+
+.last-alert {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.last-alert-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.last-alert-dot.is-recent {
+  background: var(--signal);
+  animation: pulse-signal 1.8s ease-in-out infinite;
+}
+
+@keyframes pulse-signal {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--signal) 20%, transparent);
+  }
+}
+
+/* ---- 6. Buttons --------------------------------------------------------------------------- */
+
+/* The quiet secondary button, used across the agent and table controls. */
+.agent-more,
+.back,
+.show-more button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
+}
+
+.agent-more:hover:not(:disabled),
+.back:hover,
+.show-more button:hover {
+  border-color: var(--faint);
+  background: var(--hover);
+}
+
+.back {
+  margin-bottom: var(--s-4);
+}
+
+.show-more {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--s-4);
+}
+
+/* ---- 7. Chips and pills ------------------------------------------------------------------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -912,228 +845,159 @@ main > section {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--tint);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 18%, transparent);
+  background: var(--pc, var(--faint));
 }
 
-[data-pattern="many_small_losses"] {
-  --tint: var(--p-small-losses);
-}
-
-[data-pattern="employee_writeoffs"] {
-  --tint: var(--p-writeoffs);
-}
-
-[data-pattern="transfer_mismatch"] {
-  --tint: var(--p-transfer);
-}
-
-[data-pattern="one_dock"] {
-  --tint: var(--p-dock);
-}
-
-[data-pattern="unexplained"] {
-  --tint: var(--p-unexplained);
-}
-
-[data-pattern="discovered"] {
-  --tint: var(--p-discovered);
-}
-
-/* Event type in the alerts list. */
-.pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-xs);
-  background: var(--surface-sunken);
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.pill-counted {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.pill-adjusted {
-  background: var(--signal-soft);
-  color: var(--signal-strong);
-}
-
-/* A risk percentage: the signal colour, quietly. */
-.risk-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1px solid var(--signal-line);
-  border-radius: 999px;
-  background: var(--signal-soft);
-  color: var(--signal-strong);
-  font-family: var(--mono);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-/* Run status and confidence. */
 .status,
-.confidence {
+.confidence,
+.risk-pill,
+.agent-partial,
+.rule-status {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
-  border: 1px solid var(--line);
+  gap: 5px;
+  width: fit-content;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  font-weight: 500;
+  font-size: var(--text-2xs);
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.status::before,
-.confidence::before {
+.status {
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  text-transform: capitalize;
+}
+
+.status::before {
   content: "";
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--faint);
+  background: currentColor;
 }
 
-.status-finished::before {
-  background: var(--success);
+.status-finished {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.status-running {
+  background: var(--ai-soft);
+  color: var(--ai);
 }
 
 .status-running::before {
-  background: var(--ai);
-  animation: blink 1.2s var(--ease) infinite;
+  animation: blink 1s ease-in-out infinite;
 }
 
-.status-unfinished::before {
-  background: var(--warning);
+.status-unfinished {
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .status-failed {
-  border-color: var(--signal-line);
-  color: var(--signal-strong);
-}
-
-.status-failed::before {
-  background: var(--signal);
+  background: var(--signal-soft);
+  color: var(--danger);
 }
 
 @keyframes blink {
   50% {
-    opacity: 0.25;
+    opacity: 0.3;
   }
 }
 
-/* Confidence as a tiny three-step meter: one, two or three bars lit. */
+.confidence {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
 .confidence::before {
-  width: 14px;
-  height: 6px;
-  border-radius: 2px;
-  background:
-    linear-gradient(var(--c1, var(--line-strong)), var(--c1, var(--line-strong))) 0 0 / 4px 6px
-      no-repeat,
-    linear-gradient(var(--c2, var(--line-strong)), var(--c2, var(--line-strong))) 5px 0 / 4px 6px
-      no-repeat,
-    linear-gradient(var(--c3, var(--line-strong)), var(--c3, var(--line-strong))) 10px 0 / 4px 6px
-      no-repeat;
-}
-
-.confidence-low {
-  --c1: var(--warning);
-}
-
-.confidence-medium {
-  --c1: var(--ai);
-  --c2: var(--ai);
+  content: "";
+  width: 18px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--conf-colour) var(--conf-fill),
+    var(--line-strong) var(--conf-fill)
+  );
 }
 
 .confidence-high {
-  --c1: var(--success);
-  --c2: var(--success);
-  --c3: var(--success);
+  --conf-colour: var(--success);
+  --conf-fill: 100%;
 }
 
-/* ---- 9. Tabs ------------------------------------------------------------------------------ */
+.confidence-medium {
+  --conf-colour: var(--warning);
+  --conf-fill: 66%;
+}
 
-.tabs {
-  display: flex;
-  gap: var(--s-1);
-  max-width: 100%;
-  margin-bottom: var(--s-6);
-  padding: 4px;
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+.confidence-low {
+  --conf-colour: var(--faint);
+  --conf-fill: 33%;
+}
+
+.risk-pill {
+  background: var(--signal-soft);
+  color: var(--signal);
+  font-family: var(--mono);
+}
+
+.agent-partial {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+/* Rank numbers in the risk table; the top three stand out. */
+.rank {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: var(--radius-xs);
   background: var(--surface-sunken);
-  scrollbar-width: none;
-}
-
-.tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.tab {
-  flex: 1 0 auto;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  transition:
-    color var(--fast) var(--ease),
-    background var(--fast) var(--ease),
-    box-shadow var(--fast) var(--ease);
-}
-
-.tab:hover {
-  color: var(--text);
-}
-
-.tab-active {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-sm);
-}
-
-.tab-intro {
-  max-width: 80ch;
-  margin: 0 0 var(--s-5);
   color: var(--text-2);
-  font-size: var(--text-sm);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
-/* The tab's content sits in one framed surface. */
-[role="tabpanel"] {
+.rank-top {
+  background: var(--signal-soft);
+  color: var(--signal);
+}
+
+/* A percentage as a small bar. */
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-track {
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
   overflow: hidden;
-  padding: var(--s-6);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
-  animation: rise var(--normal) var(--ease);
+  border-radius: 999px;
+  background: var(--surface-sunken);
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--signal) 55%, transparent), var(--signal));
 }
 
-/* ---- 10. Tables --------------------------------------------------------------------------- */
+/* ---- 8. Tables and their controls --------------------------------------------------------- */
 
 table {
   width: 100%;
@@ -1142,159 +1006,62 @@ table {
   font-size: var(--text-sm);
 }
 
-th,
-td {
-  padding: 12px 14px;
-  text-align: left;
-  vertical-align: middle;
-}
-
-th {
-  position: sticky;
-  top: 0;
+thead th {
+  padding: 0 var(--s-3) var(--s-2);
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  text-align: left;
   white-space: nowrap;
 }
 
-td {
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-th.right,
-td.right {
+thead th.right {
   text-align: right;
 }
 
-tbody tr {
-  transition: background var(--fast) var(--ease);
-}
-
-/* A row and its agent note read as one item: highlight both together. */
-tbody tr.has-agent td {
-  border-bottom: 0;
-  padding-bottom: 6px;
-}
-
-tbody tr.has-agent:hover,
-tbody tr.has-agent:hover + tr.agent-row {
-  background: var(--surface-2);
-}
-
-tbody tr.agent-row td {
-  padding-top: 0;
-  padding-bottom: var(--s-4);
-  white-space: normal;
+tbody td {
+  padding: var(--s-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
 }
 
 tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.result-list td {
-  white-space: normal;
-  vertical-align: top;
+/* A row whose agent result sits in the row underneath: no line between the two. */
+tr.has-agent td {
+  padding-bottom: var(--s-2);
+  border-bottom: 0;
 }
 
-.col-rank {
-  width: 52px;
+tr.agent-row td {
+  padding-top: 0;
 }
 
-.col-bar {
-  width: 32%;
-}
-
-.muted-cell {
-  color: var(--muted);
-  font-size: var(--text-sm);
+tbody tr.has-agent:hover td,
+tbody tr.has-agent:hover + tr.agent-row td,
+tr.clickable:hover td {
+  background: var(--surface-2);
 }
 
 tr.clickable {
   cursor: pointer;
 }
 
-tr.clickable:hover td {
-  background: var(--surface-2);
+.col-rank {
+  width: 56px;
 }
 
-tr.clickable:hover td strong {
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
+.col-bar {
+  width: 30%;
 }
 
-tr.clickable:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.muted-cell {
+  color: var(--muted);
 }
 
-/* The risk list's rank: a small square badge; the top three in signal. */
-.rank {
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-xs);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.rank-top {
-  border-color: var(--signal-line);
-  background: var(--signal-soft);
-  color: var(--signal-strong);
-}
-
-/* A risk bar: a slim track with a fill that warms from grey to signal. */
-.bar {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  min-width: 160px;
-}
-
-.bar-track {
-  flex: 1;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--surface-sunken);
-}
-
-.bar-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #f0a53a, var(--signal));
-  transform-origin: left;
-  animation: grow var(--slow) var(--ease) both;
-}
-
-@keyframes grow {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-.bar span {
-  min-width: 44px;
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-align: right;
-}
-
-/* Two- and three-column result lists: the main line, a grey details line, a value. */
 .row-what {
   display: block;
   font-weight: 500;
@@ -1304,418 +1071,483 @@ tr.clickable:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px var(--s-3);
-  margin-top: 6px;
+  gap: var(--s-1) var(--s-3);
+  margin-top: var(--s-1);
   color: var(--muted);
   font-size: var(--text-xs);
 }
 
 .row-value {
-  color: var(--text);
   font-family: var(--mono);
-  font-size: var(--text-md);
   font-weight: 600;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Names in place of ids; the id shows on hover. */
-.named {
-  text-decoration: underline dotted;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 3px;
-  cursor: help;
-}
-
-.place-pair {
+.sort-button {
   display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px var(--s-2);
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
 }
 
-.place-sep {
+.sort-button:hover,
+.sort-button.is-active {
+  color: var(--text);
+}
+
+.sort-arrow {
   color: var(--faint);
+  font-size: 0.85em;
 }
 
-/* ---- 11. Loss patterns -------------------------------------------------------------------- */
+.sort-button.is-active .sort-arrow {
+  color: var(--text);
+}
+
+.table-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-4);
+}
+
+.table-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(300px, 100%);
+}
+
+.table-search svg {
+  position: absolute;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.table-search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 30px 0 32px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: var(--text-sm);
+  outline: none;
+  transition:
+    border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease);
+}
+
+.table-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.table-search input:focus {
+  border-color: var(--accent-2);
+  box-shadow: var(--ring);
+}
+
+.table-search-clear {
+  position: absolute;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--muted);
+}
+
+.table-search-clear:hover {
+  background: var(--hover);
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.filter-chip:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.filter-chip.is-active {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--shadow-xs);
+  color: var(--text);
+}
+
+.filter-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pc, var(--faint));
+}
+
+.filter-count {
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+}
+
+.table-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.no-matches {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+  padding: var(--s-8) var(--s-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- 9. Loss patterns --------------------------------------------------------------------- */
 
 .pattern-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: var(--s-4);
 }
 
 .pattern {
-  --tint: var(--p-unexplained);
   position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--s-3);
   min-width: 0;
-  padding: var(--s-6);
+  padding: var(--s-5);
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-xs);
-  transition:
-    transform var(--normal) var(--ease),
-    box-shadow var(--normal) var(--ease),
-    border-color var(--normal) var(--ease);
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
 
-/* A wash of the pattern's hue in the top corner. */
+/* A thin bar in the pattern's hue along the top edge. */
 .pattern::before {
   content: "";
   position: absolute;
-  top: -80px;
-  right: -80px;
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--tint) 16%, transparent),
-    transparent 70%
-  );
-  pointer-events: none;
-}
-
-.pattern:hover {
-  transform: translateY(-2px);
-  border-color: var(--line-strong);
-  box-shadow: var(--shadow-hover);
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--pc, var(--faint));
 }
 
 .pattern-value {
-  margin: var(--s-1) 0 0;
-  color: var(--text);
-  font-size: var(--text-2xl);
+  font-size: var(--text-lg);
   font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 .pattern-value span {
-  margin-left: 4px;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0;
 }
 
 .pattern .place {
-  font-size: var(--text-base);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.35;
+  font-size: var(--text-sm);
 }
 
-.pattern p {
+.pattern > p {
   color: var(--text-2);
   font-size: var(--text-sm);
-  line-height: 1.55;
 }
 
 .pattern-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0;
+  gap: var(--s-1) var(--s-4);
   color: var(--muted);
   font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
-.pattern-stats span + span {
-  margin-left: 10px;
-  padding-left: 10px;
-  border-left: 1px solid var(--line);
-}
-
-/* The money is already the card's headline; no need to repeat it in the details line. */
+/* The money is already the card's headline. */
 .pattern-stat-value {
   display: none;
 }
 
-.pattern-stats .pattern-stat-value + span {
-  margin-left: 0;
-  padding-left: 0;
-  border-left: 0;
-}
-
-/* ---- 12. AI: the agent's results everywhere ----------------------------------------------- */
-
-/* The agent's note under a row or card. A faint violet edge marks it as agent output. */
-.agent-line {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--s-2) var(--s-4);
-  align-items: start;
-  padding: 12px 14px 12px 16px;
-  border: 1px solid var(--ai-line);
-  border-radius: var(--radius);
-  background: linear-gradient(135deg, var(--ai-soft), transparent 70%), var(--surface);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-
-.agent-line::before {
-  content: "";
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 0;
-  width: 2px;
-  border-radius: 0 2px 2px 0;
-  background: linear-gradient(var(--ai), var(--ai-2));
-}
-
-.agent-line p {
-  margin: 0;
-}
-
-/* "AGENT", with a small spark, above the cause. */
-.agent-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-right: 8px;
-  color: var(--ai);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  vertical-align: 1px;
-}
-
-.agent-tag::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  background: linear-gradient(135deg, var(--ai), var(--ai-2));
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-}
-
-/* Long causes are cut to two lines; the full text is under "See evidence". */
-.agent-cause {
-  display: -webkit-box;
-  overflow: hidden;
-  color: var(--text);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.agent-next {
-  display: -webkit-box;
-  margin-top: 4px !important;
-  overflow: hidden;
-  color: var(--text-2);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-}
-
-.agent-next strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-/* Not investigated yet: a quiet dashed line with the Investigate button. */
-.agent-line.agent-none {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: 8px 10px 8px 14px;
-  border-style: dashed;
-  border-color: var(--line-strong);
-  background: transparent;
-  color: var(--muted);
-}
-
-.agent-line.agent-none::before {
-  display: none;
-}
-
-.agent-detail {
-  margin-top: var(--s-3);
-  padding: var(--s-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  animation: rise var(--normal) var(--ease);
-}
-
-.agent-recheck {
-  float: right;
-  margin-left: var(--s-3);
-}
-
-.agent-message {
-  margin: var(--s-2) 0 0;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
-  border-radius: var(--radius-sm);
-  background: var(--warning-soft);
-  color: var(--warning);
-  font-size: var(--text-sm);
-}
-
-/* On a pattern card the agent note sits at the bottom, so the cards line up. */
 .pattern .agent-line,
 .pattern .agent-none {
   margin-top: auto;
 }
 
-/* ---- 13. The question box and its answer -------------------------------------------------- */
+/* ---- 10. What the agents wrote ------------------------------------------------------------ */
+
+.agent-line {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--ai-line);
+  border-radius: var(--radius);
+  background: var(--ai-soft);
+}
+
+.agent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* The agent's mark: a violet label with a small spark. */
+.agent-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ai);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.agent-tag::before,
+.ai-spark {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  background: linear-gradient(135deg, var(--ai), var(--ai-2));
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.agent-cause {
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.agent-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+
+.agent-next {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.agent-next-label {
+  margin-right: 6px;
+  color: var(--ai);
+  font-weight: 600;
+}
+
+.agent-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ai);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agent-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Not investigated yet: one quiet line with an AI action. */
+.agent-none {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-3);
+  padding: var(--s-1) 0;
+  border: 0;
+  background: none;
+}
+
+.agent-none-text {
+  color: var(--faint);
+  font-size: var(--text-xs);
+}
+
+.ai-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--ai-line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ai);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
+}
+
+.ai-button:hover:not(:disabled) {
+  border-color: var(--ai);
+  background: var(--ai-soft);
+}
+
+.agent-detail {
+  margin-top: var(--s-3);
+  padding: var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.agent-recheck {
+  float: right;
+}
+
+.agent-message {
+  margin-top: var(--s-2);
+  color: var(--warning);
+  font-size: var(--text-xs);
+}
+
+/* ---- 11. Ask a question ------------------------------------------------------------------- */
 
 .ask {
   display: flex;
-  align-items: center;
   gap: var(--s-2);
-  padding: 6px 6px 6px 18px;
+  padding: 6px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-xs);
   transition:
     border-color var(--fast) var(--ease),
     box-shadow var(--fast) var(--ease);
 }
 
 .ask:focus-within {
-  border-color: var(--accent);
-  box-shadow: var(--shadow), var(--ring);
+  border-color: var(--accent-2);
+  box-shadow: var(--ring);
 }
 
 .ask input {
   flex: 1;
   min-width: 0;
-  padding: 12px 0;
+  padding: 0 var(--s-3);
   border: 0;
+  background: none;
+  font-size: var(--text-base);
   outline: none;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-md);
-}
-
-.ask input::placeholder {
-  color: var(--faint);
 }
 
 .ask button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  padding: 11px 20px;
+  height: 36px;
+  padding: 0 18px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    background var(--fast) var(--ease),
-    transform var(--fast) var(--ease);
-}
-
-.ask button::after {
-  content: "↵";
-  opacity: 0.6;
-  font-family: var(--mono);
   font-size: var(--text-sm);
-}
-
-.ask button:hover:not(:disabled) {
-  background: var(--accent-2);
-}
-
-.ask button:active:not(:disabled) {
-  transform: translateY(1px);
+  font-weight: 600;
 }
 
 .examples {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
-  margin: var(--s-4) 0 0;
+  margin-top: var(--s-3);
 }
 
 .example {
   padding: 6px 12px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--surface);
+  background: var(--surface-2);
   color: var(--text-2);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   text-align: left;
   transition:
     border-color var(--fast) var(--ease),
-    color var(--fast) var(--ease),
-    background var(--fast) var(--ease);
+    color var(--fast) var(--ease);
 }
 
 .example:hover {
   border-color: var(--line-strong);
-  background: var(--surface-2);
   color: var(--text);
 }
 
-/* "Thinking…": an animated gradient sweep in the AI colours. */
-.thinking {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  margin-top: var(--s-5);
-  background: linear-gradient(
-    90deg,
-    var(--muted) 0%,
-    var(--ai) 40%,
-    var(--ai-2) 60%,
-    var(--muted) 100%
-  );
-  background-size: 250% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  animation: sweep 2s linear infinite;
-}
-
-@keyframes sweep {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -150% 0;
-  }
-}
-
-/* The answer: an AI card with a gradient hairline border. */
 .answer {
-  position: relative;
-  margin-top: var(--s-6);
-  padding: var(--s-6);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(135deg, var(--ai), var(--ai-2) 45%, var(--line) 80%) border-box;
-  box-shadow: var(--shadow);
-  animation: rise var(--normal) var(--ease);
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+  padding: var(--s-5);
+  border: 1px solid var(--ai-line);
+  border-radius: var(--radius);
+  background: var(--ai-soft);
+}
+
+.answer-unknown {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.answer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
 }
 
 .answer-label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: var(--s-3);
   color: var(--ai);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
@@ -1727,45 +1559,79 @@ tr.clickable:focus-visible {
   clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 
-.answer-text {
-  max-width: 75ch;
-  color: var(--text);
-  font-size: var(--text-md);
-  line-height: 1.65;
+.answer-unknown .answer-label {
+  color: var(--muted);
 }
 
-/* The cited sources, as numbered footnotes. */
+.answer-grounded {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.answer-text {
+  max-width: 80ch;
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+.thinking {
+  color: var(--ai);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.cites {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 2px;
+}
+
+.cite {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--ai-line);
+  color: var(--ai);
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
 .sources {
   display: grid;
   gap: var(--s-2);
-  margin: var(--s-5) 0 0;
-  padding: var(--s-5) 0 0;
-  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
 .sources li {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
+  display: flex;
   gap: var(--s-3);
-  padding: 10px 12px;
+  padding: var(--s-3);
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  background: var(--surface);
   color: var(--text-2);
   font-size: var(--text-sm);
-  line-height: 1.5;
 }
 
 .source-number {
-  display: grid;
+  display: inline-grid;
+  flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-xs);
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
   background: var(--ai-soft);
   color: var(--ai);
   font-family: var(--mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
   font-weight: 600;
 }
 
@@ -1774,134 +1640,121 @@ tr.clickable:focus-visible {
   margin-bottom: 2px;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: var(--text-xs);
-  text-transform: lowercase;
+  font-size: var(--text-2xs);
+  text-transform: capitalize;
 }
 
-/* ---- 14. One agent run: the case file and its timeline ------------------------------------ */
+/* ---- 12. One agent run: the case file and the timeline ------------------------------------ */
 
 .run-detail {
-  animation: rise var(--normal) var(--ease);
+  min-width: 0;
 }
 
 .run-header {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
+  justify-content: space-between;
   gap: var(--s-4);
-  margin-bottom: var(--s-5);
+  margin-bottom: var(--s-4);
 }
 
 .run-header h3 {
-  font-size: var(--text-lg);
-  letter-spacing: -0.025em;
+  font-size: var(--text-md);
 }
 
-.run-header .muted {
-  margin-top: 4px;
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-}
-
-/* The case file: the agent's conclusion, set like a brief. */
 .case {
-  position: relative;
-  margin-bottom: var(--s-6);
-  padding: var(--s-6);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    linear-gradient(135deg, var(--ai), var(--ai-2) 45%, var(--line) 80%) border-box;
-  box-shadow: var(--shadow);
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-5);
+  border: 1px solid var(--ai-line);
+  border-radius: var(--radius);
+  background: var(--ai-soft);
+}
+
+.case h4,
+.timeline-title {
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .case-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--s-2);
-  margin-bottom: var(--s-4);
 }
 
 .case-cause {
-  max-width: 70ch;
-  margin-bottom: var(--s-3) !important;
-  color: var(--text);
   font-size: var(--text-md);
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
-.case h4 {
-  margin: var(--s-5) 0 var(--s-2);
+.case-why,
+.next-action {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--text-sm);
 }
 
-/* Evidence as numbered citations. */
+.next-action {
+  border-left: 3px solid var(--ai);
+}
+
+.case-why-label,
+.next-action-label {
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .evidence {
   display: grid;
-  gap: var(--s-2);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
-  counter-reset: claim;
 }
 
 .evidence li {
   position: relative;
-  padding: 8px 12px 8px 40px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  padding-left: var(--s-5);
   color: var(--text-2);
   font-size: var(--text-sm);
-  line-height: 1.5;
-  counter-increment: claim;
 }
 
 .evidence li::before {
-  content: counter(claim);
+  content: "";
   position: absolute;
-  top: 8px;
-  left: 12px;
-  display: grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  background: var(--ai-soft);
-  color: var(--ai);
-  font-family: var(--mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  top: 0.6em;
+  left: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ai);
 }
 
-.next-action {
-  margin-top: var(--s-4) !important;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+.case-objections {
   color: var(--text-2);
   font-size: var(--text-sm);
 }
 
-.next-action strong {
-  color: var(--text);
-}
-
-/* The timeline: a vertical rail with a node per step. */
 .timeline-title {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--s-2);
-  margin: var(--s-6) 0 var(--s-4);
+  margin: var(--s-6) 0 var(--s-3);
 }
 
 .timeline-title .muted {
-  font-family: var(--mono);
-  font-size: var(--text-xs);
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -1909,49 +1762,45 @@ tr.clickable:focus-visible {
 
 .timeline {
   position: relative;
+  display: grid;
+  gap: var(--s-2);
   margin: 0;
-  padding: 0 0 0 var(--s-6);
+  padding: 0 0 0 var(--s-5);
   list-style: none;
 }
 
+/* The line the steps hang from. */
 .timeline::before {
   content: "";
   position: absolute;
   top: 6px;
   bottom: 6px;
-  left: 7px;
+  left: 5px;
   width: 1px;
   background: var(--line-strong);
 }
 
-.timeline > li {
-  position: relative;
-  margin-bottom: var(--s-3);
-}
-
 .step {
-  padding: 12px 14px;
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: var(--s-3);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  transition: border-color var(--fast) var(--ease);
-}
-
-.step:hover {
-  border-color: var(--line-strong);
+  font-size: var(--text-sm);
 }
 
 .step::before {
   content: "";
   position: absolute;
   top: 16px;
-  left: calc(-1 * var(--s-6) + 3px);
+  left: calc(-1 * var(--s-5) + 1px);
   width: 9px;
   height: 9px;
   border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--gray-400);
-  box-shadow: 0 0 0 1px var(--line-strong);
+  background: var(--faint);
 }
 
 .step-result::before {
@@ -1970,26 +1819,6 @@ tr.clickable:focus-visible {
   border-color: var(--signal-line);
 }
 
-.step p {
-  margin: 4px 0 0;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.step p strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.step code {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-}
-
 .step-head {
   display: flex;
   flex-wrap: wrap;
@@ -1997,185 +1826,163 @@ tr.clickable:focus-visible {
   gap: var(--s-2);
 }
 
-.step-round {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-}
-
+.step-round,
 .step-label {
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--ai-soft);
-  color: var(--ai);
+  color: var(--faint);
   font-family: var(--mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: var(--text-2xs);
 }
 
 .step-summary {
-  color: var(--text) !important;
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
 }
 
-.step details {
-  margin-top: var(--s-2);
+.step code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-sunken);
+  font-size: var(--text-xs);
 }
 
 .timeline .thinking {
-  margin: 0 0 0 2px;
+  padding: var(--s-2) 0;
 }
 
-/* ---- 15. The explorer: "Look for new patterns" and its rule cards ------------------------- */
+/* Which agent took a step: the team's lead, critic, a specialist, or one agent alone. */
+.agent-chip {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+}
+
+.agent-role-lead {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.agent-role-critic {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.agent-role-specialist,
+.agent-role-solo {
+  background: var(--ai-soft);
+  color: var(--ai);
+}
+
+/* ---- 13. The explorer: looking for new patterns, and its rule cards ----------------------- */
 
 .discover-box {
-  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s-6);
-  margin-bottom: var(--s-6);
-  padding: var(--s-6);
-  overflow: hidden;
+  gap: var(--s-3) var(--s-6);
+  margin-bottom: var(--s-5);
+  padding: var(--s-4) var(--s-5);
   border: 1px solid var(--ai-line);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(
-      circle at 100% 0%,
-      color-mix(in srgb, var(--ai) 14%, transparent),
-      transparent 55%
-    ),
-    var(--surface);
+  border-radius: var(--radius);
+  background: var(--ai-soft);
 }
 
-.discover-box strong {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  font-size: var(--text-md);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.discover-box strong::before {
-  content: "";
-  width: 12px;
-  height: 12px;
-  background: linear-gradient(135deg, var(--ai), var(--ai-2));
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-}
-
-.discover-box p {
-  max-width: 62ch;
-  margin-top: 6px;
-  color: var(--text-2);
+.discover-box > div {
+  display: grid;
+  gap: 2px;
+  max-width: 70ch;
 }
 
 .rule-cards {
   display: grid;
   gap: var(--s-3);
-  margin-bottom: var(--s-6);
 }
 
 .rule-cards h4 {
-  margin-bottom: var(--s-1);
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .rule-card {
-  padding: var(--s-5);
+  display: grid;
+  gap: var(--s-3);
+  padding: var(--s-4);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow-xs);
-}
-
-.rule-card > p {
-  margin: var(--s-2) 0 0;
-  color: var(--text-2);
   font-size: var(--text-sm);
 }
 
 .rule-head {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: flex-start;
-  gap: var(--s-4);
+  justify-content: space-between;
+  gap: var(--s-3);
 }
 
-.rule-scores {
-  display: grid;
-  gap: 6px;
-  margin: var(--s-4) 0 var(--s-3);
-  padding: 0;
-  list-style: none;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.rule-scores li {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-
-.rule-scores strong {
-  color: var(--text);
+.rule-head h5 {
+  font-size: var(--text-base);
 }
 
 .rule-decision {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--s-2);
 }
 
-.rule-decision .agent-message {
-  flex-basis: 100%;
-  text-align: right;
-}
-
 .rule-status {
-  padding: 3px 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+  background: var(--surface-sunken);
   color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 500;
 }
 
 .rule-adopted {
-  border-color: color-mix(in srgb, var(--success) 35%, transparent);
   background: var(--success-soft);
   color: var(--success);
 }
 
-/* ---- 16. The map -------------------------------------------------------------------------- */
+.rule-scores {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-2);
+  list-style: none;
+}
+
+/* ---- 14. The map -------------------------------------------------------------------------- */
 
 .map-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  gap: var(--s-6);
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--s-4);
 }
 
 .map-frame {
+  display: grid;
+  gap: var(--s-3);
   min-width: 0;
 }
 
 .map {
-  position: relative;
-  z-index: 0;
-  width: 100%;
-  height: 560px;
+  height: 580px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   background: var(--surface-sunken);
-  box-shadow: var(--shadow);
 }
 
 .map-note {
-  margin: var(--s-3) 0 0;
   color: var(--muted);
   font-size: var(--text-xs);
 }
@@ -2183,146 +1990,355 @@ tr.clickable:focus-visible {
 .map-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--s-2) var(--s-5);
-  margin-top: var(--s-4);
+  gap: var(--s-3) var(--s-6);
   color: var(--text-2);
   font-size: var(--text-xs);
+}
+
+.legend-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+}
+
+.legend-title {
+  color: var(--faint);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .map-legend-item {
   display: inline-flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: 6px;
+}
+
+.map-legend-pin {
+  width: 10px;
+  height: 10px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--pin);
+  transform: rotate(-45deg);
 }
 
 .map-legend-size {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--signal) 22%, transparent);
+  background: color-mix(in srgb, var(--text) 18%, transparent);
 }
 
 .map-legend-line {
-  display: inline-block;
-  width: 22px;
+  width: 20px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 999px;
   background: #ff5000;
 }
 
 .map-legend-line-selected {
-  height: 3px;
-  background: var(--gray-700);
+  height: 2px;
+  background: var(--text-2);
 }
 
-.map-legend-pin {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  border: 1.5px solid #ffffff;
-  border-radius: 50% 50% 50% 0;
-  background: var(--pin);
-  box-shadow: 0 0 0 1px var(--line);
-  transform: rotate(-45deg);
-}
-
-/* The selected warehouse's panel, sticky beside the map on wide screens. */
+/* The panel next to the map: one warehouse. */
 .map-summary {
-  position: sticky;
-  top: calc(var(--header-height) + 16px);
-  padding: var(--s-6);
+  min-width: 0;
+  max-height: 640px;
+  padding: var(--s-4);
+  overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  animation: rise var(--normal) var(--ease);
+  border-radius: var(--radius);
+  background: var(--surface-2);
 }
 
-.map-summary h4 {
-  margin: var(--s-6) 0 var(--s-2);
+.summary-body {
+  display: grid;
+  gap: var(--s-4);
+  animation: page-in var(--normal) var(--ease);
+}
+
+.summary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.summary-head-text {
+  min-width: 0;
 }
 
 .map-summary-kicker {
   color: var(--muted);
   font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .map-summary-title {
-  margin: 4px 0 var(--s-4);
-  font-size: var(--text-md);
-  line-height: 1.3;
+  font-size: var(--text-base);
 }
 
-.map-summary-value {
-  color: var(--text);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  letter-spacing: -0.045em;
+.summary-nav {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--text-2xs);
+}
+
+.summary-nav button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  font-size: var(--text-md);
   line-height: 1;
 }
 
+.summary-nav button:hover {
+  background: var(--hover);
+}
+
+.summary-nav span {
+  min-width: 30px;
+  text-align: center;
+}
+
+.summary-flag {
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--signal-soft);
+  color: var(--signal);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+}
+
+.map-summary-value {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
 .map-summary-value span {
-  margin-left: 4px;
   color: var(--muted);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: 0;
+}
+
+.summary-breakdown {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.summary-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--s-3);
+  font-size: var(--text-xs);
+}
+
+.row-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-key[data-pattern]::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pc);
+}
+
+.summary-num {
+  font-family: var(--mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-sub {
+  min-width: 34px;
+  color: var(--muted);
+  font-family: var(--mono);
+  text-align: right;
 }
 
 .map-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
-  margin: var(--s-5) 0 0;
+  margin: 0;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
-.map-facts div {
-  padding: 10px 12px;
+.map-facts > div {
+  padding: var(--s-2) var(--s-3);
   background: var(--surface);
 }
 
 .map-facts dt {
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-2xs);
 }
 
 .map-facts dd {
-  margin: 2px 0 0;
-  color: var(--text);
+  margin: 0;
   font-family: var(--mono);
   font-size: var(--text-md);
   font-weight: 600;
-  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-section {
+  display: grid;
+  gap: var(--s-2);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+}
+
+.summary-section h4 {
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.summary-visits {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.summary-visits strong {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.rank-meter {
+  display: grid;
+  grid-template-columns: 70px 1fr auto;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--text-xs);
+}
+
+.rank-meter-label {
+  color: var(--muted);
+}
+
+.rank-meter-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.rank-dot {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+
+.rank-dot.is-on {
+  background: var(--text);
+}
+
+.rank-meter-value {
+  font-family: var(--mono);
+  font-weight: 600;
 }
 
 .map-rank-of {
   color: var(--muted);
-  font-size: var(--text-xs);
   font-weight: 400;
 }
 
-/* Warehouse pins: a teardrop in the risk colour, with a small label. */
+.summary-footnote {
+  color: var(--faint);
+  font-size: var(--text-2xs);
+}
+
+.area-reading {
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.area-reading[data-reading="outside"],
+.area-reading[data-reading="inside"] {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.summary-risks {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summary-risks li {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-xs);
+}
+
+.summary-risk-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summary-risks .bar > span:first-child {
+  order: 2;
+  min-width: 34px;
+  text-align: right;
+}
+
+/* Warehouse pins: a teardrop in the risk colour, with a small label beside it. */
 .wh-marker {
   overflow: visible;
 }
 
 .wh-pin {
   position: absolute;
-  left: 50%;
   top: calc(var(--size) * 0.47);
+  left: 50%;
   width: calc(var(--size) * 0.75);
   height: calc(var(--size) * 0.75);
   border: 2px solid #ffffff;
   border-radius: 50% 50% 50% 0;
   background: var(--pin);
-  box-shadow: 0 3px 10px rgb(11 11 14 / 0.35);
+  box-shadow: 0 3px 10px rgb(10 10 14 / 0.35);
   transform: translate(-50%, -50%) rotate(-45deg);
   cursor: pointer;
   transition: transform var(--fast) var(--ease);
@@ -2342,19 +2358,19 @@ tr.clickable:focus-visible {
 .wh-marker.is-selected .wh-pin {
   border-width: 3px;
   box-shadow:
-    0 0 0 3px rgb(11 11 14 / 0.85),
-    0 4px 14px rgb(11 11 14 / 0.4);
+    0 0 0 3px rgb(10 10 14 / 0.85),
+    0 4px 14px rgb(10 10 14 / 0.4);
 }
 
 .wh-label {
   position: absolute;
-  left: calc(100% + 4px);
   top: 0;
+  left: calc(100% + 4px);
   padding: 3px 8px;
-  border: 1px solid rgb(11 11 14 / 0.08);
+  border: 1px solid rgb(10 10 14 / 0.08);
   border-radius: 6px;
-  background: rgb(255 255 255 / 0.95);
-  box-shadow: 0 2px 8px rgb(11 11 14 / 0.12);
+  background: rgb(255 255 255 / 0.96);
+  box-shadow: 0 2px 8px rgb(10 10 14 / 0.12);
   color: #0b0b0e;
   font-family: var(--font);
   font-size: 0.75rem;
@@ -2372,7 +2388,7 @@ tr.clickable:focus-visible {
   color: #ffffff;
 }
 
-/* Leaflet's own controls, in the page's style. */
+/* Leaflet's own controls, in the dashboard's style. */
 .leaflet-container {
   font: inherit;
 }
@@ -2381,7 +2397,7 @@ tr.clickable:focus-visible {
   overflow: hidden;
   border: 1px solid var(--line) !important;
   border-radius: var(--radius-sm) !important;
-  box-shadow: var(--shadow-sm) !important;
+  box-shadow: var(--shadow) !important;
 }
 
 .leaflet-bar a {
@@ -2417,10 +2433,18 @@ tr.clickable:focus-visible {
   border-bottom-color: #0b0b0e;
 }
 
+.pin-preview strong {
+  display: block;
+}
+
+.pin-preview span {
+  color: #b4b4bd;
+}
+
 .map .leaflet-control-attribution {
   padding: 0 6px;
-  background: rgb(255 255 255 / 0.6);
-  color: #717180;
+  background: rgb(255 255 255 / 0.7);
+  color: #6b6b77;
   font-size: 0.65rem;
 }
 
@@ -2428,9 +2452,23 @@ tr.clickable:focus-visible {
   color: inherit;
 }
 
-/* ---- 17. Smaller screens ------------------------------------------------------------------ */
+/* ---- 15. Dark mode details ---------------------------------------------------------------- */
 
-@media (max-width: 1080px) {
+@media (prefers-color-scheme: dark) {
+  /* The logo file is drawn in black. */
+  .brand-logo {
+    filter: invert(1);
+  }
+
+  /* Map tiles are light pictures: dim them so the map sits in the dark page. */
+  .map .leaflet-tile-pane {
+    filter: brightness(0.78) contrast(1.05) saturate(0.85);
+  }
+}
+
+/* ---- 16. Smaller screens ------------------------------------------------------------------ */
+
+@media (max-width: 1180px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2440,740 +2478,83 @@ tr.clickable:focus-visible {
   }
 
   .map-summary {
-    position: static;
+    max-height: none;
+  }
+
+  .page-desc {
+    display: none;
   }
 }
 
-@media (max-width: 860px) {
-  .topbar-inner {
-    grid-template-columns: 1fr auto;
+/* Below this width the sidebar slides in over the page, from the menu button. */
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .topnav {
-    display: none;
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 1000;
+    width: min(var(--sidebar-width), 84vw);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(-102%);
+    transition: transform var(--normal) var(--ease);
   }
 
-  .band {
-    padding: var(--s-12) 0;
+  .menu-open .sidebar {
+    transform: none;
   }
 
-  .hero {
-    padding: calc(var(--header-height) + var(--s-10)) 0 var(--s-12);
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: block;
+    border: 0;
+    background: rgb(0 0 0 / 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--normal) var(--ease);
   }
 
-  .panel-header h2 {
-    font-size: var(--text-lg);
+  .menu-open .scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .menu-toggle {
+    display: grid;
+  }
+
+  .topbar {
+    padding: var(--s-3) var(--s-4);
+  }
+
+  .page {
+    padding: var(--s-4) var(--s-4) var(--s-8);
   }
 
   .map {
     height: 420px;
   }
-
-  .discover-box {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  [role="tabpanel"] {
-    padding: var(--s-4);
-  }
 }
 
 @media (max-width: 560px) {
   .cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .card-value {
-    font-size: var(--text-xl);
-  }
-
-  .brand > div {
+  .crumb {
     display: none;
   }
 
-  .ask {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 6px;
+  .panel {
+    padding: var(--s-4);
   }
 
-  .ask input {
-    padding: 10px 12px;
-  }
-
-  .agent-line {
-    grid-template-columns: 1fr;
-  }
-
-  .map-facts {
-    grid-template-columns: 1fr;
-  }
-
-  th,
-  td {
-    padding: 10px;
-  }
-
-  .col-bar {
-    width: auto;
-  }
-}
-
-/* People who ask their computer for less motion get almost none. */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* ---- 18. Fixes after the first look (D1) -------------------------------------------------- */
-
-/* Pattern cards are narrow: the agent note stacks (text on top, confidence and link below)
-   instead of squeezing into two columns. */
-.pattern .agent-line {
-  grid-template-columns: 1fr;
-  gap: var(--s-3);
-}
-
-.pattern .agent-cause {
-  -webkit-line-clamp: 3;
-}
-
-/* The loss is the card's headline. ".pattern p" is more specific than ".pattern-value" alone,
-   so this rule names both. */
-.pattern .pattern-value {
-  color: var(--text);
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 1;
-}
-
-.pattern .pattern-value span {
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  letter-spacing: 0;
-}
-
-/* Inside tables the agent note is lighter: a soft grey strip with the violet edge, so a list
-   of ten rows does not become a wall of boxes. */
-tbody tr.agent-row .agent-line {
-  padding: 8px 12px 8px 16px;
-  border-color: transparent;
-  background: var(--surface-2);
-}
-
-tbody tr.agent-row .agent-line.agent-none {
-  padding: 4px 6px 4px 14px;
-  border: 0;
-  background: transparent;
-}
-
-/* In the risk list the warehouse repeats on many rows; it steps back so the product leads. */
-.risk-list td:nth-child(2) {
-  color: var(--muted);
-}
-
-/* The tabs: a compact segmented control with a clearly marked active tab. */
-.tabs {
-  width: fit-content;
-}
-
-.tab {
-  flex: 0 0 auto;
-}
-
-.tab-active {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.tab-active:hover {
-  color: var(--on-accent);
-}
-
-/* ---- 19. Pattern card layout fix (D1) ----------------------------------------------------- */
-
-/* Four narrow columns left too little room for the agent note, so the cards sit two by two:
-   each gets twice the width for its text, evidence and the agent's conclusion. */
-.pattern-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-5);
-}
-
-/* The note's column may shrink to the card's width ("minmax(0, ...)"); without it, the
-   confidence tag and the button, which never wrap, pushed it wider than the card. */
-.pattern .agent-line {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (max-width: 760px) {
   .pattern-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ---- 20. Wide tables never get cut off (D1) ----------------------------------------------- */
-
-/* A table wider than its frame scrolls sideways inside it, instead of being clipped. */
-[role="tabpanel"] {
-  overflow-x: auto;
-  overflow-y: visible;
-}
-
-/* The agent log has seven columns: long run titles wrap onto two lines so the table fits, and
-   the short columns stay tight. */
-.run-list td:nth-child(2) {
-  min-width: 220px;
-  white-space: normal;
-  line-height: 1.4;
-}
-
-.run-list th,
-.run-list td {
-  padding-left: 10px;
-  padding-right: 10px;
-}
-
-.run-list td:first-child {
-  color: var(--text-2);
-  font-family: var(--mono);
-  font-size: var(--text-xs);
-}
-
-.run-list td:nth-child(3) {
-  color: var(--muted);
-}
-
-.run-list .chip {
-  white-space: nowrap;
-}
-
-/* ---- 21. A pattern card with its evidence open (D1) --------------------------------------- */
-
-/* Cards keep their own height instead of stretching to match the tallest one in their row. */
-.pattern-grid {
-  align-items: start;
-}
-
-/* While a card shows its evidence (the case file and the step timeline), it takes the whole
-   row: the timeline gets room to read, and no neighbour is stretched beside it. ":has()" lets
-   the card react to what it contains. */
-.pattern:has(.agent-detail) {
-  grid-column: 1 / -1;
-  transform: none;
-}
-
-.pattern:has(.agent-detail):hover {
-  transform: none;
-}
-
-.pattern .agent-detail {
-  margin-top: var(--s-2);
-}
-
-/* ---- 22. Headline cards with small charts (D2) ------------------------------------------- */
-
-.card {
-  gap: 6px;
-  padding: var(--s-6) var(--s-6) var(--s-5);
-}
-
-.card-note {
-  color: #8a8a98;
-  font-size: var(--text-sm);
-}
-
-/* The riskiest product's name: big, but cut with "…" if it is long. */
-.card-value-text {
-  font-size: var(--text-xl);
-  line-height: 1.15;
-}
-
-/* Stock lost: one thin bar split into each pattern's share. */
-.share-bar {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  overflow: hidden;
-  border-radius: 999px;
-}
-
-.share-seg {
-  flex-basis: 0;
-  min-width: 3px;
-  background: var(--tint);
-  transform-origin: left;
-  animation: grow var(--slow) var(--ease) both;
-  transition: filter var(--fast) var(--ease);
-}
-
-.share-seg:hover {
-  filter: brightness(1.25);
-}
-
-/* A short ranked list with a mini bar per row. */
-
-/* Live alerts: a dot that pulses while the last alert is recent. */
-.last-alert {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-}
-
-.last-alert-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #6e6e7b;
-}
-
-.last-alert-dot.is-recent {
-  background: #34d399;
-  box-shadow: 0 0 0 0 rgb(52 211 153 / 0.55);
-  animation: pulse 2.4s var(--ease) infinite;
-}
-
-/* Loading: shimmering placeholders in the dark cards. */
-.card-loading {
-  gap: var(--s-3);
-  min-height: 190px;
-}
-
-.skeleton-dark {
-  display: block;
-  height: 12px;
-  margin: 0;
-  background: linear-gradient(
-    90deg,
-    rgb(255 255 255 / 0.04) 0%,
-    rgb(255 255 255 / 0.1) 40%,
-    rgb(255 255 255 / 0.04) 80%
-  );
-  background-size: 300% 100%;
-}
-
-.skeleton-big {
-  height: 32px;
-}
-
-/* ---- 23. Headline cards: one shared anatomy (D2, revised) --------------------------------- */
-
-/* Every card is the same grid: label, number, note, then the chart. The first three rows are
-   one line each, so every chart starts at the same height and the row scans cleanly. */
-.card {
-  display: grid;
-  grid-template-rows: auto auto auto 1fr;
-  align-content: start;
-  gap: 0;
-  padding: var(--s-6);
-}
-
-/* A small coloured dot beside the label replaces the floating tick. */
-.card::before {
-  display: none;
-}
-
-.card-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  margin-bottom: var(--s-3);
-}
-
-.card-label::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--card-tint, #ffffff);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--card-tint, #ffffff) 20%, transparent);
-}
-
-.card-value {
-  font-family: var(--font);
-  font-size: 2.125rem;
-}
-
-.card-value-text {
-  font-size: 2.125rem;
-}
-
-.card-note {
-  margin-top: 6px;
-  overflow: hidden;
-  color: #8a8a98;
-  font-size: var(--text-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The chart area: a hairline, then the chart, the same distance below the note everywhere. */
-
-.share-bar {
-  height: 6px;
-  margin-bottom: var(--s-4);
-}
-
-/* Rows inside a card: a key on the left, numbers on the right. */
-
-.row-key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.row-key[data-pattern]::before {
-  content: "";
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--tint);
-}
-
-/* Loss patterns: four small number tiles in a 2 x 2 grid. */
-
-/* Highest risk: a ranked list with the city under each name and a small % tag. */
-
-/* Live alerts: one bar per day, today on the right. */
-
-@keyframes grow-up {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-@media (max-width: 1080px) {
-  .card-value,
-  .card-value-text {
-    font-size: var(--text-xl);
-  }
-}
-
-/* ---- 24. Headline cards: simple, clickable entry points (D2, final) ----------------------- */
-
-/* Each card is one link: label, big number, one meaningful line, and a call to action pinned
-   to the bottom, so all four cards line up whatever they contain. */
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-height: 196px;
-  color: inherit;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background var(--normal) var(--ease),
-    box-shadow var(--normal) var(--ease);
-}
-
-.card:hover {
-  background: rgb(28 28 36 / 0.98);
-}
-
-.card:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: -2px;
-  border-radius: 0;
-}
-
-.card-note {
-  margin-top: var(--s-2);
-}
-
-/* The one chart: the split of the money lost, thin and quiet. */
-.card .share-bar {
-  display: flex;
-  margin: var(--s-5) 0 0;
-}
-
-/* "See the patterns →": muted until the card is hovered, then the arrow slides in. */
-.card-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-  padding-top: var(--s-5);
-  color: #6e6e7b;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  transition: color var(--fast) var(--ease);
-}
-
-.card-arrow {
-  opacity: 0;
-  transform: translateX(-4px);
-  transition:
-    opacity var(--fast) var(--ease),
-    transform var(--fast) var(--ease);
-}
-
-.card:hover .card-cta,
-.card:focus-visible .card-cta {
-  color: #e8e8ee;
-}
-
-.card:hover .card-arrow,
-.card:focus-visible .card-arrow {
-  opacity: 1;
-  transform: none;
-}
-
-/* Long product names end in "…" rather than breaking the card. */
-.card-value-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ---- 25. Hero proportions (D2) ------------------------------------------------------------ */
-
-/* Without the eyebrow label the hero had a tall empty gap at the top: tighten it, and make the
-   headline a little smaller so the cards, the useful part, sit higher. */
-.hero {
-  padding: calc(var(--header-height) + var(--s-12)) 0 var(--s-12);
-}
-
-.hero-title {
-  font-size: clamp(2.4rem, 4.6vw, 3.6rem);
-}
-
-.hero-lede {
-  margin: var(--s-4) 0 var(--s-10);
-}
-
-/* Every card's big value uses the same line height, text or number, so the notes underneath
-   sit on one baseline across the row. */
-.card-value,
-.card-value-text {
-  height: 2.6rem;
-  line-height: 2.6rem;
-}
-
-.card {
-  min-height: 0;
-}
-
-/* ---- 26. Table controls: search, filter chips, sorting (D3) ------------------------------- */
-
-.table-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-3);
-  margin-bottom: var(--s-5);
-}
-
-/* The search box, with a magnifier on the left and a clear button on the right. */
-.table-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 300px;
-  min-width: 200px;
-  height: 36px;
-  padding: 0 10px 0 34px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  transition:
-    border-color var(--fast) var(--ease),
-    box-shadow var(--fast) var(--ease);
-}
-
-.table-search:focus-within {
-  border-color: var(--accent);
-  box-shadow: var(--ring);
-}
-
-.table-search svg {
-  position: absolute;
-  left: 11px;
-  width: 15px;
-  height: 15px;
-  color: var(--muted);
-}
-
-.table-search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
-.table-search input::placeholder {
-  color: var(--faint);
-}
-
-/* The browser's own clear "x" in search boxes is replaced by ours. */
-.table-search input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.table-search-clear {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface-sunken);
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1;
-}
-
-.table-search-clear:hover {
-  color: var(--text);
-}
-
-/* Filter chips: quiet outlines; the active one is solid. */
-.filter-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  transition:
-    border-color var(--fast) var(--ease),
-    background var(--fast) var(--ease),
-    color var(--fast) var(--ease);
-}
-
-.filter-chip:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  color: var(--text);
-}
-
-.filter-chip:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
-.filter-chip.is-active {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.filter-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--tint);
-}
-
-.filter-count {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--surface-sunken);
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-}
-
-.filter-chip.is-active .filter-count {
-  background: color-mix(in srgb, var(--on-accent) 18%, transparent);
-  color: var(--on-accent);
-}
-
-/* "8 of 25 products", at the far right. */
-.table-count {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* Sortable headers: the whole header is a button; the arrow shows the order. */
-.sort-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin: -4px -6px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  transition:
-    background var(--fast) var(--ease),
-    color var(--fast) var(--ease);
-}
-
-.sort-button:hover {
-  background: var(--surface-sunken);
-  color: var(--text);
-}
-
-.sort-button.is-active {
-  color: var(--text);
-}
-
-.sort-arrow {
-  font-size: 0.7rem;
-  opacity: 0.35;
-}
-
-.sort-button.is-active .sort-arrow {
-  opacity: 1;
-}
-
-th.right .sort-button {
-  flex-direction: row-reverse;
-}
-
-/* Nothing matches: a calm, centred message with a way out. */
-.no-matches {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-12) var(--s-4);
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  text-align: center;
-}
-
-@media (max-width: 560px) {
-  .table-search {
-    flex-basis: 100%;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .table-count {
@@ -3181,943 +2562,11 @@ th.right .sort-button {
   }
 }
 
-/* ---- 27. The AI interface (D4) ------------------------------------------------------------ */
-
-/* The agent's note, read top to bottom: a head line (who said it, how sure), the conclusion,
-   then a foot line with the next step and "See evidence". */
-.agent-line,
-.pattern .agent-line,
-tbody tr.agent-row .agent-line {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-}
-
-.agent-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2);
-}
-
-.agent-head .agent-tag {
-  margin-right: 2px;
-}
-
-.agent-head .confidence {
-  padding: 1px 8px;
-  font-size: 0.6875rem;
-}
-
-.agent-partial {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--warning-soft);
-  color: var(--warning);
-  font-size: 0.6875rem;
-  font-weight: 500;
-}
-
-.agent-cause {
-  margin: 0 !important;
-  color: var(--text);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-
-.agent-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  min-width: 0;
-}
-
-.agent-next {
-  display: flex !important;
-  align-items: baseline;
-  gap: var(--s-2);
-  min-width: 0;
-  margin: 0 !important;
-  overflow: hidden;
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.agent-next-label {
-  flex: none;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--surface-sunken);
-  color: var(--text);
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-/* "See evidence →": a quiet text action; the arrow nudges on hover. */
-.agent-link {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 2px;
-  border: 0;
-  background: transparent;
-  color: var(--ai);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.agent-link span {
-  transition: transform var(--fast) var(--ease);
-}
-
-.agent-link:hover span {
-  transform: translateX(3px);
-}
-
-/* Not investigated yet: one quiet line with an AI action. */
-.agent-line.agent-none,
-tbody tr.agent-row .agent-line.agent-none {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding: 4px 4px 4px 12px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
-}
-
-.agent-none-text {
-  color: var(--faint);
-  font-size: var(--text-xs);
-}
-
-.ai-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  border: 1px solid var(--ai-line);
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--ai-soft), var(--surface));
-  color: var(--ai);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  white-space: nowrap;
-  transition:
-    border-color var(--fast) var(--ease),
-    box-shadow var(--fast) var(--ease),
-    transform var(--fast) var(--ease);
-}
-
-.ai-button:hover:not(:disabled) {
-  border-color: var(--ai);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ai) 14%, transparent);
-}
-
-.ai-button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-/* The four-pointed spark that marks everything the AI makes. */
-.ai-spark {
-  width: 10px;
-  height: 10px;
-  background: linear-gradient(135deg, var(--ai), var(--ai-2));
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-}
-
-.ai-button:disabled .ai-spark {
-  animation: spin 1.2s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
-}
-
-/* The question box's answer: a head line, citations as small markers. */
-.answer-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-2);
-  margin-bottom: var(--s-3);
-}
-
-.answer-head .answer-label {
-  margin-bottom: 0;
-}
-
-.answer-grounded {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--success-soft);
-  color: var(--success);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.answer-grounded::before {
-  content: "✓";
-  font-weight: 700;
-}
-
-.cites {
-  margin-left: 2px;
-  white-space: nowrap;
-}
-
-.cite {
-  display: inline-grid;
-  place-items: center;
-  min-width: 16px;
-  height: 16px;
-  margin: 0 1px;
-  padding: 0 4px;
-  border-radius: 4px;
-  background: var(--ai-soft);
-  color: var(--ai);
-  font-family: var(--mono);
-  font-size: 0.625rem;
-  font-weight: 600;
-  line-height: 1;
-  vertical-align: 0.4em;
-}
-
-/* "I don't know": calm and neutral, not dressed up as an answer. */
-.answer.answer-unknown {
-  border: 1px dashed var(--line-strong);
-  background: var(--surface-2);
-  box-shadow: none;
-}
-
-.answer-unknown .answer-label {
-  color: var(--muted);
-}
-
-.answer-unknown .answer-label::before {
-  background: var(--muted);
-}
-
-.answer-unknown .answer-text {
-  color: var(--text-2);
-}
-
-/* While thinking: the answer card's outline, with shimmering lines. */
-.answer-pending {
-  display: grid;
-  gap: var(--s-2);
-}
-
-.answer-pending .thinking {
-  margin-top: 0;
-}
-
-/* The case file's labelled parts. */
-.case-label {
-  margin: 0 0 6px !important;
-}
-
-.case-why {
-  margin-top: var(--s-3);
-  padding: 10px 12px;
-  border-left: 2px solid var(--ai-line);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.case-why-label,
-.next-action-label {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.case-objections {
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.next-action {
-  border-color: var(--ai-line) !important;
-  background: linear-gradient(135deg, var(--ai-soft), var(--surface)) !important;
-  color: var(--text) !important;
-}
-
-.next-action-label {
-  color: var(--ai);
-}
-
-/* Who took each step: the team's lead, its reviewer, a specialist, or a single agent. */
-.agent-chip {
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: capitalize;
-}
-
-.agent-role-lead {
-  background: var(--ai-soft);
-  color: var(--ai);
-}
-
-.agent-role-critic {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
-.agent-role-specialist {
-  background: color-mix(in srgb, var(--p-dock) 12%, transparent);
-  color: var(--p-dock);
-}
-
-.agent-role-solo {
-  background: var(--surface-sunken);
-  color: var(--text-2);
-}
-
-/* ---- 28. Tables keep to their frame (D4 fix) ---------------------------------------------- */
-
-/* The "Next" line wraps instead of refusing to, and stops after one line with "…". A line that
-   could not wrap made the browser widen the whole table to fit it. */
-.agent-next {
-  display: -webkit-box !important;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  overflow: hidden;
-  white-space: normal;
-}
-
-.agent-next-label {
-  display: inline-block;
-  margin-right: 6px;
-  vertical-align: 1px;
-}
-
-.agent-foot {
-  align-items: flex-end;
-}
-
-/* Fixed column widths: the columns follow the frame's width, not their longest content, so the
-   tables never grow wider than the page. */
-.risk-list,
-.result-list {
-  table-layout: fixed;
-}
-
-.risk-list .col-rank {
-  width: 56px;
-}
-
-.risk-list th:nth-child(2) {
-  width: 28%;
-}
-
-.risk-list th:nth-child(3) {
-  width: 32%;
-}
-
-.risk-list td {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.result-list th:last-child {
-  width: 140px;
-}
-
-.result-list th:nth-child(2):not(:last-child) {
-  width: 40%;
-}
-
-/* ---- 29. A compact risk gauge (D4) -------------------------------------------------------- */
-
-/* The risk bar was a long stripe that outshouted the product name and, with most risks near
-   100%, said little the number did not. It becomes a short gauge beside the percentage, and the
-   Risk column a fixed 180px, giving the width back to the names. */
-.risk-list th:nth-child(2) {
-  width: 30%;
-}
-
-.risk-list th:nth-child(3) {
-  width: auto;
-}
-
-.risk-list .col-bar {
-  width: 180px;
-}
-
-.risk-list th.col-bar .sort-button {
-  margin-left: auto;
-}
-
-.risk-list th.col-bar {
-  text-align: right;
-}
-
-.risk-list .bar {
-  justify-content: flex-end;
-  min-width: 0;
-}
-
-.risk-list .bar-track {
-  flex: 0 0 88px;
-  height: 5px;
-}
-
-.risk-list .bar span {
-  order: -1;
-  min-width: 42px;
-}
-
-/* ---- 30. The map's analytics panel and legend (D5) ---------------------------------------- */
-
-/* Header: city and name, with arrows to step through the warehouses. */
-.summary-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--s-3);
-}
-
-.summary-head-text {
-  min-width: 0;
-}
-
-.summary-nav {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.summary-nav button {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 1rem;
-  line-height: 1;
-  transition:
-    background var(--fast) var(--ease),
-    color var(--fast) var(--ease);
-}
-
-.summary-nav button:hover {
-  background: var(--surface-sunken);
-  color: var(--text);
-}
-
-.summary-nav span {
-  min-width: 26px;
-  text-align: center;
-}
-
-/* "Loses the most for how busy it is": a small signal flag. */
-.summary-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 var(--s-3);
-  padding: 3px 10px;
-  border: 1px solid var(--signal-line);
-  border-radius: 999px;
-  background: var(--signal-soft);
-  color: var(--signal-strong);
-  font-size: var(--text-xs);
-  font-weight: 500;
-}
-
-.summary-flag::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--signal);
-}
-
-/* The loss, split by pattern. */
-.summary-breakdown {
-  margin-top: var(--s-4);
-}
-
-.summary-share {
-  display: flex;
-  height: 6px;
-  margin-bottom: var(--s-3);
-}
-
-.summary-rows {
-  display: grid;
-  gap: 7px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.summary-rows li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 40px;
-  align-items: center;
-  gap: var(--s-3);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.summary-num {
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.summary-sub {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.row-key-route {
-  white-space: normal;
-}
-
-/* Each later part of the panel sits under a hairline. */
-.summary-section {
-  margin-top: var(--s-5);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--line);
-}
-
-.summary-section h4 {
-  margin: 0 0 var(--s-3) !important;
-}
-
-.summary-visits {
-  margin-bottom: var(--s-3);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-.summary-visits strong {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-
-.summary-footnote {
-  margin-top: var(--s-2);
-  color: var(--faint);
-  font-size: 0.6875rem;
-}
-
-/* T63: the "outside or inside?" hint under the area crime rate. A quiet note with a thin rule,
-   not a warning: it is context, so it never uses the risk colour. */
-.area-reading {
-  margin: 0 0 var(--s-2);
-  padding: var(--s-2) var(--s-3);
-  border-left: 2px solid var(--line-strong);
-  background: var(--surface-2);
-  color: var(--text-2);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-}
-
-.area-reading[data-reading="outside"],
-.area-reading[data-reading="inside"] {
-  border-left-color: var(--text-2);
-  color: var(--text);
-}
-
-/* "#2 of 5" as a row of dots with the rank lit. */
-.rank-meter {
-  display: grid;
-  grid-template-columns: 72px 1fr auto;
-  align-items: center;
-  gap: var(--s-3);
-  padding: 5px 0;
-  font-size: var(--text-xs);
-}
-
-.rank-meter-label {
-  color: var(--muted);
-}
-
-.rank-meter-dots {
-  display: flex;
-  gap: 5px;
-}
-
-.rank-dot {
-  width: 100%;
-  max-width: 28px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--surface-sunken);
-}
-
-.rank-dot.is-on {
-  background: var(--text);
-}
-
-.rank-meter-value {
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Riskiest products: name, then the compact gauge. */
-.summary-risks {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.summary-risks li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s-3);
-  font-size: var(--text-sm);
-}
-
-.summary-risk-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.summary-risks .bar {
-  min-width: 0;
-}
-
-.summary-risks .bar-track {
-  flex: 0 0 64px;
-  height: 5px;
-}
-
-.summary-risks .bar span:first-child {
-  min-width: 38px;
-}
-
-/* The pin preview on hover. */
-.pin-preview {
-  display: grid;
-  gap: 2px;
-}
-
-.pin-preview strong {
-  font-weight: 600;
-}
-
-.pin-preview span {
-  color: #b4b4c0;
-}
-
-/* The legend: three small labelled groups. */
-.map-legend {
-  gap: var(--s-3) var(--s-8);
-}
-
-.legend-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--s-2) var(--s-4);
-}
-
-.legend-title {
-  color: var(--muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-/* ---- 31. Map panel fixes (D5) ------------------------------------------------------------- */
-
-/* The gauge's fill is a <span>, which ignores a width unless it is a block. */
-.summary-risks .bar-track,
-.summary-risks .bar-fill {
-  display: block;
-}
-
-/* Numbers in the panel use the interface font with even-width digits, like the headline
-   cards, not the heavier mono font. */
-.map-facts dd,
-.map-summary-value,
-.summary-risks .bar span:first-child {
-  font-family: var(--font);
-  font-variant-numeric: tabular-nums;
-}
-
-.map-facts dd {
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-/* ---- 32. Final pass: phone menu, rhythm, focus and dark mode (D6) ------------------------- */
-
-/* The phone menu button: two lines that turn into a cross when open. Hidden on wide screens,
-   where the section links show in the header. */
-.menu-toggle {
-  display: none;
-  position: relative;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-}
-
-.menu-toggle span,
-.menu-toggle span::before {
-  position: absolute;
-  left: 10px;
-  width: 14px;
-  height: 1.5px;
-  border-radius: 1px;
-  background: var(--text);
-  transition:
-    transform var(--normal) var(--ease),
-    top var(--normal) var(--ease);
-}
-
-.menu-toggle span {
-  top: 14px;
-}
-
-.menu-toggle span::before {
-  content: "";
-  left: 0;
-  top: 6px;
-}
-
-.menu-open .menu-toggle span {
-  top: 17px;
-  transform: rotate(45deg);
-}
-
-.menu-open .menu-toggle span::before {
-  top: 0;
-  transform: rotate(-90deg);
-}
-
-.topbar:not(.is-solid) .menu-toggle {
-  border-color: rgb(255 255 255 / 0.16);
-  background: rgb(255 255 255 / 0.06);
-}
-
-.topbar:not(.is-solid) .menu-toggle span,
-.topbar:not(.is-solid) .menu-toggle span::before {
-  background: #ffffff;
-}
-
-@media (max-width: 860px) {
-  .menu-toggle {
-    display: block;
-  }
-
-  /* The section links drop down under the header as a full-width list. */
-  .topbar .topnav {
-    position: absolute;
-    top: var(--header-height);
-    left: 0;
-    right: 0;
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    padding: var(--s-3) var(--gutter) var(--s-5);
-    border: 0;
-    border-bottom: 1px solid var(--line);
-    border-radius: 0;
-    background: var(--surface);
-    box-shadow: var(--shadow-lg);
-  }
-
-  .topbar.menu-open .topnav {
-    display: flex;
-    animation: rise var(--normal) var(--ease);
-  }
-
-  .topbar .topnav a {
-    padding: 12px 14px;
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: var(--text-base);
-  }
-}
-
-/* One rhythm for every section: the same space above and below, the same heading gap. */
-.band {
-  padding: var(--s-20) 0;
-}
-
-.panel-header {
-  margin-bottom: var(--s-8);
-}
-
-@media (max-width: 860px) {
-  .band {
-    padding: var(--s-12) 0;
-  }
-}
-
-/* Every control shows the same clear ring when reached with the keyboard. */
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.hero a:focus-visible,
-.topbar:not(.is-solid) a:focus-visible {
-  outline-color: #ffffff;
-}
-
-/* Dark mode: the few parts that were drawn with fixed light colours. */
-@media (prefers-color-scheme: dark) {
-  .map .leaflet-control-attribution {
-    background: rgb(18 18 23 / 0.7);
-    color: #8a8a98;
-  }
-
-  .wh-label {
-    border-color: rgb(255 255 255 / 0.08);
-    background: rgb(18 18 23 / 0.92);
-    color: #f2f2f5;
-  }
-
-  .wh-marker.is-selected .wh-label {
-    background: #ffffff;
-    color: #0b0b0e;
-  }
-
-  .map-legend-pin {
-    border-color: var(--surface);
-  }
-
-  .rank-dot.is-on {
-    background: var(--text);
-  }
-
-  .tab-active {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-}
-
-/* Small phones: tighter cards and panels, nothing wider than the screen. */
-@media (max-width: 560px) {
-  .card {
-    padding: var(--s-5);
-  }
-
-  .pattern,
-  .map-summary,
-  .answer,
-  .case,
-  .discover-box {
-    padding: var(--s-4);
-  }
-
-  .run-header {
-    flex-direction: column;
-  }
-
-  .summary-rows li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .summary-sub {
-    display: none;
-  }
-
-  .rank-meter {
-    grid-template-columns: 64px 1fr auto;
-  }
-}
-
-/* ---- 33. UX fixes: hero height, map panel stepping, equal pattern cards ------------------- */
-
-/* The hero gets back its presence: more room above the headline and below the cards, and a
-   minimum height so it reads as the opening of the page, not a strip. */
-.hero {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: clamp(560px, 78vh, 760px);
-  padding: calc(var(--header-height) + var(--s-20)) 0 var(--s-16);
-}
-
-.hero-title {
-  font-size: clamp(2.8rem, 6vw, 4.6rem);
-}
-
-.hero-lede {
-  margin: var(--s-5) 0 var(--s-12);
-  font-size: var(--text-md);
-}
-
-/* The map panel stays put while you step through warehouses: it no longer slides in again,
-   it keeps the map's height so nothing below jumps, and only its content cross-fades. */
-.map-summary {
-  min-height: 560px;
-  animation: none;
-}
-
-.summary-body {
-  animation: fade var(--normal) var(--ease);
-}
-
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (max-width: 1080px) {
-  .map-summary {
-    min-height: 0;
-  }
-}
-
-/* Pattern cards in the same row share one height again (an open card has its own row), and
-   the agent note sits at the bottom of each, so the row lines up. */
-.pattern-grid {
-  align-items: stretch;
 }

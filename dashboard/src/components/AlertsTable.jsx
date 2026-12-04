@@ -17,7 +17,7 @@ function whatHappened(alert) {
 }
 
 // Live alerts from the stream (T14), newest first, refreshed every 10 seconds, each with the
-// agent's result underneath (T33). Shown inside DataTabs. Since T50 it has three columns:
+// agent's result underneath (T33). Its own page since E1. Since T50 it has three columns:
 // where, what happened (and when), and the risk.
 export default function AlertsTable() {
   const { data, error, loading } = useApi("/alerts?limit=20", REFRESH_MS);

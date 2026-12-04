@@ -8,8 +8,8 @@ import { ShowMore, useFirstRows } from "./ShowMore";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
 
 // Where stock is lost: the products whose counts keep coming up short (T09), with the pattern
-// that explains each one (T10), and the agent's result or an Investigate button (T35). Shown
-// inside DataTabs. Since T50 each row has two parts: where (with the pattern and the details
+// that explains each one (T10), and the agent's result or an Investigate button (T35). On its
+// own page since E1. Since T50 each row has two parts: where (with the pattern and the details
 // underneath) and the money lost. Since D3: search by place, one filter chip per pattern, and
 // sorting by place or money.
 export default function ProductFindings() {

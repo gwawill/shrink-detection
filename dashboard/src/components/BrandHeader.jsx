@@ -1,4 +1,5 @@
-// The brand in the header: logo (or letters), name, and the brand's colours (T42, FR-33).
+// The brand at the top of the sidebar: logo (or letters), name, and the brand's colours (T42,
+// FR-33).
 //
 // The brand comes from GET /brand, which reads the gitignored brand.local.json. Until it
 // arrives, or if the API is down, the neutral brand below is shown, so the header never breaks.
@@ -29,7 +30,7 @@ function brandCss(colours) {
       .filter(Boolean)
       .join(" ");
   const light = block(ok("accent"), ok("accent_2"), "#ffffff");
-  const dark = block(ok("accent_dark"), ok("accent_2_dark"), "#131625");
+  const dark = block(ok("accent_dark"), ok("accent_2_dark"), "#111114");
   return [
     light && `:root { ${light} }`,
     dark && `@media (prefers-color-scheme: dark) { :root { ${dark} } }`,
@@ -38,8 +39,7 @@ function brandCss(colours) {
     .join("\n");
 }
 
-// The brand for any component that needs it, such as the hero (T47); the neutral brand until
-// it arrives.
+// The brand for any component that needs it; the neutral brand until it arrives.
 export function useBrand() {
   const { data } = useApi("/brand");
   return data ?? NEUTRAL;
@@ -53,32 +53,27 @@ export default function BrandHeader() {
     document.title = `${brand.name} · Shrink Detection`;
   }, [brand.name]);
 
-  // The overall look ("default" or "athletic") goes on the <html> element as data-style, and
-  // styles.css switches its rules on that attribute.
-  useEffect(() => {
-    document.documentElement.dataset.style = brand.style === "athletic" ? "athletic" : "default";
-  }, [brand.style]);
-
   const showLogo = brand.logo && !logoFailed;
   return (
     <div className="brand">
       <style>{brandCss(brand.colours ?? {})}</style>
       {showLogo ? (
-        <img
-          className="brand-logo"
-          src={`/${brand.logo}`}
-          alt={`${brand.name} logo`}
-          onError={() => setLogoFailed(true)} // no logo file yet: fall back to the letters
-        />
+        <span className="brand-logo-box">
+          <img
+            className="brand-logo"
+            src={`/${brand.logo}`}
+            alt={`${brand.name} logo`}
+            onError={() => setLogoFailed(true)} // no logo file yet: fall back to the letters
+          />
+        </span>
       ) : (
         <div className="brand-mark" aria-hidden="true">
           {brand.mark}
         </div>
       )}
-      <div>
+      <div className="brand-text">
         <p className="brand-name">{brand.name}</p>
-        <h1>Shrink Detection</h1>
-        <p>{brand.tagline}</p>
+        <p className="brand-product">Shrink Detection</p>
       </div>
     </div>
   );

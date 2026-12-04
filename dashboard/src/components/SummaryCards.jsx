@@ -1,7 +1,6 @@
-// The headline numbers across the top (D2). The hero answers one question in five seconds:
+// The headline numbers across the top (D2). They answer one question in five seconds:
 // how bad is it, and where should I look? So each card is simple: a label, one big number, one
-// meaningful line, and a link to the section with the detail. The detail itself lives in the
-// sections below (map, patterns, risk and alert tables), not here.
+// meaningful line, and a link to the page with the detail (since E1, each card opens a page).
 //
 // Only one card has a chart, because only there does a chart add something the number cannot:
 // the split of the money lost between the patterns.
@@ -45,8 +44,8 @@ export default function SummaryCards() {
     <div className="cards">
       <Card
         kind="loss"
-        href="#patterns"
-        cta="See the patterns"
+        href="#losses"
+        cta="See the products"
         label="Stock lost"
         value={<CountUp value={lost} format={formatMoney} />}
         note={`${formatNumber(units)} units, explained by detection`}
@@ -56,8 +55,8 @@ export default function SummaryCards() {
 
       <Card
         kind="patterns"
-        href="#patterns"
-        cta="See the patterns"
+        href="#losses"
+        cta="See losses by pattern"
         label="Loss patterns"
         value={<CountUp value={patterns.length} format={formatNumber} />}
         note={

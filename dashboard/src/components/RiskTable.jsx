@@ -8,7 +8,7 @@ import { ShowMore, useFirstRows } from "./ShowMore";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
 
 // Where stock will be lost next: the risk model's top 20 (T11), each with the agent's result
-// underneath (T33). Shown inside DataTabs. Since D3: search by product or warehouse, filter by
+// underneath (T33). Its own page since E1. Since D3: search by product or warehouse, filter by
 // whether the agent has investigated it, and sort any column.
 export default function RiskTable() {
   const { data, error, loading } = useApi("/risk-scores?limit=20");

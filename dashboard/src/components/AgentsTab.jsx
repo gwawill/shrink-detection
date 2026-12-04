@@ -11,7 +11,7 @@ const REFRESH_MS = 10000;
 
 // The Agent activity tab (T27, FR-17, renamed in T33): every agent run, newest first. Click a
 // run to see its case file and the timeline of what the agent did. The "Look for new patterns"
-// button (T39) starts the explorer and opens its run. Shown inside DataTabs.
+// button (T39) starts the explorer and opens its run. Its own page since E1.
 export default function AgentsTab() {
   const [selected, setSelected] = useState(null);
   const [starting, setStarting] = useState(false);
