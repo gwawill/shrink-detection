@@ -56,8 +56,9 @@ SPECIALISTS = {
         "employee_writeoffs",
         "one employee makes clearly more manual write-offs (adjusted events) than colleagues "
         "do for the same amount of work, often of small, easy-to-sell items",
-        "event_breakdown with event_type adjusted, grouped by employee_id, and list_findings "
-        "with pattern employee_writeoffs",
+        "list_findings with pattern employee_writeoffs and the warehouse only (the finding is "
+        "about an employee, so it has no product), then event_breakdown with event_type "
+        "adjusted, grouped by employee_id",
     ),
     "transfers": (
         "transfer_mismatch",
@@ -256,11 +257,13 @@ class Team:
 
     def _brief_tool(self, name: str) -> Tool:
         def check(verdict, claim, evidence, confidence):
-            check_choice("verdict", verdict, VERDICTS)
+            verdict = check_choice("verdict", verdict, VERDICTS)
             check_choice("confidence", confidence, CONFIDENCE)
             if not str(claim).strip():
                 raise ValueError("claim is empty")
             self._check_evidence(evidence)
+            if verdict == "fits":  # T73: "fits" needs the product's own data, as a case does
+                self.tools.check_product_link(SPECIALISTS[name][0], evidence)
 
         return Tool(
             "submit_brief",
@@ -485,7 +488,7 @@ def investigate_team(
 
     team = Team(
         chat,
-        InvestigatorTools(engine, embedder_factory),
+        InvestigatorTools(engine, embedder_factory, subject.product_id),
         task_text(subject, row),
         budget,
         save_step,

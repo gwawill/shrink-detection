@@ -34,6 +34,9 @@ class ToolOutput:
     text: str
     rows: int | None = None
     summary: str | None = None
+    # T73: True when the result shows stock missing (stock_gaps with a positive gap). The
+    # product-link check uses it; other tools leave it False.
+    shows_loss: bool = False
 
 
 @dataclass

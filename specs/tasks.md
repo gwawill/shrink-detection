@@ -705,9 +705,25 @@ This phase runs after T66 and T65.
 - **Builds:** one shared rule in the investigator's and the team's instructions. A finding or
   note about a warehouse, employee, dock or route explains this product only if the product's
   own data shows it: that employee wrote it off, its counts came up short, its deliveries came
-  through that dock, or its transfers arrived short. If the product's own data shows none of
-  that, the answer is `unknown` with confidence `low`. The critic objects to a "fits" that rests
-  only on warehouse-wide evidence.
+  through that dock, or its transfers arrived short. Notes and findings about other products do
+  not count. If the product's own data shows none of that, the answer is `unknown` with
+  confidence `low`. The critic objects to a "fits" that rests only on warehouse-wide evidence.
+- **Widened during T73:** the first version made the team answer "unknown" on S1, S2 and S4
+  too. Quiet S2 wrote off its busiest product only twice in five months, so the last 30 days
+  (all `stock_gaps` and `event_breakdown` show) held nothing. The rule now tells agents that
+  have `run_sql` to check the product's whole history in `silver_stock_events` before deciding,
+  with an example query that passes the SQL safety check. On the current data that history
+  shows EMP010's write-offs on the S2 product and none on the three quiet products.
+- **Widened again during T73:** the model did not follow the written rule reliably. Each prompt
+  fix moved the mistake somewhere else. `list_findings` with a product id also hides
+  employee-level findings, so the prompts now say to look those up by warehouse. The lasting fix
+  is a code check (`check_product_link` in `tools.py`). For a product, `submit_case` with a
+  pattern other than `unknown`, and a specialist's "fits" brief, must cite a step that read
+  that product's own data and shows the link. For `employee_writeoffs` it must show a flagged
+  employee. For `one_dock` it must show a flagged dock. For `many_small_losses` it must show
+  missing stock, the product's own finding, or a query. For `transfer_mismatch` it must show
+  transfers or a query. Notes searches never count. A refusal goes back to the agent as an
+  error, so it can look again or answer `unknown`.
 - **Covers:** SC-10, SC-12
 - **You do:** run `uv run python -m shrink.agent.discover`, then `check_agents`.
 - **Done when:** tests show the rule is in every agent's instructions; `check_agents` passes

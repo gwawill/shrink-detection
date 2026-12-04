@@ -29,15 +29,30 @@ LIMITS = Limits(rounds=8, tool_calls=12, model_calls=10, seconds=120)  # specs/a
 
 # T73: shared with the team (team.py). A warehouse with a real problem also holds many clean
 # products. Without this rule the agents read the warehouse's notes and blamed its known
-# fraudster for a product that had lost nothing.
+# fraudster for a product that had lost nothing. The second half matters because a quiet
+# scenario can leave nothing in the last 30 days, which is all the other tools show: S2 wrote
+# off its busiest product only twice in five months.
 PRODUCT_RULE = """\
 - When you are given a product, judge that product, not its warehouse. A finding or note
   about a warehouse, an employee, a dock or a route explains this product only if this
   product's own data shows it: that employee wrote this product off (event_breakdown with
   event_type adjusted, grouped by employee_id), its counts came up short (stock_gaps), its
-  deliveries came through that dock, or its transfers arrived short. A warehouse-wide
-  problem does not, on its own, explain a product. If this product's own data shows none
-  of that, use pattern "unknown" with confidence "low", even when the warehouse has a known
+  deliveries came through that dock, or its transfers arrived short. Notes and findings about
+  other products, or about an employee in general, are not this product's data.
+- Findings about an employee, a dock, a route or a whole warehouse have no product_id, so
+  list_findings with a product_id hides them. Look them up with the warehouse_id (and the
+  pattern) but without the product_id.
+- The link can be small. A quiet loss is spread thinly over many products, so even one or two
+  write-offs of this product by an employee with an employee_writeoffs finding, or one short
+  count at a warehouse with a many_small_losses finding, ties this product to that finding.
+  Judge whether the link exists, not whether this product alone lost a lot.
+- stock_gaps and event_breakdown only show the last 30 days, and a quiet loss can be older.
+  If they show nothing for this product and you have run_sql, check the product's whole
+  history in silver_stock_events before you decide, for example its write-offs per employee:
+  SELECT employee_id, COUNT(*) AS writeoffs FROM silver_stock_events WHERE warehouse_id = 'W2'
+  AND product_id = 'P042' AND event_type = 'adjusted' GROUP BY employee_id
+- If this product's own data, over its whole history when you can see it, shows none of
+  that, use pattern "unknown" with confidence "low", even when the warehouse has a known
   problem."""
 
 INSTRUCTIONS = f"""\
@@ -150,7 +165,7 @@ def investigate(
     store = RunStore(engine)
     if run_id is None:
         run_id = store.start_run("investigation", trigger, subject)
-    tools = InvestigatorTools(engine, embedder_factory)
+    tools = InvestigatorTools(engine, embedder_factory, subject.product_id)
     tool_list = tools.tools(search=embedder_factory is not None)
     instructions = INSTRUCTIONS
     if sql_runner is not None:

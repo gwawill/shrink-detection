@@ -12,6 +12,7 @@ its evidence, and `submit_case` refuses a case that cites a step that never happ
 
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
@@ -37,6 +38,20 @@ EVENT_TYPES = (
     "counted",
 )
 GROUP_BY = ("shift", "employee_id", "dock_id", "event_type", "date")
+
+# T73: the tools whose result can be this product's own data. search_notes is left out on
+# purpose: a search that names the product still returns notes about other products.
+PRODUCT_DATA_TOOLS = ("list_findings", "stock_gaps", "event_breakdown", "run_sql")
+
+
+@dataclass(frozen=True)
+class ProductStep:
+    """One step that read the subject product's own data and returned something (T73)."""
+
+    tool: str
+    text: str
+    shows_loss: bool = False
+
 
 _IDS = {
     "warehouse_id": (re.compile(r"W\d{1,2}"), "W3"),
@@ -119,11 +134,20 @@ class InvestigatorTools:
     model takes a few seconds and many investigations never search the notes.
     """
 
-    def __init__(self, engine: Engine, embedder_factory: Callable[[], Any] | None = None):
+    def __init__(
+        self,
+        engine: Engine,
+        embedder_factory: Callable[[], Any] | None = None,
+        product_id: str | None = None,
+    ):
         self.engine = engine
         self.embedder_factory = embedder_factory
         self._embedder = None
         self.steps = 0  # how many results have been handed out, for the [step n] labels
+        # T73: the subject's product, if it has one, and the steps that read that product's own
+        # data and returned something: step number -> ProductStep.
+        self.product_id = product_id
+        self.product_steps: dict[int, ProductStep] = {}
 
     # Each method below is one tool. Values are checked first, then the query runs.
 
@@ -258,7 +282,9 @@ class InvestigatorTools:
         )
         text = summary + "\nCount and adjustment days:\n" + format_rows(rows, empty="None.")
         gap = totals["gap_units"] or 0
-        return ToolOutput(text, len(rows), f"{gap} units missing over {days} days")
+        return ToolOutput(
+            text, len(rows), f"{gap} units missing over {days} days", shows_loss=gap > 0
+        )
 
     def event_breakdown(
         self, warehouse_id, group_by, product_id=None, event_type=None, days=30
@@ -367,15 +393,75 @@ class InvestigatorTools:
                 raise ValueError(
                     f"step(s) {made_up} do not exist; you have steps 1 to {self.steps}"
                 )
+        self.check_product_link(check_choice("pattern", pattern, CASE_PATTERNS), evidence)
+
+    # ---- the product-link check (T73) ------------------------------------------------------
+
+    def _about_product(self, values: dict) -> bool:
+        """Did this tool call read the subject product's own data?"""
+        if not self.product_id:
+            return False
+        if str(values.get("product_id") or "").strip().upper() == self.product_id:
+            return True
+        query = values.get("query")  # run_sql: the product named in the SQL itself
+        return isinstance(query, str) and bool(
+            re.search(rf"\b{self.product_id}\b", query, re.IGNORECASE)
+        )
+
+    def _flagged(self, column, pattern: str) -> set[str]:
+        """The employees or docks that detection flagged with `pattern`, at any warehouse."""
+        with self.engine.connect() as connection:
+            values = connection.scalars(
+                select(column).where(Finding.pattern == pattern, column.is_not(None))
+            )
+            return {value for value in values if value}
+
+    def check_product_link(self, pattern: str, evidence: list) -> None:
+        """For a product, naming a pattern needs a cited step from that product's own data that
+        shows the link. A warehouse-wide note or finding is not enough: that is how a clean
+        product at W2 got blamed on the S2 fraudster. Raises ValueError, which goes back to the
+        agent so it can look again or answer "unknown"."""
+        if not self.product_id or pattern == "unknown":
+            return
+        cited = {n for claim in evidence for n in cited_steps(str(claim))}
+        steps = [self.product_steps[n] for n in sorted(cited) if n in self.product_steps]
+        if pattern == "employee_writeoffs":
+            names = self._flagged(Finding.employee_id, pattern)
+            ok = any(name in step.text for step in steps for name in names)
+            needs = "a write-off of it by an employee with an employee_writeoffs finding"
+        elif pattern == "one_dock":
+            names = self._flagged(Finding.dock_id, pattern)
+            ok = any(name in step.text for step in steps for name in names)
+            needs = "a delivery of it through a dock with a one_dock finding"
+        elif pattern == "many_small_losses":
+            ok = any(
+                step.shows_loss or step.tool == "run_sql" or "many_small_losses" in step.text
+                for step in steps
+            )
+            needs = "stock of it missing at a count, or its own many_small_losses finding"
+        else:  # transfer_mismatch
+            ok = any(step.tool == "run_sql" or "transfer" in step.text for step in steps)
+            needs = "transfers of it"
+        if not ok:
+            raise ValueError(
+                f"pattern {pattern} needs evidence from {self.product_id}'s own data: cite a step "
+                f"that shows {needs}. Steps about the warehouse, other products or notes do not "
+                f"count. If {self.product_id}'s own data shows no such link, use pattern "
+                '"unknown" with confidence "low".'
+            )
 
     # ---- the list the model sees -----------------------------------------------------------
 
     def numbered(self, run: Callable[..., ToolOutput]) -> Callable[..., ToolOutput]:
-        """Wrap a tool so its result starts with the next [step n] label."""
+        """Wrap a tool so its result starts with the next [step n] label. Also notes the steps
+        that read the subject product's own data (T73)."""
+        tool = getattr(run, "__name__", "")
 
         def labelled(**values):
             output = run(**values)
             self.steps += 1
+            if tool in PRODUCT_DATA_TOOLS and output.rows and self._about_product(values):
+                self.product_steps[self.steps] = ProductStep(tool, output.text, output.shows_loss)
             label = f"[step {self.steps}]"
             return ToolOutput(
                 f"{label} {output.text}", output.rows, f"{label} {output.summary or ''}".strip()

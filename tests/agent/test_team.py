@@ -11,6 +11,7 @@ from test_investigator import CASE, engine  # noqa: F401  (engine is a pytest fi
 from shrink.agent import investigate, team
 from shrink.agent.batch import run_batch
 from shrink.agent.fake import FakeChat, call, calls
+from shrink.agent.sql_check import check_sql
 from shrink.agent.team import Budget, investigate_team
 from shrink.db.models import AgentRun, AgentStep, Investigation
 
@@ -167,3 +168,12 @@ def test_every_agent_judges_the_product_not_its_warehouse():
     for name, prompt in prompts.items():
         assert investigate.PRODUCT_RULE in prompt, f"the {name} prompt lacks the product rule"
     assert "only on the warehouse's notes or findings" in team.CRITIC_INSTRUCTIONS
+
+
+def test_the_product_rule_looks_beyond_30_days_with_a_query_that_is_allowed():
+    """T73: S2 can leave nothing in the last 30 days, so the rule sends agents with run_sql to
+    the product's whole history. Its example query must pass the SQL safety check."""
+    rule = investigate.PRODUCT_RULE
+    assert "last 30 days" in rule and "run_sql" in rule
+    example = rule[rule.index("SELECT") : rule.index("GROUP BY employee_id") + 20]
+    check_sql(" ".join(example.split()))  # raises ValueError if refused
