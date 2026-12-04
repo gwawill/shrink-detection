@@ -2,21 +2,24 @@
 // how bad is it, and where should I look? So each card is simple: a label, one big number, one
 // meaningful line, and a link to the page with the detail (since E1, each card opens a page).
 //
-// Only one card has a chart, because only there does a chart add something the number cannot:
-// the split of the money lost between the patterns.
+// Only one card has a small bar, because only there does it add something the number cannot:
+// the split of the money lost between the patterns. Since E2 the last card counts the agents'
+// case files, and the pattern count moved into the first card's note.
 //
-// Everything comes from /summary, as before. Numbers count up once when they first appear
-// (unless the computer asks for less motion).
-import { useEffect, useRef, useState } from "react";
+// The numbers come from /summary, and the case count from /cases. They count up once when they
+// first appear (unless the computer asks for less motion).
+import { useContext, useEffect, useRef, useState } from "react";
 import { useApi } from "../api";
+import { CaseContext } from "../cases";
 import {
+  cityName,
   formatAgo,
   formatDateTime,
   formatMoney,
   formatNumber,
   formatPercent,
+  PATTERN_ORDER,
   patternLabel,
-  patternShort,
 } from "../format";
 import { useNames } from "../names";
 
@@ -26,19 +29,19 @@ const RECENT_ALERT_MINUTES = 60; // an alert newer than this makes the card's do
 export default function SummaryCards() {
   const { data, error } = useApi("/summary", 15000);
   const { product, warehouse } = useNames(); // before any early return: hooks always run
+  const { cases } = useContext(CaseContext); // E2: the agents' case files, for the last card
   if (error) return <p className="error">Could not reach the API: {error}</p>;
   if (!data) return <CardsLoading />;
 
-  const patterns = [...data.patterns].sort((a, b) => b.value - a.value);
+  // In the fixed pattern order, so the bar's colours match the chart below (E2).
+  const patterns = [...data.patterns].sort(
+    (a, b) => PATTERN_ORDER.indexOf(a.pattern) - PATTERN_ORDER.indexOf(b.pattern),
+  );
   const lost = patterns.reduce((sum, p) => sum + p.value, 0);
   const units = patterns.reduce((sum, p) => sum + p.units, 0);
-  const biggest = patterns[0];
   const top = data.riskiest[0];
-  // "Nike Reno Distribution Center" -> "Reno"; any other name is shown as it is.
-  const city = (id) => {
-    const name = warehouse(id);
-    return name?.match(/(\S+) Distribution Center$/)?.[1] ?? name ?? id;
-  };
+  const city = (id) => cityName(warehouse(id)) ?? id;
+  const named = cases.filter((c) => c.pattern && c.pattern !== "unknown").length;
 
   return (
     <div className="cards">
@@ -48,23 +51,10 @@ export default function SummaryCards() {
         cta="See the products"
         label="Stock lost"
         value={<CountUp value={lost} format={formatMoney} />}
-        note={`${formatNumber(units)} units, explained by detection`}
+        note={`${formatNumber(units)} units · ${patterns.length} loss patterns`}
       >
         <ShareBar patterns={patterns} total={lost} />
       </Card>
-
-      <Card
-        kind="patterns"
-        href="#losses"
-        cta="See losses by pattern"
-        label="Loss patterns"
-        value={<CountUp value={patterns.length} format={formatNumber} />}
-        note={
-          biggest
-            ? `Biggest: ${patternShort(biggest.pattern).toLowerCase()} · ${formatPercent(biggest.value / lost)}`
-            : "None found yet"
-        }
-      />
 
       <Card
         kind="risk"
@@ -87,6 +77,19 @@ export default function SummaryCards() {
         label="Live alerts"
         value={<CountUp value={data.alerts} format={formatNumber} />}
         note={<LastAlert at={data.latest_alert_at} />}
+      />
+
+      <Card
+        kind="agents"
+        href="#agents"
+        cta="See agent activity"
+        label="Agent cases"
+        value={<CountUp value={cases.length} format={formatNumber} />}
+        note={
+          cases.length
+            ? `${formatNumber(named)} named a pattern · ${formatNumber(cases.length - named)} unknown`
+            : "Nothing investigated yet"
+        }
       />
     </div>
   );

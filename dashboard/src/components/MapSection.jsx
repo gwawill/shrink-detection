@@ -28,6 +28,7 @@ import {
   formatMoneyShort,
   formatNumber,
   formatPercent,
+  lossByPattern,
   patternLabel,
   patternShort,
 } from "../format";
@@ -358,21 +359,6 @@ function Legend() {
   );
 }
 
-// D5: the money a warehouse lost, by pattern, counted like the map and the headline: each
-// pattern finding's loss, plus the product losses no pattern explains.
-function lossByPattern(findings) {
-  const totals = new Map();
-  for (const f of findings ?? []) {
-    const counts =
-      (f.level !== "product" && f.level !== "rule") ||
-      (f.level === "product" && (f.pattern === "unexplained" || f.pattern === "discovered"));
-    if (counts && f.value) totals.set(f.pattern, (totals.get(f.pattern) ?? 0) + f.value);
-  }
-  return [...totals.entries()]
-    .map(([pattern, value]) => ({ pattern, value }))
-    .sort((a, b) => b.value - a.value);
-}
-
 // "#2 of 5" as five small dots with the rank lit: the position reads at a glance.
 function RankMeter({ rank, count, label }) {
   if (rank == null) return null;
@@ -442,6 +428,7 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
     [findings, id],
   );
   const ownRisks = (risks ?? []).filter((r) => r.warehouse_id === id);
+  // In the same fixed pattern order as the overview's chart (E2), counted the same way.
   const breakdown = useMemo(() => lossByPattern(ownFindings), [ownFindings]);
   const breakdownTotal = breakdown.reduce((sum, b) => sum + b.value, 0);
   const rankedCount = [...byId.values()].filter((w) => w.activity_rank != null).length;

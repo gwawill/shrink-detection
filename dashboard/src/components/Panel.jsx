@@ -1,15 +1,29 @@
 // A titled box that also shows "loading" and error states, so every section behaves the same.
-export default function Panel({ title, subtitle, loading, error, children }) {
+// Since E2 it can carry a link at the right of its header, such as "View all" on the overview.
+export default function Panel({ title, subtitle, loading, error, action, className, children }) {
   return (
-    <section className="panel">
+    <section className={`panel${className ? ` ${className}` : ""}`}>
       <header className="panel-header">
-        <h2>{title}</h2>
-        {subtitle && <p className="muted">{subtitle}</p>}
+        <div className="panel-heading">
+          <h2>{title}</h2>
+          {subtitle && <p className="muted">{subtitle}</p>}
+        </div>
+        {action}
       </header>
       <Status loading={loading} error={error}>
         {children}
       </Status>
     </section>
+  );
+}
+
+// "View all →": a quiet link to the page with the full list.
+export function PanelLink({ href, children }) {
+  return (
+    <a className="panel-link" href={href}>
+      {children}
+      <span aria-hidden="true">→</span>
+    </a>
   );
 }
 

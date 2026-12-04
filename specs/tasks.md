@@ -804,3 +804,18 @@ designs, so it is rebuilt from scratch. No business logic, API or feature change
   dark mode.
 - **Done when:** `npm run build` succeeds; every page shows its components with no unstyled
   parts; the browser's back button moves between pages.
+
+### E2 — The overview grid
+- **Purpose:** let a manager see on one screen how much is lost, where, and what to look at
+  first, with a link from each panel to its full page.
+- **Builds:** four headline tiles (stock lost, highest risk now, live alerts, agent cases); a
+  "Loss by warehouse" chart, one bar per warehouse split by pattern, with a hover tooltip, a
+  legend and a table view; the newest live alerts; the top risks with what the agent found;
+  and the latest agent cases. The pattern cards move to their own "Patterns" page. The
+  pattern colours keep one fixed order everywhere, and the dark-mode ones were re-stepped to
+  pass the palette validator. Trend lines are left out: the API has no daily series, and E2
+  does not change the API.
+- **You do:** `npm run dev` in `dashboard`, open the overview, hover the chart's bars, switch
+  it to Table, and follow each "View all" link.
+- **Done when:** `npm run build` succeeds; every overview panel shows data in light and dark
+  mode.

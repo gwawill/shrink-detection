@@ -12,7 +12,7 @@ import RunDetail, { ConfidencePill } from "./components/RunDetail";
 
 const REFRESH_MS = 10000;
 // Exported so a table can ask "is there a case for this row?" when filtering (D3).
-export const CaseContext = createContext({ caseFor: () => null, reload: () => {} });
+export const CaseContext = createContext({ caseFor: () => null, cases: [], reload: () => {} });
 
 export function CaseProvider({ children }) {
   const { data, reload } = useApi("/cases?limit=500", REFRESH_MS);
@@ -21,7 +21,12 @@ export function CaseProvider({ children }) {
   // useMemo keeps the same table between renders until `data` changes.
   const value = useMemo(() => {
     const byKey = new Map((data ?? []).map((c) => [`${c.subject_type}|${c.subject_id}`, c]));
-    return { caseFor: (type, id) => byKey.get(`${type}|${id}`) ?? null, reload };
+    // E2: the whole list too, newest first, for the overview's latest cases.
+    return {
+      caseFor: (type, id) => byKey.get(`${type}|${id}`) ?? null,
+      cases: data ?? [],
+      reload,
+    };
   }, [data, reload]);
 
   return <CaseContext.Provider value={value}>{children}</CaseContext.Provider>;

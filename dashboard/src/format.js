@@ -80,3 +80,41 @@ export function findingPlace(finding, names = null) {
   if (finding.product_id) return `${wh(finding.warehouse_id)} · ${pr(finding.product_id)}`;
   return wh(finding.warehouse_id);
 }
+
+// "Nike Reno Distribution Center" -> "Reno", for tight spaces like chart labels. Any other name
+// is shown as it is.
+export const cityName = (name) => name?.match(/(\S+) Distribution Center$/)?.[1] ?? name;
+
+// The fixed order the patterns are drawn in, everywhere a chart splits a loss by pattern (E2).
+// The order never changes with the data, so a pattern always keeps its place and colour.
+// "Unexplained" is the neutral grey, so it always comes last.
+export const PATTERN_ORDER = [
+  "one_dock",
+  "transfer_mismatch",
+  "many_small_losses",
+  "employee_writeoffs",
+  "discovered",
+  "unexplained",
+];
+
+// The money lost by pattern, counted like the map and the headline (D5): each pattern finding's
+// loss, plus the product losses no pattern explains or that an adopted rule found. Product
+// findings a pattern already explains are left out, so nothing is counted twice. Returns
+// [{ pattern, value }] in PATTERN_ORDER.
+export function lossByPattern(findings) {
+  const totals = new Map();
+  for (const f of findings ?? []) {
+    const counts =
+      (f.level !== "product" && f.level !== "rule") ||
+      (f.level === "product" && (f.pattern === "unexplained" || f.pattern === "discovered"));
+    if (counts && f.value) totals.set(f.pattern, (totals.get(f.pattern) ?? 0) + f.value);
+  }
+  return [...totals.entries()]
+    .map(([pattern, value]) => ({ pattern, value }))
+    .sort((a, b) => patternRank(a.pattern) - patternRank(b.pattern));
+}
+
+function patternRank(pattern) {
+  const index = PATTERN_ORDER.indexOf(pattern);
+  return index === -1 ? PATTERN_ORDER.length : index;
+}

@@ -11,7 +11,7 @@ const REFRESH_MS = 10000;
 
 // What an alert's event was, in a few words. A count's quantity is the number counted; a
 // write-off's quantity is negative (units taken off the books).
-function whatHappened(alert) {
+export function whatHappened(alert) {
   if (alert.event_type === "counted") return `Short count · ${alert.quantity} counted`;
   return `Write-off · ${Math.abs(alert.quantity)} units`;
 }

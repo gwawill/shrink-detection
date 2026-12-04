@@ -6,10 +6,10 @@ import AlertsTable from "./components/AlertsTable";
 import AskBox from "./components/AskBox";
 import BrandHeader from "./components/BrandHeader";
 import MapSection from "./components/MapSection";
+import Overview from "./components/Overview";
 import PatternFindings from "./components/PatternFindings";
 import ProductFindings from "./components/ProductFindings";
 import RiskTable from "./components/RiskTable";
-import SummaryCards from "./components/SummaryCards";
 import { formatNumber } from "./format";
 import { NamesProvider } from "./names";
 
@@ -57,6 +57,15 @@ const PAGES = [
     description: "The products the risk model expects to lose stock next",
     icon: "trend",
     Content: () => <TablePanel Table={RiskTable} />,
+  },
+  {
+    id: "patterns",
+    group: "Analyse",
+    label: "Patterns",
+    title: "How stock is being lost",
+    description: "Past losses grouped into patterns, with what the agent found for each",
+    icon: "layers",
+    Content: PatternFindings,
   },
   {
     id: "losses",
@@ -194,16 +203,6 @@ function Sidebar({ current, onNavigate }) {
   );
 }
 
-// The overview, for now the headline numbers and the loss patterns. E2 turns it into a grid.
-function Overview() {
-  return (
-    <>
-      <SummaryCards />
-      <PatternFindings />
-    </>
-  );
-}
-
 // A table page: the table in one framed panel.
 function TablePanel({ Table }) {
   return (
@@ -219,6 +218,7 @@ const ICONS = {
   map: "M7.5 3.5 3 5.2v11.3l4.5-1.7 5 1.7 4.5-1.7V3.5l-4.5 1.7-5-1.7zM7.5 3.5v11.3M12.5 5.2v11.3",
   bell: "M5.5 13.5V9a4.5 4.5 0 0 1 9 0v4.5l1.5 2h-12zM8.5 17.5h3",
   trend: "M3 15l4.5-4.5 3 3L17 7M12.5 7H17v4.5",
+  layers: "M10 3 17 6.5 10 10 3 6.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5",
   box: "M10 2.8 16.5 6.4v7.2L10 17.2 3.5 13.6V6.4zM3.5 6.4 10 10l6.5-3.6M10 10v7.2",
   spark: "M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM15.5 14l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z",
   chat: "M4 4.5h12v8.5H9l-3.5 3v-3H4z",
