@@ -39,6 +39,11 @@ TRANSFER_MIN_SHORT = 3  # at least 3 transfers on the route arrived short
 DOCK_MIN_INTERVALS = 30  # enough count intervals with a delivery at the dock to judge
 DOCK_MIN_RATE_RATIO = 3.0  # short counts at least 3 times as often as without that dock
 DOCK_MIN_EXTRA_SHORT = 0.25  # and at least 0.25 more units short per count, on average
+# T70: two more conditions, because in a small world a dock could pass the three above by luck.
+# Busy products get more deliveries and also lose more stock, whatever dock they use, so a
+# dock is now also compared with the warehouse's other docks, not only with "no delivery".
+DOCK_MIN_SHORT_COUNTS = 8  # at least 8 short counts after a delivery at the dock
+DOCK_MIN_OTHER_DOCKS_RATIO = 3.5  # and 3.5 times as often as after the other docks' deliveries
 
 ALL_FINDING_COLUMNS = [
     "finding_id",
@@ -301,14 +306,21 @@ def bad_docks(intervals: pd.DataFrame):
         for dock_id in sorted(set().union(*group["docks"])):
             has = group["docks"].map(lambda docks, d=dock_id: d in docks)
             with_dock, without = group[has], group[~has]
-            if len(with_dock) < DOCK_MIN_INTERVALS or without.empty:
+            # Intervals with a delivery at another dock of this warehouse, but not at this one.
+            other_docks = without[without["docks"].map(bool)]
+            if len(with_dock) < DOCK_MIN_INTERVALS or without.empty or other_docks.empty:
                 continue
             rate_with = (with_dock["short"] > 0).mean()
             rate_without = (without["short"] > 0).mean()
+            rate_other_docks = (other_docks["short"] > 0).mean()
             extra = with_dock["short"].mean() - without["short"].mean()
             if rate_with < DOCK_MIN_RATE_RATIO * max(rate_without, 1e-9):
                 continue
             if extra < DOCK_MIN_EXTRA_SHORT:
+                continue
+            if (with_dock["short"] > 0).sum() < DOCK_MIN_SHORT_COUNTS:
+                continue
+            if rate_with < DOCK_MIN_OTHER_DOCKS_RATIO * max(rate_other_docks, 1e-9):
                 continue
             short = with_dock[with_dock["short"] > 0]
             explained |= set(zip(short["warehouse_id"], short["product_id"], strict=True))
@@ -325,7 +337,8 @@ def bad_docks(intervals: pd.DataFrame):
                     units=int(short["short"].sum()),
                     value=round(float((short["short"] * short["unit_price"]).sum()), 2),
                     evidence=f"counts after a delivery at {dock_id} came up short "
-                    f"{rate_with:.0%} of the time, against {rate_without:.0%} otherwise",
+                    f"{rate_with:.0%} of the time, against {rate_without:.0%} otherwise and "
+                    f"{rate_other_docks:.0%} after the other docks' deliveries",
                 )
             )
     return pd.DataFrame(rows, columns=ALL_FINDING_COLUMNS), explained

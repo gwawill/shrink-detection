@@ -9,7 +9,9 @@ from shrink.pipeline.answer_check import planted_losses, visible_losses
 from shrink.pipeline.detection import find_gap_findings
 from shrink.pipeline.patterns import (
     ALL_FINDING_COLUMNS,
+    bad_docks,
     build_findings,
+    count_intervals,
     false_alarms,
     many_small_losses,
     scenario_matches,
@@ -172,3 +174,56 @@ def test_many_small_losses_on_hand_made_gaps():
     # Fewer than SMALL_LOSS_MIN_PRODUCTS short products is not enough, however few the peers.
     few = position[~position["product_id"].isin([f"P{i:03d}" for i in range(3, 14)])]
     assert many_small_losses(few, products, set())[0].empty
+
+
+def test_one_dock_needs_enough_short_counts_and_must_beat_the_other_docks():
+    """T70: a dock is only flagged when it beats the warehouse's other docks too, not just "no
+    delivery", and has enough short counts. Busy products get more deliveries and also lose more
+    stock, whatever dock they use; and a handful of short counts can be luck."""
+
+    def intervals(warehouse_id, dock, n, short):
+        return [
+            {
+                "warehouse_id": warehouse_id,
+                "product_id": f"P{i:03d}",
+                "date": pd.Timestamp("2025-03-01").date(),
+                "short": 2 if i < short else 0,
+                "unit_price": 10.0,
+                "docks": frozenset({dock}) if dock else frozenset(),
+            }
+            for i in range(n)
+        ]
+
+    rows = [
+        # W1: D1 and D2 both see many short counts (busy products), against few without one.
+        *intervals("W1", "W1-D1", 40, 12),
+        *intervals("W1", "W1-D2", 40, 10),
+        *intervals("W1", None, 100, 2),
+        # W2: a real bad dock, far worse than the other dock.
+        *intervals("W2", "W2-D1", 40, 12),
+        *intervals("W2", "W2-D2", 40, 1),
+        *intervals("W2", None, 100, 2),
+        # W3: only 5 short counts, against none elsewhere: could be luck.
+        *intervals("W3", "W3-D1", 30, 5),
+        *intervals("W3", "W3-D2", 40, 0),
+        *intervals("W3", None, 100, 0),
+    ]
+    found, explained = bad_docks(pd.DataFrame(rows))
+    assert list(found["dock_id"]) == ["W2-D1"]
+    assert "and 2% after the other docks' deliveries" in found.iloc[0]["evidence"]
+    assert {w for w, _ in explained} == {"W2"}
+
+
+@pytest.mark.parametrize("seed", [1, 4, 42])
+def test_one_dock_flags_only_the_bad_dock_in_a_small_world(seed):
+    """T70: these small worlds used to flag a dock with no planted problem (for seed 42, a dock
+    at W4, which then "explained" S5's losses)."""
+    dataset = generate(
+        GeneratorConfig(seed=seed, days=90, n_products=40, live_days=2, plant_hidden=True)
+    )
+    position = positions_for(dataset)
+    events = dataset.events[dataset.events["event_type"].isin(["counted", "received"])].merge(
+        dataset.world.products[["product_id", "unit_price"]]
+    )
+    found, _ = bad_docks(count_intervals(events, position))
+    assert list(found["dock_id"]) == ["W5-D2"]

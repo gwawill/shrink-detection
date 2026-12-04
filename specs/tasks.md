@@ -635,6 +635,19 @@ This phase runs after T66 and T65.
   add up exactly, that the new pattern flags W3 on the full dataset, that S5 stays
   `unexplained`, and that false alarms stay under 10%.
 
+### T70 — A sturdier one-dock check (added during T67)
+- **Purpose:** stop `one_dock` flagging a dock with no planted problem. In small worlds it did so
+  on about a third of seeds (found when T67 reshuffled the data and a false W4 dock "explained"
+  S5's losses).
+- **Builds:** `one_dock` also needs at least 8 short counts after the dock's deliveries, and a
+  short-count rate at least 3.5 times that after the warehouse's other docks' deliveries, not
+  only after "no delivery". Busy products get more deliveries and lose more stock whatever dock
+  they use, which is what fooled the old comparison.
+- **Covers:** FR-8, SC-2
+- **Done when:** hand-made tests show each new condition stops a false dock; small worlds that
+  used to flag a false dock flag only W5-D2; on the full dataset S4 is still found and false
+  alarms stay under 10%.
+
 ### T68 — Quiet fake write-offs (S2)
 - **Purpose:** make S2 hide among honest damage write-offs, as real write-off fraud does.
 - **Builds:** S2's fake write-offs fall to about two to three times colleagues' median, only on
