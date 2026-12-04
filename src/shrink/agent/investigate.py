@@ -27,6 +27,19 @@ COMPANY = load_brand().description
 
 LIMITS = Limits(rounds=8, tool_calls=12, model_calls=10, seconds=120)  # specs/agent.md 1.4
 
+# T73: shared with the team (team.py). A warehouse with a real problem also holds many clean
+# products. Without this rule the agents read the warehouse's notes and blamed its known
+# fraudster for a product that had lost nothing.
+PRODUCT_RULE = """\
+- When you are given a product, judge that product, not its warehouse. A finding or note
+  about a warehouse, an employee, a dock or a route explains this product only if this
+  product's own data shows it: that employee wrote this product off (event_breakdown with
+  event_type adjusted, grouped by employee_id), its counts came up short (stock_gaps), its
+  deliveries came through that dock, or its transfers arrived short. A warehouse-wide
+  problem does not, on its own, explain a product. If this product's own data shows none
+  of that, use pattern "unknown" with confidence "low", even when the warehouse has a known
+  problem."""
+
 INSTRUCTIONS = f"""\
 You are a loss-prevention investigator at {COMPANY} with five
 warehouses (W1 to W5). "Shrink" is stock that the books say we have but the shelf does not.
@@ -56,6 +69,7 @@ Rules:
 - Use only numbers you were given. Never invent ids, numbers or events.
 - If the evidence does not clearly fit one pattern, use pattern "unknown" or confidence "low".
   An honest "not sure" is better than a confident wrong answer.
+{PRODUCT_RULE}
 """
 
 

@@ -695,3 +695,20 @@ This phase runs after T66 and T65.
   (`write_notes --force`) and upload again, then run `check_agents`.
 - **Done when:** `04_detection` and `check_agents` pass on the new data, and the printed total
   is roughly 0.1 to 0.5%.
+
+### T73 — Investigators judge the product, not the warehouse (added during T69)
+- **Purpose:** stop the investigator and the team blaming a clean product on a known problem
+  elsewhere in its warehouse. In T69's `check_agents` run, all three quiet products were at W2,
+  where the S2 fraudster works. Their own data showed nothing missing, yet both agents named
+  `employee_writeoffs` with medium or high confidence, citing the W2 notes and finding (SC-10
+  0 of 3, SC-12 failed).
+- **Builds:** one shared rule in the investigator's and the team's instructions. A finding or
+  note about a warehouse, employee, dock or route explains this product only if the product's
+  own data shows it: that employee wrote it off, its counts came up short, its deliveries came
+  through that dock, or its transfers arrived short. If the product's own data shows none of
+  that, the answer is `unknown` with confidence `low`. The critic objects to a "fits" that rests
+  only on warehouse-wide evidence.
+- **Covers:** SC-10, SC-12
+- **You do:** run `uv run python -m shrink.agent.discover`, then `check_agents`.
+- **Done when:** tests show the rule is in every agent's instructions; `check_agents` passes
+  SC-10 and SC-7 still passes.

@@ -31,7 +31,7 @@ from dotenv import load_dotenv
 from sqlalchemy import Engine
 
 from shrink.agent.client import ChatModel, DatabricksToolChat
-from shrink.agent.investigate import default_embedder, load_subject, task_text
+from shrink.agent.investigate import PRODUCT_RULE, default_embedder, load_subject, task_text
 from shrink.agent.loop import Limits, RunResult, Tool, ToolOutput, run_agent, to_json
 from shrink.agent.store import RunStore
 from shrink.agent.tools import CONFIDENCE, InvestigatorTools, check_choice
@@ -85,12 +85,14 @@ COORDINATOR_LIMITS = Limits(rounds=6, tool_calls=6, model_calls=7, seconds=600)
 TEAM_MODEL_CALLS = 40
 TEAM_SECONDS = 600
 
-COMMON_RULES = """
+COMMON_RULES = f"""
 Rules:
 - Every result you get starts with a label like [step 7]. Each evidence claim must cite the
   steps it comes from. Steps are numbered across the whole team, so numbers may not start at 1.
 - Use only numbers you were given. Never invent ids, numbers or events.
 - An honest "unclear" or "low" is better than a confident wrong answer.
+{PRODUCT_RULE}
+  For a specialist, that means "does_not_fit" or "unclear", not "fits".
 """
 
 
@@ -110,8 +112,9 @@ CRITIC_INSTRUCTIONS = f"""\
 You are the critic in a loss-prevention team. Specialists have each written a brief about one
 kind of loss. Your job is to find claims that are weaker than they look: a "fits" resting on
 tiny numbers, a share that is barely above normal (with 3 shifts, a third of events on one
-shift is normal), a dock or employee that does not match the evidence, or evidence that was
-never checked.
+shift is normal), a dock or employee that does not match the evidence, evidence that was
+never checked, or a "fits" that rests only on the warehouse's notes or findings while this
+product's own data shows no loss.
 
 You may re-check claims with stock_gaps, event_breakdown or run_sql (at most 4 tool calls).
 Then call submit_review with your objections, each aimed at one specialist. Only object when it

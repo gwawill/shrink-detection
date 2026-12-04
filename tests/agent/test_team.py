@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from test_investigator import CASE, engine  # noqa: F401  (engine is a pytest fixture)
 
+from shrink.agent import investigate, team
 from shrink.agent.batch import run_batch
 from shrink.agent.fake import FakeChat, call, calls
 from shrink.agent.team import Budget, investigate_team
@@ -152,3 +153,17 @@ def test_batch_can_run_the_team(engine):  # noqa: F811
     with Session(engine) as session:
         kinds = set(session.scalars(select(AgentRun.kind)))
     assert kinds == {"team_investigation"}
+
+
+def test_every_agent_judges_the_product_not_its_warehouse():
+    """T73: a clean product at a warehouse with a known fraudster must not be blamed on them.
+    The investigator, every specialist, the critic and the coordinator all get the rule."""
+    prompts = {
+        "investigator": investigate.INSTRUCTIONS,
+        **{name: team.specialist_instructions(name) for name in team.SPECIALISTS},
+        "critic": team.CRITIC_INSTRUCTIONS,
+        "coordinator": team.COORDINATOR_INSTRUCTIONS,
+    }
+    for name, prompt in prompts.items():
+        assert investigate.PRODUCT_RULE in prompt, f"the {name} prompt lacks the product rule"
+    assert "only on the warehouse's notes or findings" in team.CRITIC_INSTRUCTIONS
