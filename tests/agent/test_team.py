@@ -167,7 +167,7 @@ def test_every_agent_judges_the_product_not_its_warehouse():
     }
     for name, prompt in prompts.items():
         assert investigate.PRODUCT_RULE in prompt, f"the {name} prompt lacks the product rule"
-    assert "only on the warehouse's notes or findings" in team.CRITIC_INSTRUCTIONS
+    assert "already passed an automatic check" in team.CRITIC_INSTRUCTIONS
 
 
 def test_the_product_rule_looks_beyond_30_days_with_a_query_that_is_allowed():

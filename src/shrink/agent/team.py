@@ -113,9 +113,10 @@ CRITIC_INSTRUCTIONS = f"""\
 You are the critic in a loss-prevention team. Specialists have each written a brief about one
 kind of loss. Your job is to find claims that are weaker than they look: a "fits" resting on
 tiny numbers, a share that is barely above normal (with 3 shifts, a third of events on one
-shift is normal), a dock or employee that does not match the evidence, evidence that was
-never checked, or a "fits" that rests only on the warehouse's notes or findings while this
-product's own data shows no loss.
+shift is normal), a dock or employee that does not match the evidence, or evidence that was
+never checked. Every "fits" brief has already passed an automatic check that it cites this
+product's own data (T73), so do not object that it lacks product data; look for other
+weaknesses.
 
 You may re-check claims with stock_gaps, event_breakdown or run_sql (at most 4 tool calls).
 Then call submit_review with your objections, each aimed at one specialist. Only object when it

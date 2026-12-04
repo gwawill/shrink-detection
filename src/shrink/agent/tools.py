@@ -44,6 +44,14 @@ GROUP_BY = ("shift", "employee_id", "dock_id", "event_type", "date")
 PRODUCT_DATA_TOOLS = ("list_findings", "stock_gaps", "event_breakdown", "run_sql")
 
 
+# T73: added to an empty 30-day result for a product. A quiet loss can be older than that (S2
+# wrote off its busiest product only twice in five months), and agents stopped at "nothing".
+_OLDER_HISTORY = (
+    "{what} in the last {days} days. Older history is not shown here: if you have run_sql, "
+    "query silver_stock_events for this product before deciding."
+)
+
+
 @dataclass(frozen=True)
 class ProductStep:
     """One step that read the subject product's own data and returned something (T73)."""
@@ -161,7 +169,15 @@ class InvestigatorTools:
                 or_(Finding.warehouse_id == warehouse, Finding.to_warehouse_id == warehouse)
             )
         if product := _optional("product_id", product_id):
-            filters.append(Finding.product_id == product)
+            # T73: with a warehouse, also the findings that have no product there (an employee,
+            # a dock, a route, the whole warehouse). Hiding them meant agents never learned that
+            # EMP010 was flagged. They explain the product only if its own data shows the link,
+            # which check_product_link enforces.
+            filters.append(
+                or_(Finding.product_id == product, Finding.product_id.is_(None))
+                if warehouse
+                else Finding.product_id == product
+            )
         if employee := _optional("employee_id", employee_id):
             filters.append(Finding.employee_id == employee)
         if dock := _optional("dock_id", dock_id):
@@ -193,7 +209,16 @@ class InvestigatorTools:
             ).mappings()
             rows = [dict(row) for row in rows]
         text = format_rows(rows, total, "No findings match.")
-        return ToolOutput(text, len(rows), f"{total} finding(s)")
+        if product and warehouse and any(row["product_id"] is None for row in rows):
+            text += (
+                f"\nRows without a product_id are about the warehouse, an employee, a dock or a "
+                f"route. They explain {product} only if {product}'s own data shows the link."
+            )
+        # For the product-link check: only the rows about the subject product are its own data,
+        # whatever the filters were (a warehouse-wide list can include the product's finding).
+        own = [row for row in rows if self.product_id and row["product_id"] == self.product_id]
+        own_text = format_rows(own) if own else ""
+        return ToolOutput(text, len(rows), f"{total} finding(s)", own_text=own_text)
 
     def get_risk_scores(self, warehouse_id=None, product_id=None) -> ToolOutput:
         filters = []
@@ -282,6 +307,8 @@ class InvestigatorTools:
         )
         text = summary + "\nCount and adjustment days:\n" + format_rows(rows, empty="None.")
         gap = totals["gap_units"] or 0
+        if gap <= 0:
+            text += "\n" + _OLDER_HISTORY.format(what="No stock went missing", days=days)
         return ToolOutput(
             text, len(rows), f"{gap} units missing over {days} days", shows_loss=gap > 0
         )
@@ -345,6 +372,8 @@ class InvestigatorTools:
             "share = this group's part of all these events.\n"
             + format_rows(rows, total_groups, "No events match.")
         )
+        if product and not all_events:
+            text += "\n" + _OLDER_HISTORY.format(what="Nothing matched", days=days)
         return ToolOutput(text, len(rows), f"{all_events} events in {total_groups} group(s)")
 
     def search_notes(self, query, warehouse_id=None) -> ToolOutput:
@@ -443,10 +472,19 @@ class InvestigatorTools:
             ok = any(step.tool == "run_sql" or "transfer" in step.text for step in steps)
             needs = "transfers of it"
         if not ok:
+            product = self.product_id
+            # Name the steps that could count, so the agent can cite them instead of giving up.
+            own = ", ".join(str(n) for n in sorted(self.product_steps))
+            hint = (
+                f"Steps {own} read {product}'s own data: if one shows the link, cite it."
+                if own
+                else f"No step has read {product}'s own data yet: look with stock_gaps or "
+                f"event_breakdown for {product}, or run_sql over its whole history."
+            )
             raise ValueError(
-                f"pattern {pattern} needs evidence from {self.product_id}'s own data: cite a step "
-                f"that shows {needs}. Steps about the warehouse, other products or notes do not "
-                f"count. If {self.product_id}'s own data shows no such link, use pattern "
+                f"pattern {pattern} needs evidence from {product}'s own data: cite a step that "
+                f"shows {needs}. Steps about the warehouse, other products or notes do not count. "
+                f"{hint} If {product}'s own data shows no such link, use pattern "
                 '"unknown" with confidence "low".'
             )
 
@@ -460,8 +498,12 @@ class InvestigatorTools:
         def labelled(**values):
             output = run(**values)
             self.steps += 1
-            if tool in PRODUCT_DATA_TOOLS and output.rows and self._about_product(values):
-                self.product_steps[self.steps] = ProductStep(tool, output.text, output.shows_loss)
+            if output.own_text is not None:  # the tool picked out the product's rows itself
+                own, about = output.own_text, bool(output.own_text)
+            else:
+                own, about = output.text, self._about_product(values)
+            if tool in PRODUCT_DATA_TOOLS and output.rows and about:
+                self.product_steps[self.steps] = ProductStep(tool, own, output.shows_loss)
             label = f"[step {self.steps}]"
             return ToolOutput(
                 f"{label} {output.text}", output.rows, f"{label} {output.summary or ''}".strip()

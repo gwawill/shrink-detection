@@ -37,6 +37,9 @@ class ToolOutput:
     # T73: True when the result shows stock missing (stock_gaps with a positive gap). The
     # product-link check uses it; other tools leave it False.
     shows_loss: bool = False
+    # T73: when only part of the result is about the subject product (list_findings also shows
+    # the warehouse's employee and dock findings), that part. None means all of `text`.
+    own_text: str | None = None
 
 
 @dataclass

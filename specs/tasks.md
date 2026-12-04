@@ -724,6 +724,11 @@ This phase runs after T66 and T65.
   missing stock, the product's own finding, or a query. For `transfer_mismatch` it must show
   transfers or a query. Notes searches never count. A refusal goes back to the agent as an
   error, so it can look again or answer `unknown`.
+- **Tuned after the first `check_agents` with the check (SC-7 fell to 1 of 4):** a refusal now
+  names the steps that could count. An empty 30-day result for a product points to the older
+  history in `run_sql`. `list_findings` for a warehouse and product also lists that
+  warehouse's employee, dock and route findings, but only the product's own rows count for the
+  check, from any list. The critic no longer second-guesses product data the check accepted.
 - **Covers:** SC-10, SC-12
 - **You do:** run `uv run python -m shrink.agent.discover`, then `check_agents`.
 - **Done when:** tests show the rule is in every agent's instructions; `check_agents` passes

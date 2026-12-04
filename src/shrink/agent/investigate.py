@@ -39,9 +39,10 @@ PRODUCT_RULE = """\
   event_type adjusted, grouped by employee_id), its counts came up short (stock_gaps), its
   deliveries came through that dock, or its transfers arrived short. Notes and findings about
   other products, or about an employee in general, are not this product's data.
-- Findings about an employee, a dock, a route or a whole warehouse have no product_id, so
-  list_findings with a product_id hides them. Look them up with the warehouse_id (and the
-  pattern) but without the product_id.
+- list_findings for a warehouse and product also lists the findings with no product_id there:
+  about an employee, a dock, a route or the whole warehouse. Use them to know who or what is
+  flagged, then check whether this product's own data links to them. A finding row with this
+  product's product_id is this product's own data.
 - The link can be small. A quiet loss is spread thinly over many products, so even one or two
   write-offs of this product by an employee with an employee_writeoffs finding, or one short
   count at a warehouse with a many_small_losses finding, ties this product to that finding.
