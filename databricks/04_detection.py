@@ -15,7 +15,7 @@
 # MAGIC
 # MAGIC | Pattern | Looks for |
 # MAGIC |---|---|
-# MAGIC | `expensive_products` | a warehouse's losses concentrated on its most expensive items |
+# MAGIC | `many_small_losses` | many more products a little short at one warehouse than elsewhere |
 # MAGIC | `employee_writeoffs` | one employee writing off stock far more than colleagues |
 # MAGIC | `transfer_mismatch` | transfers on one route arriving with fewer units than sent |
 # MAGIC | `one_dock` | counts coming up short after deliveries at one dock |
@@ -123,7 +123,7 @@ events = (
 )
 events["event_time"] = pd.to_datetime(events["event_time"])
 
-products = silver.select("product_id", "unit_price").distinct().toPandas()
+products = silver.select("product_id", "unit_price", "category").distinct().toPandas()
 employees = (
     spark.table(table_name("bronze", "employees"))
     .select("employee_id", "warehouse_id")
@@ -246,7 +246,7 @@ matches = scenario_matches(findings, answer_key)
 wrong = false_alarms(findings, answer_key, set(visible_losses(position, losses).index))
 share = len(wrong) / len(findings) if len(findings) else 0.0
 labels = {
-    "S1": "expensive_products",
+    "S1": "many_small_losses",
     "S2": "employee_writeoffs",
     "S3": "transfer_mismatch",
     "S4": "one_dock",

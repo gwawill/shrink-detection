@@ -30,7 +30,7 @@ FINDINGS = pd.DataFrame(
     [
         product("W4", "P016", "unexplained", 5, 750.0),  # return fraud, no built-in rule knows it
         product("W4", "P035", "unexplained", 3, 450.0),
-        product("W3", "P009", "expensive_products", 6, 1500.0),  # already explained
+        product("W3", "P009", "many_small_losses", 6, 1500.0),  # already explained
         product("W2", "P100", "unexplained", 3, 30.0),  # not planted: a false alarm
     ],
     columns=ALL_FINDING_COLUMNS,
@@ -49,7 +49,7 @@ def test_an_adopted_rule_explains_unexplained_losses_and_gets_its_own_finding():
     assert products.loc["P016", "pattern"] == "discovered"
     assert products.loc["P016", "rules"] == "repeated_gap; rule 2: Returns without sales"
     # A loss a known pattern already explains keeps that explanation.
-    assert products.loc["P009", "pattern"] == "expensive_products"
+    assert products.loc["P009", "pattern"] == "many_small_losses"
     assert products.loc["P100", "pattern"] == "unexplained"  # not flagged
 
     (summary,) = out[out["level"] == "rule"].to_dict("records")

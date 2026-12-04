@@ -20,6 +20,10 @@ class GeneratorConfig:
     # Mix the four planted shrink scenarios (FR-2) into the honest events.
     plant_shrink: bool = True
 
+    # Plant S1 as quiet insider theft (T67). Only planted together with the scenarios above;
+    # switching it off leaves S2 to S6 exactly as they are (tests use this).
+    plant_night_theft: bool = True
+
     # Also plant the secret fifth scenario, S5 return fraud (T30), for testing the discovery
     # agent. Its answer key goes to a separate file (hidden/answer_key_hidden.json).
     plant_hidden: bool = False

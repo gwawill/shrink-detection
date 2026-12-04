@@ -8,7 +8,7 @@ For each warehouse and product we track two numbers:
 Reorders are decided from the book stock, because a real system cannot see the true stock.
 
 With `plant_shrink` off, the world is honest: the only difference between book and true stock is
-small counting noise. With it on, the four scenarios from `scenarios.py` are mixed in, and a log
+small counting noise. With it on, S2 to S4 from `scenarios.py` are mixed in, and a log
 of exactly what they did is kept for the answer key.
 """
 
@@ -22,11 +22,11 @@ import pandas as pd
 from shrink.generator.break_ins import build_break_in_key, plant_break_ins
 from shrink.generator.config import GeneratorConfig
 from shrink.generator.hidden import build_hidden_key, make_hidden_plan, overload_shipments
+from shrink.generator.night_theft import build_night_theft_key, plant_night_theft
 from shrink.generator.scenarios import (
     BAD_RECEIPT_CHANCE,
     EXTRA_TRANSFER_CHANCE,
     FRAUD_ADJUSTMENTS_PER_DAY,
-    THEFT_NIGHTLY_CHANCE,
     ShrinkLog,
     ShrinkPlan,
     build_answer_key,
@@ -186,13 +186,9 @@ def simulate_events(
             for _ in warehouses
         ]
 
-        # The day's planted shrink: which products get stolen, faked or leaked today.
-        theft_today: set[int] = set()
+        # The day's planted shrink: which products get faked or leaked today.
         fraud_today: dict[int, int] = defaultdict(int)
         extra_transfer_product: int | None = None
-        if shrink and shrink.theft_window.contains(d):
-            hits = rng.random(len(shrink.theft_products)) < THEFT_NIGHTLY_CHANCE
-            theft_today = {p for p, hit in zip(shrink.theft_products, hits, strict=True) if hit}
         if shrink and shrink.fraud_window.contains(d):
             for p in rng.choice(
                 n_p, size=int(rng.poisson(FRAUD_ADJUSTMENTS_PER_DAY)), p=fraud_weights
@@ -235,8 +231,6 @@ def simulate_events(
                     _add(todo, rng, "counted")
 
                 if shrink:
-                    if w == shrink.theft_warehouse and p in theft_today:
-                        _add(todo, rng, "theft", "night", qty=1 + int(rng.random() < 0.3))
                     if w == shrink.fraud_warehouse:
                         for _ in range(fraud_today.get(p, 0)):
                             _add(
@@ -376,15 +370,6 @@ def simulate_events(
                         book_stock[w][p] -= qty
                         record(day_start, item, w, p, "adjusted", -qty)
 
-                    elif item.kind == "theft":
-                        # S1: items vanish from the shelf. Nothing is recorded.
-                        qty = min(item.qty, true)
-                        if qty == 0:
-                            continue
-                        true_stock[w][p] -= qty
-                        when = day_start + timedelta(minutes=item.minute, seconds=item.second)
-                        log.thefts.append((when, p, qty))
-
                 # End of day: reorder from the supplier if the book stock is running low.
                 position = book_stock[w][p] + on_order[w][p]
                 if position <= reorder_point[p]:
@@ -401,8 +386,11 @@ def simulate_events(
     hidden_plan = make_hidden_plan(cfg, world) if cfg.plant_hidden else None
     stolen = overload_shipments(cfg, world, hidden_plan, events) if hidden_plan else {}
     # S6 (T66): rare break-ins, more often in higher-crime cities. A simulated assumption,
-    # planted last with its own random numbers, so S1 to S5 stay exactly as they were.
+    # planted with its own random numbers, so S2 to S5 stay exactly as they were.
     break_ins = plant_break_ins(cfg, world, events) if shrink and cfg.plant_break_ins else None
+    # S1 (T67): quiet insider theft on the night shift at W3. Planted last, with its own random
+    # numbers, so switching it on or off changes nothing about S2 to S6.
+    thefts = plant_night_theft(cfg, world, events) if shrink and cfg.plant_night_theft else None
     # A stable sort keeps same-second events in the order they were applied.
     events = events.sort_values("event_time", kind="stable").reset_index(drop=True)
     events.insert(0, "event_id", [f"EV{i:07d}" for i in range(1, len(events) + 1)])
@@ -411,6 +399,8 @@ def simulate_events(
     if shrink:
         row_to_event_id = dict(zip(events["_row"], events["event_id"], strict=True))
         answer_key = build_answer_key(cfg, world, shrink, log, events, row_to_event_id)
+        if thefts is not None:
+            answer_key["scenarios"].insert(0, build_night_theft_key(cfg, world, thefts))
         if break_ins is not None:
             answer_key["scenarios"].append(build_break_in_key(cfg, world, break_ins))
     hidden_key = build_hidden_key(cfg, world, hidden_plan, events, stolen) if hidden_plan else None

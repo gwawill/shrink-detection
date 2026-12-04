@@ -30,7 +30,9 @@ def dataset():
 
 @pytest.fixture(scope="module")
 def events(dataset):
-    return dataset.events.set_index("event_id", drop=False)
+    """History and live events: a transfer sent on the last history day can arrive live."""
+    every = pd.concat([dataset.events, dataset.live_events], ignore_index=True)
+    return every.set_index("event_id", drop=False)
 
 
 @pytest.fixture(scope="module")
@@ -76,12 +78,6 @@ def test_night_theft_matches_the_answer_key(scenarios):
         assert when.hour >= 22 or when.hour < 5, "theft must happen on the night shift"
         assert incident["units"] > 0
     assert s1["units_lost"] == sum(i["units"] for i in s1["incidents"])
-
-
-def test_stolen_products_are_the_most_expensive(dataset, scenarios):
-    products = dataset.world.products.sort_values("unit_price", ascending=False)
-    n = len(scenarios["S1"]["product_ids"])
-    assert set(scenarios["S1"]["product_ids"]) == set(products["product_id"].head(n))
 
 
 def test_fraudulent_adjustments_match_the_answer_key(events, scenarios):

@@ -36,19 +36,41 @@ def with_s6():
     return generate(LONG)
 
 
+# S6 on its own: S1 (T67) is planted after S6 and lowers counts too, so tests that compare
+# counts switch it off to see exactly what the break-ins did.
+@pytest.fixture(scope="module")
+def alone_without():
+    return generate(replace(LONG, plant_break_ins=False, plant_night_theft=False))
+
+
+@pytest.fixture(scope="module")
+def alone_with():
+    return generate(replace(LONG, plant_night_theft=False))
+
+
 @pytest.fixture(scope="module")
 def s6(with_s6):
     return next(s for s in with_s6.answer_key["scenarios"] if s["scenario_id"] == "S6")
 
 
 def test_s1_to_s5_do_not_change(without, with_s6):
-    """SC-29: S6 is planted last with its own random numbers."""
-    old = [s for s in with_s6.answer_key["scenarios"] if s["scenario_id"] != "S6"]
-    assert old == without.answer_key["scenarios"]
+    """SC-29: S6 has its own random numbers, so S2 to S5 stay exactly the same. S1 (T67) is
+    planted after S6, so a break-in that nearly empties a shelf at W3 can leave the insider less
+    to take: S1 can only lose thefts or units, never gain or move them."""
+
+    def by_id(dataset):
+        return {s["scenario_id"]: s for s in dataset.answer_key["scenarios"]}
+
+    now, before = by_id(with_s6), by_id(without)
+    assert [now[i] for i in ("S2", "S3", "S4")] == [before[i] for i in ("S2", "S3", "S4")]
     assert with_s6.hidden_key == without.hidden_key
+    taken_before = {(i["time"], i["product_id"]): i["units"] for i in before["S1"]["incidents"]}
+    for incident in now["S1"]["incidents"]:
+        assert incident["units"] <= taken_before[(incident["time"], incident["product_id"])]
 
 
-def test_no_events_are_added_and_only_counts_go_down(without, with_s6):
+def test_no_events_are_added_and_only_counts_go_down(alone_without, alone_with):
+    without, with_s6 = alone_without, alone_with
     assert len(with_s6.events) == len(without.events)
     for column in ("event_id", "event_time", "event_type", "warehouse_id", "employee_id"):
         assert with_s6.events[column].equals(without.events[column])
@@ -79,9 +101,12 @@ def test_each_break_in_is_large_and_hits_one_to_three_products(s6):
     assert np.median(sizes) >= CARTONS[0] * CARTON_UNITS
 
 
-def test_each_break_in_shows_as_one_large_gap(with_s6, without, s6):
+def test_each_break_in_shows_as_one_large_gap(alone_with, alone_without, s6):
     """SC-30: at the first count after a break-in, the shelf is short by the units taken. After a
     break-in on one of the last nights, that first count can fall in the live days."""
+    with_s6, without = alone_with, alone_without
+    # S1 comes after S6, so the break-ins are the same with or without it.
+    assert next(s for s in with_s6.answer_key["scenarios"] if s["scenario_id"] == "S6") == s6
 
     def all_counts(dataset):
         events = pd.concat([dataset.events, dataset.live_events], ignore_index=True)
@@ -123,7 +148,8 @@ def test_every_break_in_has_a_security_note_for_the_same_night(with_s6, s6):
 
 
 def test_existing_notes_keep_their_ids(with_s6, without):
-    """The break-in notes come last, so every other note keeps its id."""
+    """The break-in notes come last, so every other note keeps its id. S1's notes can describe
+    different nights (a break-in can leave the insider less to take), but keep their ids."""
 
     def others(dataset):
         briefs = make_briefs(
@@ -131,7 +157,9 @@ def test_existing_notes_keep_their_ids(with_s6, without):
         )
         return [b for b in briefs if b.scenario_id != "S6"]
 
-    assert others(with_s6) == others(without)
+    now, before = others(with_s6), others(without)
+    assert [(b.note_id, b.scenario_id) for b in now] == [(b.note_id, b.scenario_id) for b in before]
+    assert [b for b in now if b.scenario_id != "S1"] == [b for b in before if b.scenario_id != "S1"]
 
 
 def test_more_crime_means_more_break_ins():

@@ -23,8 +23,9 @@ gap on each product.
 
 How it stays out of the way of S1 to S5 (SC-29):
 - Like S5, it works on the finished events, after the main simulation, with its own random
-  numbers (`default_rng([seed, 7])`). Every random choice before it stays the same, so the S1 to
-  S5 answer keys are unchanged.
+  numbers (`default_rng([seed, 7])`). Every random choice before it stays the same, so the S2 to
+  S5 answer keys are unchanged. S1 (T67) is planted after it: where a break-in nearly empties a
+  shelf at W3, the insider has less left to take.
 - It adds no events. It lowers every later count of a product by the units taken before it.
 - It never takes the expensive products (the top 10% by price, which the "expensive products"
   pattern watches) or S5's products (so the secret scenario's evidence stays clean).

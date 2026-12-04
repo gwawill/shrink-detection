@@ -11,6 +11,7 @@ from shrink.pipeline.patterns import (
     ALL_FINDING_COLUMNS,
     build_findings,
     false_alarms,
+    many_small_losses,
     scenario_matches,
     transfer_mismatches,
 )
@@ -131,3 +132,43 @@ def test_transfer_mismatch_on_hand_made_transfers():
     row = found.iloc[0]
     assert (row["warehouse_id"], row["to_warehouse_id"]) == ("W1", "W4")
     assert (row["events"], row["units"], row["value"]) == (3, 6, 60.0)
+
+
+def test_many_small_losses_on_hand_made_gaps():
+    """FR-50: W3 has 14 products a little short; the other warehouses have one each. A miscount
+    and its reversal add up to nothing, a single large gap is a different story, and a product
+    a flagged dock explains is left out."""
+
+    def gaps(warehouse_id, product_id, *units):
+        return pd.DataFrame(
+            {
+                "warehouse_id": warehouse_id,
+                "product_id": product_id,
+                "date": pd.date_range("2025-02-01", periods=len(units), freq="20D").date,
+                "gap_units": pd.array(units, dtype="Int64"),
+                "gap_value": [u * 50.0 for u in units],
+            }
+        )
+
+    rows = [gaps("W3", f"P{i:03d}", 1, 0, 1) for i in range(14)]  # 2 units short each
+    rows += [gaps("W3", "P100", 2, -2), gaps("W3", "P101", 30), gaps("W3", "P102", 2)]
+    rows += [gaps(w, "P001", 1) for w in ("W1", "W2", "W4", "W5")]
+    position = pd.concat(rows, ignore_index=True)
+    products = pd.DataFrame(
+        {
+            "product_id": [f"P{i:03d}" for i in range(103)],
+            "category": ["running shoes"] * 50 + ["equipment"] * 53,
+        }
+    )
+    found, explained = many_small_losses(position, products, dock_explained={("W3", "P102")})
+    assert list(found["warehouse_id"]) == ["W3"]
+    row = found.iloc[0]
+    assert (row["pattern"], row["units"], row["events"]) == ("many_small_losses", 28, 28)
+    assert "14 products came up a little short" in row["evidence"]
+    assert "median of 1 at the other warehouses" in row["evidence"]
+    assert "100% of them are shoes or accessories, against 49% of the range" in row["evidence"]
+    assert explained == {("W3", f"P{i:03d}") for i in range(14)}
+
+    # Fewer than SMALL_LOSS_MIN_PRODUCTS short products is not enough, however few the peers.
+    few = position[~position["product_id"].isin([f"P{i:03d}" for i in range(3, 14)])]
+    assert many_small_losses(few, products, set())[0].empty

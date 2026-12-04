@@ -4,6 +4,7 @@ Each scenario changes the true stock and the book stock in a different way, whic
 each one look different to the detection steps later:
 
 S1 night theft          true stock drops, nothing recorded         -> gaps at counts
+                        (planted after the simulation: see `night_theft.py`)
 S2 fraudulent write-off true and book drop, recorded as "damage"   -> no gap; odd adjustments
 S3 transfer leakage     fewer units arrive than were sent          -> sent > received
 S4 bad receiving        more recorded as received than arrived     -> gaps at counts
@@ -20,8 +21,7 @@ import pandas as pd
 from shrink.generator.config import GeneratorConfig
 from shrink.generator.world import World
 
-# How strong each scenario is.
-THEFT_NIGHTLY_CHANCE = 0.35  # per stolen product, per night in the window
+# How strong each scenario is. (S1's settings are in `night_theft.py`.)
 FRAUD_ADJUSTMENTS_PER_DAY = 1.2  # average fake write-offs per day in the window
 EXTRA_TRANSFER_CHANCE = 0.5  # daily chance of an extra W1 -> W4 transfer in the window
 BAD_RECEIPT_CHANCE = 0.3  # chance a delivery at the bad dock is over-recorded
@@ -58,10 +58,6 @@ UNTIL_THE_END = 1.0
 class ShrinkPlan:
     """Who, where and when for each scenario. Warehouses and products are list positions."""
 
-    theft_warehouse: int
-    theft_products: tuple[int, ...]
-    theft_window: Window
-
     fraud_warehouse: int
     fraud_employee: str
     fraud_shift: str
@@ -80,11 +76,6 @@ def make_plan(cfg: GeneratorConfig, world: World) -> ShrinkPlan:
     if cfg.n_warehouses < 5:
         raise ValueError("Planting shrink needs at least 5 warehouses (W1 to W5).")
 
-    # S1: the most expensive products at W3.
-    n_stolen = max(3, cfg.n_products // 20)
-    by_price = world.products.sort_values(["unit_price", "product_id"], ascending=[False, True])
-    theft_products = tuple(sorted(int(i) for i in by_price.index[:n_stolen]))
-
     # S2: the first evening-shift employee at W2.
     evening_w2 = world.employees[
         (world.employees["warehouse_id"] == "W2") & (world.employees["shift"] == "evening")
@@ -94,9 +85,6 @@ def make_plan(cfg: GeneratorConfig, world: World) -> ShrinkPlan:
     fraud_employee = evening_w2["employee_id"].iloc[0]
 
     return ShrinkPlan(
-        theft_warehouse=2,
-        theft_products=theft_products,
-        theft_window=_window(cfg, 0.33, UNTIL_THE_END),
         fraud_warehouse=1,
         fraud_employee=fraud_employee,
         fraud_shift="evening",
@@ -114,8 +102,6 @@ def make_plan(cfg: GeneratorConfig, world: World) -> ShrinkPlan:
 class ShrinkLog:
     """What actually happened during the simulation, filled in by `events.py`."""
 
-    # (event time, product position, units) for each theft.
-    thefts: list[tuple] = field(default_factory=list)
     # transfer id -> (product position, units sent, units that arrived)
     leaks: dict[str, tuple[int, int, int]] = field(default_factory=dict)
     # row number of an over-recorded "received" event -> units that really arrived
@@ -130,7 +116,8 @@ def build_answer_key(
     events: pd.DataFrame,
     row_to_event_id: dict[int, str],
 ) -> dict:
-    """Describe every planted scenario: where, when, who, and exactly how many units were lost.
+    """Describe S2 to S4: where, when, who, and exactly how many units were lost. (S1 is added
+    by `night_theft.build_night_theft_key`, S6 by `break_ins.build_break_in_key`.)
 
     `events` still has its internal `scenario_id` and `_row` columns at this point.
     """
@@ -140,27 +127,6 @@ def build_answer_key(
 
     def value(pairs) -> float:
         return round(sum(price[p] * units for p, units in pairs), 2)
-
-    # S1: night theft.
-    thefts = [
-        {"time": t.isoformat(), "product_id": products[p], "units": units}
-        for t, p, units in log.thefts
-    ]
-    first, last = plan.theft_window.dates(cfg.start_date)
-    s1 = {
-        "scenario_id": "S1",
-        "type": "night_theft",
-        "description": "Expensive products disappear from the shelf on the night shift, "
-        "with nothing recorded.",
-        "warehouse_id": warehouses[plan.theft_warehouse],
-        "shift": "night",
-        "product_ids": [products[p] for p in plan.theft_products],
-        "start_date": first,
-        "end_date": last,
-        "units_lost": sum(i["units"] for i in thefts),
-        "value_lost": value((i["product_id"], i["units"]) for i in thefts),
-        "incidents": thefts,
-    }
 
     # S2: fraudulent write-offs.
     fraud = events[events["scenario_id"] == "S2"]
@@ -243,5 +209,5 @@ def build_answer_key(
         "seed": cfg.seed,
         "start_date": cfg.start_date.isoformat(),
         "days": cfg.days,
-        "scenarios": [s1, s2, s3, s4],
+        "scenarios": [s2, s3, s4],
     }

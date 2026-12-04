@@ -2,7 +2,8 @@
 
 | Pattern              | What it looks for                                                  |
 |----------------------|--------------------------------------------------------------------|
-| expensive_products   | a warehouse's losses are concentrated on its most expensive items |
+| many_small_losses    | far more products come up a little short at one warehouse than   |
+|                      | at the others, with no recorded reason                            |
 | employee_writeoffs   | one employee writes off stock far more often than colleagues       |
 | transfer_mismatch    | transfers on one route arrive with fewer units than were sent      |
 | one_dock             | counts come up short after deliveries at one particular dock       |
@@ -18,12 +19,14 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
+from shrink.pipeline.detection import LARGE_GAP_UNITS
 from shrink.shared.position import business_day
 
-# expensive_products
-EXPENSIVE_PRICE_QUANTILE = 0.9  # "expensive" = the top 10% of products by price
-EXPENSIVE_MIN_FINDINGS = 3  # at least this many expensive products flagged in the warehouse...
-EXPENSIVE_MIN_SHARE = 0.7  # ...and together they make up at least 70% of its flagged value
+# many_small_losses (T67, replacing expensive_products)
+SMALL_LOSS_MIN_PRODUCTS = 12  # at least this many products a little short at the warehouse...
+SMALL_LOSS_MIN_RATIO = 3.0  # ...and at least 3 times the median of the other warehouses
+# Categories an insider favours: small, easy to hide and resell. Used only as evidence.
+EASY_TO_SELL = ("running shoes", "basketball shoes", "lifestyle shoes", "accessories")
 
 # employee_writeoffs
 WRITEOFF_MIN_RATIO = 3.0  # at least 3 times the median of colleagues at the same warehouse
@@ -68,34 +71,89 @@ def _finding(**values) -> dict:
     return {column: values.get(column) for column in ALL_FINDING_COLUMNS}
 
 
-# ---- expensive_products ------------------------------------------------------------------
+# ---- many_small_losses -------------------------------------------------------------------
 
 
-def expensive_products(gap_findings: pd.DataFrame, products: pd.DataFrame):
-    """Return (findings, expensive product ids)."""
-    cutoff = products["unit_price"].quantile(EXPENSIVE_PRICE_QUANTILE)
-    expensive = set(products.loc[products["unit_price"] >= cutoff, "product_id"])
-    rows = []
-    for warehouse_id, group in gap_findings.groupby("warehouse_id"):
-        on_expensive = group[group["product_id"].isin(expensive)]
-        share = on_expensive["gap_value"].sum() / group["gap_value"].sum()
-        if len(on_expensive) >= EXPENSIVE_MIN_FINDINGS and share >= EXPENSIVE_MIN_SHARE:
-            rows.append(
-                _finding(
-                    finding_id=f"P-{warehouse_id}-expensive",
-                    level="warehouse",
-                    pattern="expensive_products",
-                    warehouse_id=warehouse_id,
-                    first_date=on_expensive["first_short_date"].min(),
-                    last_date=on_expensive["last_short_date"].max(),
-                    events=int(on_expensive["short_counts"].sum()),
-                    units=int(on_expensive["gap_units"].sum()),
-                    value=round(float(on_expensive["gap_value"].sum()), 2),
-                    evidence=f"{len(on_expensive)} of the warehouse's most expensive products "
-                    f"are short, making up {share:.0%} of its flagged losses",
-                )
+def small_losses(position: pd.DataFrame, dock_explained: set) -> pd.DataFrame:
+    """Each product's net shortfall from its small gaps (under LARGE_GAP_UNITS at one count), for
+    the products that end up short. Products a flagged dock already explains are left out.
+
+    Why this works against noise: a miscount reverses at the next count, so for one product the
+    small gaps of honest noise add up to about zero. Units that really left the shelf do not come
+    back, so they add up. Large gaps (a break-in, a big one-off loss) are a different story and
+    are left out here.
+    """
+    pair = ["warehouse_id", "product_id"]
+    gaps = position[position["gap_units"].notna()]
+    small = gaps[gaps["gap_units"].abs() < LARGE_GAP_UNITS]
+    short = small[small["gap_units"] > 0]
+    per_pair = small.groupby(pair).agg(
+        gap_units=("gap_units", "sum"), gap_value=("gap_value", "sum")
+    )
+    per_pair = per_pair.join(
+        short.groupby(pair).agg(
+            short_counts=("gap_units", "size"),
+            first_date=("date", "min"),
+            last_date=("date", "max"),
+        )
+    )
+    per_pair = per_pair[per_pair["gap_units"] >= 1].reset_index()
+    by_dock = [
+        key in dock_explained
+        for key in zip(per_pair["warehouse_id"], per_pair["product_id"], strict=True)
+    ]
+    return per_pair[~np.array(by_dock, dtype=bool)].reset_index(drop=True)
+
+
+def many_small_losses(position: pd.DataFrame, products: pd.DataFrame, dock_explained: set):
+    """Flag a warehouse where far more products come up a little short than at the others.
+
+    Returns (findings, set of (warehouse, product) the finding explains). The evidence also
+    describes the product mix: an insider favours small, easy-to-sell things.
+    """
+    losses = small_losses(position, dock_explained)
+    warehouses = sorted(position["warehouse_id"].unique())
+    per_warehouse = losses.groupby("warehouse_id").size().reindex(warehouses, fill_value=0)
+    category = (
+        products.set_index("product_id")["category"]
+        if "category" in products
+        else pd.Series(dtype=object)
+    )
+
+    rows, explained = [], set()
+    for warehouse_id, n in per_warehouse.items():
+        peers = per_warehouse.drop(warehouse_id)
+        peer_median = float(peers.median()) if len(peers) else 0.0
+        if n < SMALL_LOSS_MIN_PRODUCTS or n < SMALL_LOSS_MIN_RATIO * max(peer_median, 1.0):
+            continue
+        here = losses[losses["warehouse_id"] == warehouse_id]
+        explained |= set(zip(here["warehouse_id"], here["product_id"], strict=True))
+        evidence = (
+            f"{n} products came up a little short with no recorded reason, against a median of "
+            f"{peer_median:g} at the other warehouses"
+        )
+        if len(category):
+            easy_here = here["product_id"].map(category).isin(EASY_TO_SELL).mean()
+            easy_range = category.isin(EASY_TO_SELL).mean()
+            evidence += (
+                f"; {easy_here:.0%} of them are shoes or accessories, against {easy_range:.0%} "
+                "of the range"
             )
-    return pd.DataFrame(rows, columns=ALL_FINDING_COLUMNS), expensive
+        rows.append(
+            _finding(
+                finding_id=f"P-{warehouse_id}-small-losses",
+                level="warehouse",
+                pattern="many_small_losses",
+                warehouse_id=warehouse_id,
+                first_date=here["first_date"].min(),
+                last_date=here["last_date"].max(),
+                events=int(here["short_counts"].sum()),
+                units=int(here["gap_units"].sum()),
+                value=round(float(here["gap_value"].sum()), 2),
+                evidence=evidence,
+            )
+        )
+    return pd.DataFrame(rows, columns=ALL_FINDING_COLUMNS), explained
 
 
 # ---- employee_writeoffs ------------------------------------------------------------------
@@ -289,20 +347,19 @@ def build_findings(
     `events` needs the adjusted, transferred_out, transferred_in, received and counted events,
     with unit_price joined in.
     """
-    expensive_found, expensive = expensive_products(gap_findings, products)
     docks_found, dock_explained = bad_docks(count_intervals(events, position))
+    small_found, small_explained = many_small_losses(position, products, dock_explained)
     patterns = [
-        expensive_found,
+        small_found,
         employee_writeoffs(events, employees),
         transfer_mismatches(events),
         docks_found,
     ]
 
-    expensive_warehouses = set(expensive_found["warehouse_id"])
     labels = []
     for row in gap_findings.itertuples(index=False):
-        if row.warehouse_id in expensive_warehouses and row.product_id in expensive:
-            labels.append("expensive_products")
+        if (row.warehouse_id, row.product_id) in small_explained:
+            labels.append("many_small_losses")
         elif (row.warehouse_id, row.product_id) in dock_explained:
             labels.append("one_dock")
         else:
@@ -375,7 +432,7 @@ def scenario_matches(findings: pd.DataFrame, answer_key: dict) -> dict[str, bool
         return bool(mask.any())
 
     return {
-        "S1": has(pattern="expensive_products", warehouse_id=s["S1"]["warehouse_id"]),
+        "S1": has(pattern="many_small_losses", warehouse_id=s["S1"]["warehouse_id"]),
         "S2": has(pattern="employee_writeoffs", employee_id=s["S2"]["employee_id"]),
         "S3": has(
             pattern="transfer_mismatch",
@@ -394,7 +451,7 @@ def false_alarms(findings: pd.DataFrame, answer_key: dict, true_products: set) -
     """
     s = {scenario["scenario_id"]: scenario for scenario in answer_key["scenarios"]}
     expected_labels = {
-        s["S1"]["warehouse_id"]: {"expensive_products"},
+        s["S1"]["warehouse_id"]: {"many_small_losses"},
         s["S4"]["warehouse_id"]: {"one_dock"},
     }
     if "S5" in s:
@@ -433,7 +490,7 @@ def false_alarms(findings: pd.DataFrame, answer_key: dict, true_products: set) -
             return product_is_true(row)
         if row.level == "rule":
             return row.rules in good_rules
-        if row.pattern == "expensive_products":
+        if row.pattern == "many_small_losses":
             return row.warehouse_id == s["S1"]["warehouse_id"]
         if row.pattern == "employee_writeoffs":
             return row.employee_id == s["S2"]["employee_id"]
