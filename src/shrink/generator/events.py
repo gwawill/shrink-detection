@@ -22,11 +22,12 @@ import pandas as pd
 from shrink.generator.break_ins import build_break_in_key, plant_break_ins
 from shrink.generator.config import GeneratorConfig
 from shrink.generator.hidden import build_hidden_key, make_hidden_plan, overload_shipments
-from shrink.generator.night_theft import build_night_theft_key, plant_night_theft
+from shrink.generator.night_theft import build_night_theft_key, plant_night_theft, temptation
 from shrink.generator.scenarios import (
     BAD_RECEIPT_CHANCE,
     EXTRA_TRANSFER_CHANCE,
-    FRAUD_ADJUSTMENTS_PER_DAY,
+    FRAUD_SHIFT_CHANCE,
+    FRAUD_UNITS,
     ShrinkLog,
     ShrinkPlan,
     build_answer_key,
@@ -118,7 +119,9 @@ def simulate_events(
 
     shrink: ShrinkPlan | None = make_plan(cfg, world) if cfg.plant_shrink else None
     log = ShrinkLog()
-    fraud_weights = prices / prices.sum()  # the fraudster favours expensive products
+    # S2 (T68) draws from its own random numbers, so its choices never shift the honest activity.
+    fraud_rng = np.random.default_rng([cfg.seed, 2])
+    fraud_weights = temptation(world)  # small, easy-to-sell products, like S1's insider
 
     staff = _staff_by_warehouse_and_shift(world)
     docks = {
@@ -190,10 +193,11 @@ def simulate_events(
         fraud_today: dict[int, int] = defaultdict(int)
         extra_transfer_product: int | None = None
         if shrink and shrink.fraud_window.contains(d):
-            for p in rng.choice(
-                n_p, size=int(rng.poisson(FRAUD_ADJUSTMENTS_PER_DAY)), p=fraud_weights
-            ):
-                fraud_today[int(p)] += 1
+            # Draw everything for the shift first, so the stream does not depend on the outcome.
+            fakes = fraud_rng.random() < FRAUD_SHIFT_CHANCE
+            product = int(fraud_rng.choice(n_p, p=fraud_weights))
+            if fakes:
+                fraud_today[product] += 1
         if shrink and shrink.leak_window.contains(d) and rng.random() < EXTRA_TRANSFER_CHANCE:
             extra_transfer_product = int(rng.integers(n_p))
 
@@ -235,10 +239,10 @@ def simulate_events(
                         for _ in range(fraud_today.get(p, 0)):
                             _add(
                                 todo,
-                                rng,
+                                fraud_rng,
                                 "fraud_adjusted",
                                 shrink.fraud_shift,
-                                qty=int(rng.integers(1, 4)),
+                                qty=int(fraud_rng.integers(*FRAUD_UNITS)),
                                 employee=shrink.fraud_employee,
                                 scenario="S2",
                             )

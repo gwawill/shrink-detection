@@ -130,6 +130,10 @@ employees = (
     .dropDuplicates(["employee_id"])
     .toPandas()
 )
+# How many events each employee handled (sales included): busy people write off more honestly,
+# so the write-off check compares each employee with what colleagues would do for that work.
+handled = silver.groupBy("employee_id").count().toPandas().set_index("employee_id")["count"]
+employees["events_handled"] = employees["employee_id"].map(handled).fillna(0).astype(int)
 print(f"{len(position):,} Gold rows, {len(events):,} events, {len(employees)} employees")
 
 # COMMAND ----------

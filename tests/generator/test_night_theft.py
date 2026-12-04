@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pandas as pd
 import pytest
-from positions import event_times, positions_for
+from positions import employees_with_workload, event_times, positions_for
 
 from shrink.generator import GeneratorConfig, generate
 from shrink.generator.night_theft import MIN_LEFT, theft_window
@@ -18,14 +18,8 @@ from shrink.pipeline.patterns import (
     scenario_matches,
 )
 
-FULL = GeneratorConfig(plant_hidden=True)  # the dataset the pipeline really runs on
 SMALL = GeneratorConfig(days=90, n_products=40, live_days=2, plant_hidden=True)
 PATTERN_EVENT_TYPES = ["adjusted", "transferred_out", "transferred_in", "received", "counted"]
-
-
-@pytest.fixture(scope="module")
-def full():
-    return generate(FULL)
 
 
 @pytest.fixture(scope="module")
@@ -45,7 +39,7 @@ def test_a_believable_size(full, s1):
     """FR-48: one or two units on about one night in three, roughly 60 to 120 units in all."""
     assert 60 <= s1["units_lost"] <= 120
     assert {i["units"] for i in s1["incidents"]} <= {1, 2}
-    window = theft_window(FULL)
+    window = theft_window(full.config)
     nights = window.end_day - window.start_day
     assert 0.2 <= len(s1["incidents"]) / nights <= 0.45
 
@@ -96,7 +90,11 @@ def test_detection_on_the_full_dataset(full):
         full.world.products[["product_id", "unit_price"]]
     )
     findings = build_findings(
-        find_gap_findings(position), events, position, full.world.products, full.world.employees
+        find_gap_findings(position),
+        events,
+        position,
+        full.world.products,
+        employees_with_workload(full),
     )
     losses = planted_losses(key, event_times(full))
     true_products = set(visible_losses(position, losses).index)

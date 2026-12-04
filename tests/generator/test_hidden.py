@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pandas as pd
 import pytest
-from positions import positions_for
+from positions import employees_with_workload, positions_for
 
 from shrink.generator import GeneratorConfig, generate, write_dataset
 from shrink.pipeline.answer_check import (
@@ -136,7 +136,7 @@ def test_the_four_patterns_leave_it_unexplained(hidden, s5):
         hidden.world.products[["product_id", "unit_price"]]
     )
     findings = build_findings(
-        gap_findings, events, position, hidden.world.products, hidden.world.employees
+        gap_findings, events, position, hidden.world.products, employees_with_workload(hidden)
     )
     at_s5 = findings[
         (findings["level"] == "product")

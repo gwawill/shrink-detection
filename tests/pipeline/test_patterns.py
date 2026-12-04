@@ -2,7 +2,7 @@
 
 import pandas as pd
 import pytest
-from positions import event_times, positions_for
+from positions import employees_with_workload, event_times, positions_for
 
 from shrink.generator import GeneratorConfig, generate
 from shrink.pipeline.answer_check import planted_losses, visible_losses
@@ -30,7 +30,7 @@ def run_t10(cfg: GeneratorConfig):
         dataset.world.products[["product_id", "unit_price"]]
     )
     findings = build_findings(
-        gap_findings, events, position, dataset.world.products, dataset.world.employees
+        gap_findings, events, position, dataset.world.products, employees_with_workload(dataset)
     )
     losses = planted_losses(dataset.answer_key, event_times(dataset))
     true_products = set(visible_losses(position, losses).index)
@@ -103,7 +103,7 @@ def test_an_honest_world_raises_no_pattern_findings():
         events[events["event_type"].isin(PATTERN_EVENT_TYPES)],
         position,
         honest.world.products,
-        honest.world.employees,
+        employees_with_workload(honest),
     )
     assert findings.empty, findings
 

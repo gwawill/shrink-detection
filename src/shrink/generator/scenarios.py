@@ -22,7 +22,10 @@ from shrink.generator.config import GeneratorConfig
 from shrink.generator.world import World
 
 # How strong each scenario is. (S1's settings are in `night_theft.py`.)
-FRAUD_ADJUSTMENTS_PER_DAY = 1.2  # average fake write-offs per day in the window
+# S2 (T68): on about 15% of their evening shifts the fraudster writes off one item as damaged,
+# 1 or 2 units, which puts them at about 2 to 3 times the median of honest colleagues.
+FRAUD_SHIFT_CHANCE = 0.15
+FRAUD_UNITS = (1, 3)  # 1 or 2 units (the upper bound is not included)
 EXTRA_TRANSFER_CHANCE = 0.5  # daily chance of an extra W1 -> W4 transfer in the window
 BAD_RECEIPT_CHANCE = 0.3  # chance a delivery at the bad dock is over-recorded
 

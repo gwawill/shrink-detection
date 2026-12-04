@@ -123,11 +123,12 @@ def test_each_break_in_shows_as_one_large_gap(alone_with, alone_without, s6):
                 & (counts_with["event_time"] > when)
             ]
             first = here["event_time"].idxmin()
+            # Every break-in of this product before that count: a second one can come before it.
             earlier = [
                 i["units"]
                 for i in s6["incidents"]
                 if (i["warehouse_id"], i["product_id"]) == (b["warehouse_id"], product)
-                and pd.Timestamp(i["time"]) <= when
+                and pd.Timestamp(i["time"]) < here.loc[first, "event_time"]
             ]
             assert drop[first] == sum(earlier)
 

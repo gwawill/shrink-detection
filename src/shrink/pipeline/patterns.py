@@ -17,6 +17,7 @@ do not depend on knowing the answer key.
 
 import numpy as np
 import pandas as pd
+from scipy.stats import poisson
 from sklearn.ensemble import IsolationForest
 
 from shrink.pipeline.detection import LARGE_GAP_UNITS
@@ -28,9 +29,10 @@ SMALL_LOSS_MIN_RATIO = 3.0  # ...and at least 3 times the median of the other wa
 # Categories an insider favours: small, easy to hide and resell. Used only as evidence.
 EASY_TO_SELL = ("running shoes", "basketball shoes", "lifestyle shoes", "accessories")
 
-# employee_writeoffs
-WRITEOFF_MIN_RATIO = 3.0  # at least 3 times the median of colleagues at the same warehouse
-WRITEOFF_MIN_COUNT = 20  # and at least 20 write-offs, so a quiet warehouse cannot trigger it
+# employee_writeoffs (retuned in T68 for quieter fraud)
+WRITEOFF_MIN_RATIO = 2.2  # at least 2.2 times what colleagues' rate predicts for the same work
+WRITEOFF_MAX_CHANCE = 1e-5  # and honest damage would give that many less than 1 time in 100,000
+WRITEOFF_MIN_COUNT = 10  # and at least 10 write-offs, so a handful cannot trigger it
 
 # transfer_mismatch
 TRANSFER_MIN_SHORT = 3  # at least 3 transfers on the route arrived short
@@ -164,12 +166,21 @@ def many_small_losses(position: pd.DataFrame, products: pd.DataFrame, dock_expla
 # ---- employee_writeoffs ------------------------------------------------------------------
 
 
-def employee_writeoffs(events: pd.DataFrame, employees: pd.DataFrame) -> pd.DataFrame:
-    """Flag employees who write off stock far more often than their colleagues.
+def employee_writeoffs(
+    events: pd.DataFrame, employees: pd.DataFrame, products: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    """Flag employees who write off far more stock than their colleagues would for the same work.
 
-    An Isolation Forest scores how unusual each employee's write-off behaviour is across several
-    measures at once; the rule then keeps only unusual employees whose write-offs are also far
-    above their colleagues' median.
+    Busy people write off more honestly: day shifts handle more of the activity than night
+    shifts. So each employee's write-offs are compared with what their colleagues' rate (write-offs
+    per event handled, at the same warehouse) predicts for the work they did. `employees` may
+    carry `events_handled`; without it everyone counts as equally busy.
+
+    The Poisson distribution, the usual model for counting random events that happen at a steady
+    average rate (like honest damage), gives the chance of seeing that many by luck. An employee
+    is flagged when they are far above the prediction and that chance is tiny. An Isolation
+    Forest still scores how unusual each employee looks across several measures at once; the
+    score goes into the finding for people to compare, but does not decide the flag.
     """
     writeoffs = events[(events["event_type"] == "adjusted") & (events["quantity"] < 0)]
     stats = employees[["employee_id", "warehouse_id"]].merge(
@@ -189,38 +200,76 @@ def employee_writeoffs(events: pd.DataFrame, employees: pd.DataFrame) -> pd.Data
     stats["value"] = stats["employee_id"].map(values).fillna(0.0)
     stats[["writeoffs", "units"]] = stats[["writeoffs", "units"]].fillna(0).astype(int)
     stats["avg_price"] = stats["avg_price"].fillna(0.0)
-    peer_median = stats.groupby("warehouse_id")["writeoffs"].transform("median")
-    stats["ratio_to_peers"] = stats["writeoffs"] / peer_median.clip(lower=1)
+    if "events_handled" in employees:
+        handled = employees.set_index("employee_id")["events_handled"]
+        stats["handled"] = stats["employee_id"].map(handled).fillna(0).clip(lower=1)
+    else:
+        stats["handled"] = 1.0
+
+    # What colleagues at the same warehouse (not the employee) would write off for that work.
+    stats["rate"] = stats["writeoffs"] / stats["handled"]
+    peer_rate = [
+        stats.loc[(stats["warehouse_id"] == w) & (stats["employee_id"] != e), "rate"].median()
+        for w, e in zip(stats["warehouse_id"], stats["employee_id"], strict=True)
+    ]
+    stats["expected"] = (pd.Series(peer_rate, index=stats.index).fillna(0) * stats["handled"]).clip(
+        lower=1.0
+    )
+    stats["ratio_to_peers"] = stats["writeoffs"] / stats["expected"]
+    stats["chance"] = poisson.sf(stats["writeoffs"] - 1, stats["expected"])
 
     features = stats[["writeoffs", "units", "avg_price", "ratio_to_peers"]].to_numpy(float)
     forest = IsolationForest(n_estimators=200, random_state=0).fit(features)
     stats["anomaly_score"] = -forest.score_samples(features)  # higher = more unusual
-    stats["unusual"] = forest.predict(features) == -1
 
     flagged = stats[
-        stats["unusual"]
-        & (stats["ratio_to_peers"] >= WRITEOFF_MIN_RATIO)
+        (stats["ratio_to_peers"] >= WRITEOFF_MIN_RATIO)
+        & (stats["chance"] < WRITEOFF_MAX_CHANCE)
         & (stats["writeoffs"] >= WRITEOFF_MIN_COUNT)
     ]
-    rows = [
-        _finding(
-            finding_id=f"P-{row.employee_id}-writeoffs",
-            level="employee",
-            pattern="employee_writeoffs",
-            warehouse_id=row.warehouse_id,
-            employee_id=row.employee_id,
-            first_date=business_day(row.first_date),
-            last_date=business_day(row.last_date),
-            events=int(row.writeoffs),
-            units=int(row.units),
-            value=round(float(row.value), 2),
-            anomaly_score=round(float(row.anomaly_score), 3),
-            evidence=f"{row.writeoffs} write-offs, {row.ratio_to_peers:.1f} times the median of "
-            f"colleagues at {row.warehouse_id}",
+    category = (
+        products.set_index("product_id")["category"]
+        if products is not None and "category" in products
+        else pd.Series(dtype=object)
+    )
+    rows = []
+    for row in flagged.itertuples(index=False):
+        evidence = (
+            f"{row.writeoffs} write-offs, {row.ratio_to_peers:.1f} times what colleagues at "
+            f"{row.warehouse_id} write off for the same amount of work; honest damage would give "
+            f"that many {_chance_in_words(row.chance)}"
         )
-        for row in flagged.itertuples(index=False)
-    ]
+        if len(category):
+            here = writeoffs[writeoffs["warehouse_id"] == row.warehouse_id]
+            theirs = here["employee_id"] == row.employee_id
+            easy = here["product_id"].map(category).isin(EASY_TO_SELL)
+            evidence += (
+                f"; {easy[theirs].mean():.0%} of their write-offs are shoes or accessories, "
+                f"against {easy[~theirs].mean():.0%} of colleagues'"
+            )
+        rows.append(
+            _finding(
+                finding_id=f"P-{row.employee_id}-writeoffs",
+                level="employee",
+                pattern="employee_writeoffs",
+                warehouse_id=row.warehouse_id,
+                employee_id=row.employee_id,
+                first_date=business_day(row.first_date),
+                last_date=business_day(row.last_date),
+                events=int(row.writeoffs),
+                units=int(row.units),
+                value=round(float(row.value), 2),
+                anomaly_score=round(float(row.anomaly_score), 3),
+                evidence=evidence,
+            )
+        )
     return pd.DataFrame(rows, columns=ALL_FINDING_COLUMNS)
+
+
+def _chance_in_words(chance: float) -> str:
+    if chance < 1e-6:
+        return "less than 1 time in a million"
+    return f"about 1 time in {round(1 / chance):,}"
 
 
 # ---- transfer_mismatch -------------------------------------------------------------------
@@ -364,7 +413,7 @@ def build_findings(
     small_found, small_explained = many_small_losses(position, products, dock_explained)
     patterns = [
         small_found,
-        employee_writeoffs(events, employees),
+        employee_writeoffs(events, employees, products),
         transfer_mismatches(events),
         docks_found,
     ]

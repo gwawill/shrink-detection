@@ -19,3 +19,11 @@ def positions_for(dataset) -> pd.DataFrame:
 def event_times(dataset) -> dict:
     """Event id -> event time, needed to place S4 incidents in time."""
     return dict(zip(dataset.events["event_id"], dataset.events["event_time"], strict=True))
+
+
+def employees_with_workload(dataset) -> pd.DataFrame:
+    """The employees table plus `events_handled`, what 04_detection adds (T68)."""
+    handled = dataset.events.groupby("employee_id").size()
+    employees = dataset.world.employees.copy()
+    employees["events_handled"] = employees["employee_id"].map(handled).fillna(0).astype(int)
+    return employees

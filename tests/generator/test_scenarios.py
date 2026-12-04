@@ -93,12 +93,14 @@ def test_fraudulent_adjustments_match_the_answer_key(events, scenarios):
     assert s2["units_lost"] == sum(i["units"] for i in s2["incidents"])
 
 
-def test_fraudster_stands_out_among_adjustments(events, scenarios):
+def test_fraudster_writes_off_more_than_colleagues(events, scenarios):
+    """S2 (T68) is quiet, but the fraudster still writes off clearly more than colleagues. The
+    full-size rate against colleagues is tested in test_fake_writeoffs.py."""
     adjustments = events[events["event_type"] == "adjusted"]
     per_employee = adjustments["employee_id"].value_counts()
     fraudster = scenarios["S2"]["employee_id"]
     others = per_employee.drop(fraudster)
-    assert per_employee[fraudster] > 3 * others.mean()
+    assert per_employee[fraudster] > 2 * others.median()
 
 
 def test_transfer_leakage_matches_the_answer_key(events, scenarios):
