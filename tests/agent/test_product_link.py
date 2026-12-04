@@ -172,3 +172,70 @@ def test_the_products_own_finding_counts_from_a_warehouse_wide_list(engine):  # 
     m = step(other, other.list_findings, warehouse_id="W3", pattern="many_small_losses")
     with pytest.raises(ValueError):
         other.check_product_link("many_small_losses", [f"W3 has small losses [step {m}]"])
+
+
+def test_a_reply_to_an_objection_is_reminded_which_steps_passed_the_check(engine):  # noqa: F811
+    """T74: on S1 and S2 the critic called a checked link small or old, and the reply gave it up.
+    The reply task now names the steps that passed the check. A brief that is not "fits", or
+    cites no product step, gets no reminder."""
+    from shrink.agent.team import Brief
+
+    tools = tools_for(engine)
+    team = Team(FakeChat([]), tools, "subject", Budget())
+    wide = step(tools, tools.event_breakdown, warehouse_id="W3", group_by="shift")
+    own = step(tools, tools.stock_gaps, warehouse_id="W3", product_id="P153")
+    tasks = []
+    team._helper = lambda agent, instructions, task, tools, base: tasks.append(task)
+
+    evidence = [f"night [step {wide}]", f"units missing [step {own}]"]
+    team.briefs["theft"] = Brief("theft", "fits", "Theft.", evidence, "high")
+    team.run_reply("theft", "the loss is small and old")
+    assert (
+        f"passed the automatic check that it cites this product's own data: [step {own}]."
+        in (tasks[-1])
+    )
+    assert "older than 30 days still counts" in tasks[-1]
+
+    team.briefs["theft"] = Brief("theft", "unclear", "Maybe.", evidence, "low")
+    team.run_reply("theft", "why unclear?")
+    assert "passed the automatic check" not in tasks[-1]
+
+
+def test_the_critic_may_not_object_that_a_checked_link_is_small_or_old():
+    from shrink.agent import team
+
+    assert "Do not object that the product's own link is small" in team.CRITIC_INSTRUCTIONS
+    assert "older than 30 days" in team.CRITIC_INSTRUCTIONS
+
+
+def test_a_reply_cannot_drop_a_checked_fits_but_may_lower_its_confidence(engine):  # noqa: F811
+    """T74, widened: on S1 the reply still said "does_not_fit" while citing the product's own
+    short count. A checked link is a fact in the data, so a reply keeps "fits"."""
+    from shrink.agent.team import Brief
+
+    tools = tools_for(engine)
+    team = Team(FakeChat([]), tools, "subject", Budget())
+    own = step(tools, tools.stock_gaps, warehouse_id="W3", product_id="P153")
+    evidence = [f"units missing [step {own}]"]
+    brief = team._brief_tool("theft", keep_fits=True)
+    with pytest.raises(ValueError, match='Keep "fits"'):
+        brief.run(verdict="does_not_fit", claim="Too old.", evidence=evidence, confidence="high")
+    brief.run(verdict="fits", claim="Small but real.", evidence=evidence, confidence="low")
+
+    # A reply that never finishes keeps the checked "fits", at low confidence.
+    team._helper = lambda *args: None
+    team.briefs["theft"] = Brief("theft", "fits", "Theft.", evidence, "high")
+    kept = team.run_reply("theft", "the loss is old")
+    assert (kept.verdict, kept.confidence) == ("fits", "low")
+
+
+def test_a_fits_without_product_steps_can_still_be_dropped(engine):  # noqa: F811
+    """Without a product step behind it (no product subject), a reply may change its mind."""
+    from shrink.agent.team import Brief
+
+    tools = tools_for(engine, product=None)
+    team = Team(FakeChat([]), tools, "subject", Budget())
+    wide = step(tools, tools.event_breakdown, warehouse_id="W3", group_by="shift")
+    team._helper = lambda *args: None
+    team.briefs["theft"] = Brief("theft", "fits", "Theft.", [f"night [step {wide}]"], "high")
+    assert team.run_reply("theft", "weak").verdict is None

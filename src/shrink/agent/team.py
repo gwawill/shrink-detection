@@ -34,7 +34,7 @@ from shrink.agent.client import ChatModel, DatabricksToolChat
 from shrink.agent.investigate import PRODUCT_RULE, default_embedder, load_subject, task_text
 from shrink.agent.loop import Limits, RunResult, Tool, ToolOutput, run_agent, to_json
 from shrink.agent.store import RunStore
-from shrink.agent.tools import CONFIDENCE, InvestigatorTools, check_choice
+from shrink.agent.tools import CONFIDENCE, InvestigatorTools, check_choice, cited_steps
 from shrink.brand import load_brand
 
 # How the instructions name the business, from the brand file (T44).
@@ -116,7 +116,8 @@ tiny numbers, a share that is barely above normal (with 3 shifts, a third of eve
 shift is normal), a dock or employee that does not match the evidence, or evidence that was
 never checked. Every "fits" brief has already passed an automatic check that it cites this
 product's own data (T73), so do not object that it lacks product data; look for other
-weaknesses.
+weaknesses. Do not object that the product's own link is small (one or two write-offs, one
+short count) or older than 30 days: the rules above say a small or old link still counts (T74).
 
 You may re-check claims with stock_gaps, event_breakdown or run_sql (at most 4 tool calls).
 Then call submit_review with your objections, each aimed at one specialist. Only object when it
@@ -256,12 +257,21 @@ class Team:
 
     # -- specialists --
 
-    def _brief_tool(self, name: str) -> Tool:
+    def _brief_tool(self, name: str, keep_fits: bool = False) -> Tool:
+        """The specialist's finishing tool. With `keep_fits` (a reply to an objection against a
+        "fits" that passed the product check), the verdict must stay "fits" (T74)."""
+
         def check(verdict, claim, evidence, confidence):
             verdict = check_choice("verdict", verdict, VERDICTS)
             check_choice("confidence", confidence, CONFIDENCE)
             if not str(claim).strip():
                 raise ValueError("claim is empty")
+            if keep_fits and verdict != "fits":
+                raise ValueError(
+                    'your "fits" passed the check on this product\'s own data, and that data has '
+                    'not changed. Keep "fits" and cite those steps again; if the objection is '
+                    'right, lower your confidence (to "low" if need be) and say why in the claim'
+                )
             self._check_evidence(evidence)
             if verdict == "fits":  # T73: "fits" needs the product's own data, as a case does
                 self.tools.check_product_link(SPECIALISTS[name][0], evidence)
@@ -308,21 +318,44 @@ class Team:
         )
         return self._to_brief(name, result)
 
+    def linked_steps(self, brief: Brief) -> list[int]:
+        """The steps a brief cites that read the product's own data (T74)."""
+        cited = {n for claim in brief.evidence for n in cited_steps(claim)}
+        return sorted(n for n in cited if n in self.tools.product_steps)
+
     def run_reply(self, name: str, objection: str) -> Brief:
+        brief = self.briefs[name]
         task = (
-            f"{self.subject_text}\n\nYour brief was:\n{self.briefs[name].text()}\n\n"
+            f"{self.subject_text}\n\nYour brief was:\n{brief.text()}\n\n"
             f"The critic objects: {objection}\n\nCheck again if you need to (at most 2 tool "
             "calls), then call submit_brief with your updated brief. Change your verdict or "
             "confidence if the objection is right; keep them if your evidence holds."
         )
+        steps = self.linked_steps(brief)
+        keep_fits = brief.verdict == "fits" and bool(steps)
+        if keep_fits:
+            # T74: in real runs the reply dropped a correct link because the critic called it
+            # small or old. The link is a fact in the product's data, so a reply may lower the
+            # confidence but not drop the verdict. Quiet products never get this far: their
+            # "fits" is refused by the check in the first place.
+            cite = ", ".join(f"[step {n}]" for n in steps)
+            task += (
+                f'\n\nYour "fits" passed the automatic check that it cites this product\'s own '
+                f'data: {cite}. That link stays: keep "fits" and cite those steps again. A link '
+                "that is small (one or two events) or older than 30 days still counts. If the "
+                "objection is right, lower your confidence and say why in the claim."
+            )
         result = self._helper(
             name,
             specialist_instructions(name),
             task,
-            [*self.data_tools(), self._brief_tool(name)],
+            [*self.data_tools(), self._brief_tool(name, keep_fits=keep_fits)],
             REPLY_LIMITS,
         )
-        return self._to_brief(name, result)
+        reply = self._to_brief(name, result)
+        if keep_fits and reply.verdict is None:  # the reply did not finish: keep the link
+            return replace(brief, confidence="low", note=f"reply {reply.note}")
+        return reply
 
     # -- critic --
 

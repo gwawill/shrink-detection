@@ -733,3 +733,26 @@ This phase runs after T66 and T65.
 - **You do:** run `uv run python -m shrink.agent.discover`, then `check_agents`.
 - **Done when:** tests show the rule is in every agent's instructions; `check_agents` passes
   SC-10 and SC-7 still passes.
+
+### T74 — The team keeps a link the product check accepted (added after T73)
+- **Purpose:** after T73 the team was right on 4 of 7 subjects and the single investigator on
+  6 (SC-12 failed). In both misses a specialist found the real link and its "fits" brief passed
+  the product check. Then the critic objected for reasons the T73 rule rejects: on S2 (run 155)
+  that two write-offs are "not unusually high", and on S1 (run 153) that nothing went missing
+  in the last 30 days. The specialist's reply gave the link up and the coordinator answered
+  `unknown`.
+- **Builds:** the critic must not object to a checked "fits" because the product's own link is
+  small or older than 30 days. When an objection goes back to a specialist whose brief said
+  "fits", the reply task says the brief passed the product check, which steps showed the link,
+  and that those steps can be cited again. The specialist keeps "fits" unless it finds evidence
+  that the link is wrong, not just that it is small or old.
+- **Widened during T74:** the prompts fixed S2 but not S1 (run 166). The critic objected that
+  P164 had "no gaps in stock", and the reply said "does_not_fit" while citing P164's own short
+  count. So the rule is now in code: a reply to an objection against a "fits" that passed the
+  product check must keep "fits". It may lower its confidence. If the reply does not finish,
+  the earlier "fits" stays at confidence `low`. Quiet products are not affected, because the
+  check refuses their "fits" in the first place.
+- **Covers:** SC-12
+- **You do:** run `check_agents`.
+- **Done when:** tests show the new critic rule and the reply text; `check_agents` passes SC-12,
+  and SC-7 and SC-10 still pass.
