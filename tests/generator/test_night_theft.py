@@ -106,5 +106,5 @@ def test_detection_on_the_full_dataset(full):
     hit, found = hidden_found_as_unexplained(findings, key, true_products)
     assert found == hit > 0
     wrong = false_alarms(findings, key, true_products)
-    assert len(wrong) / len(findings) < 0.10, wrong
+    assert wrong.empty, wrong  # T72: a 5-unit S1 gap used to be a false alarm here
     assert all(check_gaps(position, losses).values())

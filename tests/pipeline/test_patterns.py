@@ -227,3 +227,35 @@ def test_one_dock_flags_only_the_bad_dock_in_a_small_world(seed):
     )
     found, _ = bad_docks(count_intervals(events, position))
     assert list(found["dock_id"]) == ["W5-D2"]
+
+
+def test_a_flagged_warehouse_labels_gaps_up_to_a_carton_but_judges_on_noise_sized_gaps():
+    """T72: at the flagged warehouse, a product that lost 5 units between two counts is still
+    the insider's (labelled `many_small_losses`), while 6 or more, a whole carton, is left to the
+    break-in story. Whether a warehouse is flagged only counts gaps of up to 4, so bigger losses
+    elsewhere (like S5's at W4) cannot tip it over."""
+
+    def gaps(warehouse_id, product_id, *units):
+        return pd.DataFrame(
+            {
+                "warehouse_id": warehouse_id,
+                "product_id": product_id,
+                "date": pd.date_range("2025-02-01", periods=len(units), freq="20D").date,
+                "gap_units": pd.array(units, dtype="Int64"),
+                "gap_value": [u * 50.0 for u in units],
+            }
+        )
+
+    rows = [gaps("W3", f"P{i:03d}", 1, 0, 1) for i in range(14)]  # the insider's steady losses
+    rows += [gaps("W3", "P200", 5), gaps("W3", "P201", 6)]
+    rows += [gaps("W4", f"P{i:03d}", 5, 0) for i in range(14)]  # bigger losses at W4
+    rows += [gaps(w, "P001", 1) for w in ("W1", "W2", "W5")]
+    position = pd.concat(rows, ignore_index=True)
+    products = pd.DataFrame({"product_id": [f"P{i:03d}" for i in range(202)], "category": "tops"})
+
+    found, explained = many_small_losses(position, products, set())
+    assert list(found["warehouse_id"]) == ["W3"]
+    assert "14 products came up a little short" in found.iloc[0]["evidence"]
+    assert ("W3", "P200") in explained
+    assert ("W3", "P201") not in explained
+    assert not {pair for pair in explained if pair[0] == "W4"}

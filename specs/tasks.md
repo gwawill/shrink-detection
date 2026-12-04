@@ -666,6 +666,9 @@ This phase runs after T66 and T65.
 - **Purpose:** an S1 product that loses 5 or more units between two counts is real insider
   theft, but `many_small_losses` only adds up gaps under 5 units, so it stays "unexplained"
   and counts as a false alarm.
+- **Builds:** two limits for a "small" gap. Judging whether a warehouse is flagged still counts
+  gaps of up to 4 units (noise-sized), so S5's bigger gaps cannot tip W4 over; labelling at a
+  flagged warehouse counts gaps of up to 5 (less than a carton of 6, which break-ins take).
 - **Covers:** FR-50, SC-31
 - **Done when:** a hand-made test labels such a product `many_small_losses` while a break-in
   sized gap stays "unexplained"; false alarms on the full dataset do not rise.

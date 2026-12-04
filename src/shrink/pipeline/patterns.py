@@ -20,10 +20,17 @@ import pandas as pd
 from scipy.stats import poisson
 from sklearn.ensemble import IsolationForest
 
-from shrink.pipeline.detection import LARGE_GAP_UNITS
 from shrink.shared.position import business_day
 
 # many_small_losses (T67, replacing expensive_products)
+# Two limits for a "small" gap at one count (T72):
+# - judging a warehouse: up to 4 units, no bigger than honest counting noise can make one. This
+#   keeps the count of short products steady; S5's bigger gaps at W4 must not tip W4 over.
+# - labelling at a flagged warehouse: less than one carton (6 units). An insider can build up 5
+#   units between two counts (seed 42 did once); a break-in takes whole cartons, so 6 or more is
+#   left to that story.
+SMALL_GAP_TO_JUDGE = 4
+SMALL_GAP_TO_LABEL = 5
 SMALL_LOSS_MIN_PRODUCTS = 12  # at least this many products a little short at the warehouse...
 SMALL_LOSS_MIN_RATIO = 3.0  # ...and at least 3 times the median of the other warehouses
 # Categories an insider favours: small, easy to hide and resell. Used only as evidence.
@@ -81,8 +88,8 @@ def _finding(**values) -> dict:
 # ---- many_small_losses -------------------------------------------------------------------
 
 
-def small_losses(position: pd.DataFrame, dock_explained: set) -> pd.DataFrame:
-    """Each product's net shortfall from its small gaps (under LARGE_GAP_UNITS at one count), for
+def small_losses(position: pd.DataFrame, dock_explained: set, max_gap: int) -> pd.DataFrame:
+    """Each product's net shortfall from its small gaps (up to `max_gap` units at one count), for
     the products that end up short. Products a flagged dock already explains are left out.
 
     Why this works against noise: a miscount reverses at the next count, so for one product the
@@ -92,7 +99,7 @@ def small_losses(position: pd.DataFrame, dock_explained: set) -> pd.DataFrame:
     """
     pair = ["warehouse_id", "product_id"]
     gaps = position[position["gap_units"].notna()]
-    small = gaps[gaps["gap_units"].abs() < LARGE_GAP_UNITS]
+    small = gaps[gaps["gap_units"].abs() <= max_gap]
     short = small[small["gap_units"] > 0]
     per_pair = small.groupby(pair).agg(
         gap_units=("gap_units", "sum"), gap_value=("gap_value", "sum")
@@ -118,7 +125,8 @@ def many_small_losses(position: pd.DataFrame, products: pd.DataFrame, dock_expla
     Returns (findings, set of (warehouse, product) the finding explains). The evidence also
     describes the product mix: an insider favours small, easy-to-sell things.
     """
-    losses = small_losses(position, dock_explained)
+    losses = small_losses(position, dock_explained, SMALL_GAP_TO_JUDGE)
+    to_label = small_losses(position, dock_explained, SMALL_GAP_TO_LABEL)
     warehouses = sorted(position["warehouse_id"].unique())
     per_warehouse = losses.groupby("warehouse_id").size().reindex(warehouses, fill_value=0)
     category = (
@@ -133,7 +141,7 @@ def many_small_losses(position: pd.DataFrame, products: pd.DataFrame, dock_expla
         peer_median = float(peers.median()) if len(peers) else 0.0
         if n < SMALL_LOSS_MIN_PRODUCTS or n < SMALL_LOSS_MIN_RATIO * max(peer_median, 1.0):
             continue
-        here = losses[losses["warehouse_id"] == warehouse_id]
+        here = to_label[to_label["warehouse_id"] == warehouse_id]
         explained |= set(zip(here["warehouse_id"], here["product_id"], strict=True))
         evidence = (
             f"{n} products came up a little short with no recorded reason, against a median of "
