@@ -18,8 +18,9 @@ SNAPSHOT_EVERY_DAYS = 30
 HORIZON_DAYS = 30
 LABEL_MIN_UNITS = 3  # counting noise never adds up to 3 units for one product
 
+# `unit_price` is still in every row, but not a feature (T71): with only a few snapshots to learn
+# from, the model used price to tell products apart instead of their own recent losses.
 FEATURES = [
-    "unit_price",
     "short_units_30d",  # units missing at counts in the last 30 days
     "short_units_90d",
     "short_counts_90d",  # how many counts came up short in the last 90 days
@@ -28,6 +29,13 @@ FEATURES = [
     "writeoff_units_30d",  # units written off as damaged in the last 30 days
     "received_units_30d",
     "sold_units_30d",
+]
+# Features that can only raise the risk, never lower it (see MONOTONE in model.py).
+RISING = [
+    "short_units_30d",
+    "short_units_90d",
+    "short_counts_90d",
+    "warehouse_short_per_product_90d",
 ]
 
 

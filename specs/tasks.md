@@ -648,6 +648,28 @@ This phase runs after T66 and T65.
   used to flag a false dock flag only W5-D2; on the full dataset S4 is still found and false
   alarms stay under 10%.
 
+### T71 — A risk model for quiet scenarios (added during T68)
+- **Purpose:** keep the risk model clearly better than random now that S1 and S2 are quiet. With
+  them, the old model ranked busy products that had never lost anything, passed the weekly
+  "3 times random" check only narrowly, and lost to the simple rule.
+- **Builds:** a calmer LightGBM model (100 trees of 7 leaves, at least 50 rows a leaf, no extra
+  weight on the rare "yes" rows); a monotone constraint so more recent shortfall can only raise
+  the risk; `unit_price` stays in the rows but is no longer a feature. The goal is unchanged:
+  3 or more units short in the next 30 days. The model tests use the full dataset, because a
+  small world's test month has too few shortfalls to judge a top 20.
+- **Covers:** FR-9, SC-3
+- **You do:** run `shrink-weekly`.
+- **Done when:** on the full dataset the top 20 is at least 3 times random on several seeds,
+  and a test shows more shortfall never lowers a score.
+
+### T72 — Label large S1 gaps at the flagged warehouse (added during T68)
+- **Purpose:** an S1 product that loses 5 or more units between two counts is real insider
+  theft, but `many_small_losses` only adds up gaps under 5 units, so it stays "unexplained"
+  and counts as a false alarm.
+- **Covers:** FR-50, SC-31
+- **Done when:** a hand-made test labels such a product `many_small_losses` while a break-in
+  sized gap stays "unexplained"; false alarms on the full dataset do not rise.
+
 ### T68 — Quiet fake write-offs (S2)
 - **Purpose:** make S2 hide among honest damage write-offs, as real write-off fraud does.
 - **Builds:** S2's fake write-offs fall to about two to three times colleagues' median, only on

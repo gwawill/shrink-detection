@@ -1,4 +1,4 @@
-"""Shared fixtures for the generator tests."""
+"""Shared fixtures for all tests."""
 
 import pytest
 
@@ -9,5 +9,5 @@ FULL = GeneratorConfig(plant_hidden=True)  # the dataset the pipeline really run
 
 @pytest.fixture(scope="session")
 def full():
-    """The full dataset, built once for every test that needs it (T67, T68)."""
+    """The full dataset, built once for every test that needs it (T67, T68, T71)."""
     return generate(FULL)

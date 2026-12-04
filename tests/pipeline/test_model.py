@@ -7,7 +7,6 @@ import pandas as pd
 import pytest
 from positions import positions_for
 
-from shrink.generator import GeneratorConfig, generate
 from shrink.pipeline.features import (
     FEATURES,
     HORIZON_DAYS,
@@ -26,17 +25,13 @@ from shrink.pipeline.model import (
     train,
 )
 
-# S6, break-ins (T66), is off here: with only 40 products the test month holds so few losses
-# that one break-in can make SC-3's "3 times random" swing with luck. The full dataset keeps
-# them.
-CFG = GeneratorConfig(
-    seed=11, days=150, n_products=40, spot_counts_per_warehouse=6, plant_break_ins=False
-)
 
-
+# The full dataset (T71). With the quieter S1 and S2 (T67, T68), a small world's test month
+# holds only a handful of products that come up short, too few to judge a top 20 fairly. The
+# full dataset has 20 to 30, like the data 05_risk_model really runs on.
 @pytest.fixture(scope="module")
-def position():
-    return positions_for(generate(CFG))
+def position(full):
+    return positions_for(full)
 
 
 @pytest.fixture(scope="module")
@@ -134,3 +129,17 @@ def test_risk_scores_are_ranked(table, position):
     assert scored["risk_score"].is_monotonic_decreasing
     assert scored["risk_score"].between(0, 1).all()
     assert len(scored) > TOP_K
+
+
+def test_more_shortfall_never_lowers_the_risk(table):
+    """T71: the monotone constraint. Adding units short in the last 30 days (and so in the last
+    90) can only raise a product's score."""
+    train_rows, test_rows = time_split(table)
+    model = train(train_rows)
+    worse = test_rows.copy()
+    worse["short_units_30d"] += 5
+    worse["short_units_90d"] += 5
+    before = model.predict_proba(test_rows[FEATURES])[:, 1]
+    after = model.predict_proba(worse[FEATURES])[:, 1]
+    assert (after >= before - 1e-12).all()
+    assert (after > before).any()

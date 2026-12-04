@@ -47,6 +47,7 @@ from shrink.pipeline.features import (
     FEATURES,
     HORIZON_DAYS,
     LABEL_MIN_UNITS,
+    RISING,
     SNAPSHOT_EVERY_DAYS,
     features_at,
     serving_snapshot,
@@ -110,6 +111,7 @@ with mlflow.start_run(run_name="lightgbm_risk_model") as run:
     mlflow.log_params(
         {
             "features": ",".join(FEATURES),
+            "rising_features": ",".join(RISING),  # monotone: can only raise the risk
             "snapshot_every_days": SNAPSHOT_EVERY_DAYS,
             "horizon_days": HORIZON_DAYS,
             "label_min_units": LABEL_MIN_UNITS,

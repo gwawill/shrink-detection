@@ -5,20 +5,26 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
-from shrink.pipeline.features import FEATURES
+from shrink.pipeline.features import FEATURES, RISING
 
 TOP_K = 20  # the loss-prevention team can check about 20 places per period
 
+# T71: a calm model. It learns from only a few snapshots with a few dozen "yes" rows each, so
+# small trees, at least 50 rows behind every leaf, and no extra weight on the rare "yes" rows
+# keep it from memorising luck. (Before T71: 200 trees of 15 leaves, 10 rows a leaf, balanced
+# weights; with the quieter scenarios it ranked busy products that had never lost anything.)
 MODEL_PARAMS = {
-    "n_estimators": 200,
+    "n_estimators": 100,
     "learning_rate": 0.05,
-    "num_leaves": 15,
-    "min_child_samples": 10,
-    "class_weight": "balanced",  # shrink is rare; give the rare "yes" rows more weight
+    "num_leaves": 7,
+    "min_child_samples": 50,
     "random_state": 0,
     "n_jobs": 1,  # one thread, so the same data always gives the same model
     "verbose": -1,
 }
+# A monotone constraint: more shortfall so far can only raise a product's risk, never lower it.
+# It stops the model drawing odd lessons from a handful of examples.
+MONOTONE = [1 if name in RISING else 0 for name in FEATURES]
 
 
 def time_split(table: pd.DataFrame, test_snapshots: int = 1):
@@ -31,7 +37,7 @@ def time_split(table: pd.DataFrame, test_snapshots: int = 1):
 
 
 def train(train_rows: pd.DataFrame) -> lgb.LGBMClassifier:
-    model = lgb.LGBMClassifier(**MODEL_PARAMS)
+    model = lgb.LGBMClassifier(**MODEL_PARAMS, monotone_constraints=MONOTONE)
     model.fit(train_rows[FEATURES], train_rows["label"])
     return model
 
