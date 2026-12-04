@@ -53,7 +53,15 @@ from shrink.pipeline.features import (
     serving_snapshot,
     training_table,
 )
-from shrink.pipeline.model import MODEL_PARAMS, TOP_K, evaluate, risk_scores, time_split, train
+from shrink.pipeline.model import (
+    MODEL_PARAMS,
+    TOP_K,
+    evaluate,
+    replaces_champion,
+    risk_scores,
+    time_split,
+    train,
+)
 
 spark.conf.set("spark.sql.session.timeZone", "UTC")
 mlflow.set_registry_uri("databricks-uc")  # register models in Unity Catalog
@@ -160,26 +168,30 @@ print(f"Registered {MODEL_NAME} version {new_version}")
 # MAGIC %md
 # MAGIC ## Choose the champion
 # MAGIC
-# MAGIC The new version becomes the `champion` if there is no champion yet, or if it scores at
-# MAGIC least as well as the current champion did.
+# MAGIC The new version becomes the `champion` if there is no champion yet, if the champion
+# MAGIC uses a different feature list (its score would not compare, and it could not score today's
+# MAGIC rows), or if it scores at least as well as the current champion did.
 
 # COMMAND ----------
 
 client = MlflowClient()
 try:
     current = client.get_model_version_by_alias(MODEL_NAME, "champion")
-    current_score = client.get_run(current.run_id).data.metrics["precision_at_top_k"]
+    current_run = client.get_run(current.run_id).data
+    current_score = current_run.metrics["precision_at_top_k"]
+    current_features = current_run.params.get("features")
 except Exception:  # no champion yet
-    current, current_score = None, None
+    current, current_score, current_features = None, None, None
 
-if current is None or result["precision_at_top_k"] >= current_score:
+replace, reason = replaces_champion(result["precision_at_top_k"], current_score, current_features)
+if replace:
     client.set_registered_model_alias(MODEL_NAME, "champion", new_version)
     champion_version, champion_model = new_version, model
-    print(f"Version {new_version} is now the champion ({result['precision_at_top_k']:.2f}).")
+    print(f"Version {new_version} is now the champion: {reason}.")
 else:
     champion_version = current.version
     champion_model = mlflow.sklearn.load_model(f"models:/{MODEL_NAME}@champion")
-    print(f"Kept version {current.version} as champion ({current_score:.2f} beats this run).")
+    print(f"Kept version {current.version} as champion: {reason}.")
 
 # COMMAND ----------
 

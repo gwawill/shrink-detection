@@ -143,3 +143,18 @@ def test_more_shortfall_never_lowers_the_risk(table):
     after = model.predict_proba(worse[FEATURES])[:, 1]
     assert (after >= before - 1e-12).all()
     assert (after > before).any()
+
+
+def test_a_champion_with_other_features_is_always_replaced():
+    """T71 dropped `unit_price`: an older champion cannot score today's rows, and its score was
+    measured on other data, so the new model wins whatever the scores say."""
+    from shrink.pipeline.model import replaces_champion
+
+    same = ",".join(FEATURES)
+    assert replaces_champion(0.2, None, None)[0]
+    assert replaces_champion(0.2, 0.8, "unit_price," + same) == (
+        True,
+        "the champion uses a different feature list, so the scores do not compare",
+    )
+    assert replaces_champion(0.3, 0.3, same)[0]
+    assert not replaces_champion(0.2, 0.3, same)[0]

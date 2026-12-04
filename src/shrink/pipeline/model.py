@@ -91,3 +91,22 @@ def risk_scores(model, rows: pd.DataFrame) -> pd.DataFrame:
     )
     scored["risk_rank"] = range(1, len(scored) + 1)
     return scored.reset_index(drop=True)
+
+
+def replaces_champion(
+    new_score: float, champion_score: float | None, champion_features: str | None
+) -> tuple[bool, str]:
+    """Should the new model become the champion? Returns (yes or no, the reason in words).
+
+    Scores are only comparable between models that use the same features: a champion trained on
+    other features (such as before T71 dropped `unit_price`) cannot even score today's rows, and
+    its score was measured on other data. So a different feature list means the new model wins.
+    `champion_features` is the champion run's `features` parameter, comma-separated.
+    """
+    if champion_score is None:
+        return True, "there is no champion yet"
+    if champion_features != ",".join(FEATURES):
+        return True, "the champion uses a different feature list, so the scores do not compare"
+    if new_score >= champion_score:
+        return True, f"it scores at least as well ({new_score:.2f} against {champion_score:.2f})"
+    return False, f"the champion scores better ({champion_score:.2f} against {new_score:.2f})"
