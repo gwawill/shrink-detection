@@ -11,6 +11,9 @@
 // (from /trend). The all-time card next to it counts only the losses the patterns explain, so
 // it is named that way.
 //
+// Since G1 every card follows the overview's warehouse filter: /summary is asked for that
+// warehouse's numbers, the trend is that warehouse's, and only its case files are counted.
+//
 // The numbers come from /summary, and the case count from /cases. They count up once when they
 // first appear (unless the computer asks for less motion).
 import { useContext, useEffect, useRef, useState } from "react";
@@ -26,7 +29,9 @@ import {
   PATTERN_ORDER,
   patternLabel,
 } from "../format";
+import { useFilter } from "../filter";
 import { useNames } from "../names";
+import { withWarehouse } from "../scope.js";
 import { PERIOD_WEEKS, useTrend } from "../trend";
 import { Delta, Sparkline } from "./TrendChart";
 
@@ -34,10 +39,11 @@ const COUNT_UP_MS = 900;
 const RECENT_ALERT_MINUTES = 60; // an alert newer than this makes the card's dot pulse
 
 export default function SummaryCards() {
-  const { data, error } = useApi("/summary", 15000);
+  const { warehouse: chosen } = useFilter(); // G1: one warehouse, or null for all
+  const { data, error } = useApi(withWarehouse("/summary", chosen), 15000);
   const { product, warehouse } = useNames(); // before any early return: hooks always run
-  const { cases } = useContext(CaseContext); // E2: the agents' case files, for the last card
-  const trend = useTrend(); // F2: losses week by week
+  const { cases: allCases } = useContext(CaseContext); // E2: the agents' case files
+  const trend = useTrend(chosen); // F2: losses week by week
   if (error) return <p className="error">Could not reach the API: {error}</p>;
   if (!data) return <CardsLoading />;
 
@@ -49,6 +55,7 @@ export default function SummaryCards() {
   const units = patterns.reduce((sum, p) => sum + p.units, 0);
   const top = data.riskiest[0];
   const city = (id) => cityName(warehouse(id)) ?? id;
+  const cases = chosen ? allCases.filter((c) => c.warehouse_id === chosen) : allCases;
   const named = cases.filter((c) => c.pattern && c.pattern !== "unknown").length;
 
   return (
@@ -61,7 +68,7 @@ export default function SummaryCards() {
         cta="See the patterns"
         label="Explained by patterns"
         value={<CountUp value={lost} format={formatMoney} />}
-        note={`${formatNumber(units)} units · ${patterns.length} loss patterns`}
+        note={`${formatNumber(units)} units · ${patterns.length} loss pattern${patterns.length === 1 ? "" : "s"}`}
       >
         <ShareBar patterns={patterns} total={lost} />
       </Card>

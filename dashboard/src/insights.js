@@ -29,8 +29,8 @@ export function periods(weeks, period = 4) {
 const span = (list) =>
   `${shortDay(list[0].week_start)}–${shortDay(list[list.length - 1].week_start)}`;
 
-// 1. Trend: is loss rising or falling?
-export function trendInsight(weeks, period = 4) {
+// 1. Trend: is loss rising or falling? With a place (G1: the warehouse filter), at that place.
+export function trendInsight(weeks, period = 4, place = null) {
   const p = periods(weeks, period);
   if (!p) return null;
   const last = sum(p.last, (w) => w.loss_value);
@@ -39,14 +39,15 @@ export function trendInsight(weeks, period = 4) {
   const change = (last - previous) / previous;
   const steady = Math.abs(change) < STEADY;
   const direction = change > 0 ? "up" : "down";
+  const loss = place ? `Loss at ${place}` : "Loss";
   return {
     key: "trend",
     label: "Trend",
     tone: steady ? "neutral" : change > 0 ? "bad" : "good",
     parts: steady
-      ? [`Loss is steady over the last ${period} weeks at `, { strong: formatMoney(last) }, "."]
+      ? [`${loss} is steady over the last ${period} weeks at `, { strong: formatMoney(last) }, "."]
       : [
-          `Loss is ${direction} `,
+          `${loss} is ${direction} `,
           { strong: formatPercent(Math.abs(change)) },
           ` over the last ${period} weeks: `,
           { strong: formatMoney(last) },
@@ -179,14 +180,25 @@ export function nextInsight(risks, investigated, names = {}) {
   };
 }
 
-// All four, in reading order, leaving out any the data cannot support yet.
-export function buildInsights({ weeks, findings, risks, investigated, names = {}, period = 4 }) {
+// All four, in reading order, leaving out any the data cannot support yet. With a warehouse
+// (G1: the overview is filtered to one), `weeks` and `risks` are already that warehouse's, and
+// "Where" is left out because the place is already chosen.
+export function buildInsights({
+  weeks,
+  findings,
+  risks,
+  investigated,
+  names = {},
+  period = 4,
+  warehouse = null,
+}) {
   const warehouseName = names.warehouseShort ?? names.warehouse ?? ((id) => id);
-  const where = whereInsight(weeks ?? [], warehouseName, period);
+  const place = warehouse ? (warehouseName(warehouse) ?? warehouse) : null;
+  const where = warehouse ? null : whereInsight(weeks ?? [], warehouseName, period);
   return [
-    trendInsight(weeks ?? [], period),
+    trendInsight(weeks ?? [], period, place),
     where,
-    whyInsight(findings, where?.driver, warehouseName),
+    whyInsight(findings, warehouse ?? where?.driver, warehouseName),
     nextInsight(risks, investigated ?? (() => false), names),
   ].filter(Boolean);
 }

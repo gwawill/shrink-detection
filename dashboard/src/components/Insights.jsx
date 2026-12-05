@@ -4,15 +4,18 @@
 import { useContext } from "react";
 import { useApi } from "../api";
 import { CaseContext } from "../cases";
+import { useFilter } from "../filter";
 import { cityName } from "../format";
 import { buildInsights } from "../insights";
 import { useNames } from "../names";
+import { withWarehouse } from "../scope.js";
 import { useTrend } from "../trend";
 
 export default function Insights({ className }) {
-  const { weeks } = useTrend();
+  const { warehouse: chosen } = useFilter(); // G1: one warehouse, or null for all
+  const { weeks } = useTrend(chosen);
   const { data: findings } = useApi("/findings?limit=200");
-  const { data: risks } = useApi("/risk-scores?limit=20");
+  const { data: risks } = useApi(withWarehouse("/risk-scores?limit=20", chosen));
   const { caseFor } = useContext(CaseContext);
   const { product, warehouse } = useNames();
 
@@ -25,6 +28,7 @@ export default function Insights({ className }) {
       product,
       warehouse: (id) => cityName(warehouse(id)) ?? id,
     },
+    warehouse: chosen,
   });
   if (!insights.length) return null;
 

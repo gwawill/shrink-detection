@@ -1,6 +1,10 @@
 // The overview page (E2): the headline numbers, then a grid that answers "where should I look
 // first?" on one screen. Each panel is a short preview with a link to its full page.
 //
+// Since G1 a filter bar on top narrows the whole page to one warehouse. Every panel reads the
+// choice from useFilter(); "Loss by warehouse" keeps all its bars, to compare against, and
+// fades the others.
+//
 //   Insights (F4: what changed, where, why, and the next step, full width)
 //   Loss over time (F2: weekly bars and a four-week average, full width)
 //   Loss by warehouse (a chart)      | Live alerts (the newest few)
@@ -8,6 +12,7 @@
 import { useContext, useMemo, useRef, useState } from "react";
 import { useApi } from "../api";
 import { CaseContext } from "../cases";
+import { useFilter } from "../filter";
 import {
   cityName,
   formatAgo,
@@ -20,6 +25,7 @@ import {
   patternShort,
 } from "../format";
 import { useNames, useNameText } from "../names";
+import { withWarehouse } from "../scope.js";
 import { whatHappened } from "./AlertsTable";
 import Panel, { PanelLink } from "./Panel";
 import { ConfidencePill, PatternChip } from "./RunDetail";
@@ -33,6 +39,7 @@ const FEED_ROWS = 5;
 export default function Overview() {
   return (
     <>
+      <FilterBar />
       <SummaryCards />
       <div className="overview-grid">
         <Insights className="span-12" />
@@ -46,6 +53,39 @@ export default function Overview() {
   );
 }
 
+// ---- Filter bar (G1) ---------------------------------------------------------------------
+
+// "Warehouse: All warehouses" above the cards. A plain <select> (the browser's own drop-down),
+// because it already works with the keyboard, screen readers and phones.
+function FilterBar() {
+  const { warehouse: chosen, setWarehouse } = useFilter();
+  const { warehouse, warehouseIds } = useNames();
+  const city = (id) => cityName(warehouse(id)) ?? id;
+  const options = [...warehouseIds].sort((a, b) => city(a).localeCompare(city(b)));
+  return (
+    <div className="filter-bar" role="group" aria-label="Filters">
+      <label className={`filter${chosen ? " is-set" : ""}`}>
+        <span className="filter-label">Warehouse</span>
+        <select value={chosen ?? ""} onChange={(event) => setWarehouse(event.target.value)}>
+          <option value="">All warehouses</option>
+          {/* A remembered choice shows even before the names arrive. */}
+          {chosen && !options.includes(chosen) && <option value={chosen}>{chosen}</option>}
+          {options.map((id) => (
+            <option key={id} value={id}>
+              {city(id)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {chosen && (
+        <button type="button" className="filter-clear" onClick={() => setWarehouse(null)}>
+          Clear filter
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ---- Loss by warehouse -------------------------------------------------------------------
 
 // One horizontal bar per warehouse, its length the money lost, split into the patterns that
@@ -55,6 +95,7 @@ function LossChart() {
   const { data: map, error: mapError } = useApi("/map", 30000);
   const { data: findings, error, loading } = useApi("/findings?limit=1000");
   const [view, setView] = useState("chart");
+  const { warehouse: chosen } = useFilter();
 
   const rows = useMemo(() => {
     const list = (map?.warehouses ?? []).map((w) => {
@@ -98,7 +139,7 @@ function LossChart() {
       }
     >
       {view === "chart" ? (
-        <StackedBars rows={rows} present={present} />
+        <StackedBars rows={rows} present={present} chosen={chosen} />
       ) : (
         <LossTable rows={rows} present={present} />
       )}
@@ -106,7 +147,7 @@ function LossChart() {
   );
 }
 
-function StackedBars({ rows, present }) {
+function StackedBars({ rows, present, chosen }) {
   const frame = useRef(null);
   const [tip, setTip] = useState(null); // { x, y, value, label, share } while a part is hovered
   const biggest = Math.max(0, ...rows.map((r) => r.total));
@@ -138,7 +179,7 @@ function StackedBars({ rows, present }) {
       </ul>
       <ul className="hbars">
         {rows.map((row) => (
-          <li key={row.id} className="hbar-row">
+          <li key={row.id} className={`hbar-row${chosen && row.id !== chosen ? " is-dim" : ""}`}>
             <span className="hbar-label" title={row.name}>
               {row.city}
             </span>
@@ -219,7 +260,11 @@ function LossTable({ rows, present }) {
 // ---- Live alerts -------------------------------------------------------------------------
 
 function AlertsFeed() {
-  const { data, error, loading } = useApi(`/alerts?limit=${FEED_ROWS}`, 10000);
+  const { warehouse: chosen } = useFilter();
+  const { data, error, loading } = useApi(
+    withWarehouse(`/alerts?limit=${FEED_ROWS}`, chosen),
+    10000,
+  );
   const { product, warehouse } = useNames();
   return (
     <Panel
@@ -259,7 +304,10 @@ function AlertsFeed() {
 // ---- Top risks ---------------------------------------------------------------------------
 
 function TopRisks() {
-  const { data, error, loading } = useApi(`/risk-scores?limit=${PREVIEW_ROWS}`);
+  const { warehouse: chosen } = useFilter();
+  const { data, error, loading } = useApi(
+    withWarehouse(`/risk-scores?limit=${PREVIEW_ROWS}`, chosen),
+  );
   const { product, warehouse } = useNames();
   const { caseFor } = useContext(CaseContext);
   return (
@@ -325,9 +373,11 @@ function TopRisks() {
 
 function LatestCases() {
   const { cases } = useContext(CaseContext);
+  const { warehouse: chosen } = useFilter();
   const { product, warehouse } = useNames();
   const nameText = useNameText();
-  const latest = [...cases]
+  const latest = cases
+    .filter((c) => !chosen || c.warehouse_id === chosen)
     .sort((a, b) => new Date(b.finished_at) - new Date(a.finished_at))
     .slice(0, 5);
 

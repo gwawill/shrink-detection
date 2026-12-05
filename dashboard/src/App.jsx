@@ -11,13 +11,15 @@ import PatternFindings from "./components/PatternFindings";
 import ProductFindings from "./components/ProductFindings";
 import RiskTable from "./components/RiskTable";
 import { formatNumber } from "./format";
+import { FilterProvider } from "./filter";
 import { NamesProvider } from "./names";
 import { useTheme } from "./theme";
 
 // The whole dashboard (FR-13), laid out as an application since E1: a sidebar with one link
 // per page, a slim top bar with the page's title, and the page itself. Only one page is on
 // screen at a time. CaseProvider (T33) lets every part show the agents' result for its own
-// rows, and NamesProvider (T45) lets every part show names instead of ids.
+// rows, and NamesProvider (T45) lets every part show names instead of ids. FilterProvider (G1)
+// holds the overview's warehouse filter, so it survives a visit to another page.
 //
 // The page lives in the address after the "#" (for example "#risks"), so each page has its own
 // link, and the browser's back button moves between pages.
@@ -106,50 +108,52 @@ export default function App() {
   return (
     <NamesProvider>
       <CaseProvider>
-        <div className={`app${menuOpen ? " menu-open" : ""}`}>
-          <Sidebar current={page.id} onNavigate={() => setMenuOpen(false)} />
-          <button
-            type="button"
-            className="scrim"
-            aria-label="Close the menu"
-            tabIndex={menuOpen ? 0 : -1}
-            onClick={() => setMenuOpen(false)}
-          />
-          <div className="main">
-            <header className="topbar">
-              <button
-                type="button"
-                className="menu-toggle"
-                aria-expanded={menuOpen}
-                aria-controls="sidebar"
-                aria-label={menuOpen ? "Close the menu" : "Open the menu"}
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                <Icon name="menu" />
-              </button>
-              <div className="topbar-title">
-                <p className="crumb">
-                  {page.group}
-                  <span aria-hidden="true">/</span>
-                </p>
-                <h1>{page.title}</h1>
-                <p className="page-desc">{page.description}</p>
-              </div>
-              <div className="topbar-actions">
-                <span className="live" title="Alerts and agent results refresh on their own">
-                  <span className="live-dot" aria-hidden="true" />
-                  Live
-                </span>
-                <ThemeSwitch />
-              </div>
-            </header>
-            {/* "key" makes React start each page fresh, so a page never shows the last one's
+        <FilterProvider>
+          <div className={`app${menuOpen ? " menu-open" : ""}`}>
+            <Sidebar current={page.id} onNavigate={() => setMenuOpen(false)} />
+            <button
+              type="button"
+              className="scrim"
+              aria-label="Close the menu"
+              tabIndex={menuOpen ? 0 : -1}
+              onClick={() => setMenuOpen(false)}
+            />
+            <div className="main">
+              <header className="topbar">
+                <button
+                  type="button"
+                  className="menu-toggle"
+                  aria-expanded={menuOpen}
+                  aria-controls="sidebar"
+                  aria-label={menuOpen ? "Close the menu" : "Open the menu"}
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  <Icon name="menu" />
+                </button>
+                <div className="topbar-title">
+                  <p className="crumb">
+                    {page.group}
+                    <span aria-hidden="true">/</span>
+                  </p>
+                  <h1>{page.title}</h1>
+                  <p className="page-desc">{page.description}</p>
+                </div>
+                <div className="topbar-actions">
+                  <span className="live" title="Alerts and agent results refresh on their own">
+                    <span className="live-dot" aria-hidden="true" />
+                    Live
+                  </span>
+                  <ThemeSwitch />
+                </div>
+              </header>
+              {/* "key" makes React start each page fresh, so a page never shows the last one's
                 state for a moment. */}
-            <main className="page" key={page.id}>
-              <Content />
-            </main>
+              <main className="page" key={page.id}>
+                <Content />
+              </main>
+            </div>
           </div>
-        </div>
+        </FilterProvider>
       </CaseProvider>
     </NamesProvider>
   );

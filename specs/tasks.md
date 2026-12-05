@@ -927,3 +927,34 @@ first step publishes the weekly history Gold already computes.
   click one.
 - **Done when:** `npm test` passes; `npm run build` succeeds; each sentence's numbers match the
   cards and the chart.
+
+## Phase 24 — Filters and polish: closing the gap with leading dashboards (added after F4)
+
+Phase 23 gave the dashboard trends and insights, but it still shows everything at once. Leading
+dashboards let a manager narrow every chart to one slice with a filter bar at the top, let a
+click on a chart do the same ("drill-down"), and show loading placeholders shaped like the
+content so nothing jumps when data arrives. The first load after the API starts also still
+takes 5 to 6 seconds, because opening a connection to Supabase is slow.
+
+| Step | What it builds |
+|---|---|
+| G1 | a warehouse filter on the overview: every card, insight, chart and list narrows to one warehouse |
+| G2 | loading placeholders shaped like the cards and charts, and a database connection opened when the API starts |
+| G3 | the same filter on the Risks, Losses, Alerts, Patterns and Map pages |
+| G4 | drill-down: clicking a warehouse in a chart or on the map sets the filter |
+
+### G1 — A warehouse filter on the overview
+- **Purpose:** let a manager ask "how is Allentown doing?" and have the whole overview answer,
+  instead of reading one warehouse out of company-wide numbers.
+- **Builds:** a filter bar above the cards ("Warehouse: All warehouses", the browser's own
+  drop-down, so it works with the keyboard and on phones), remembered for the tab in
+  sessionStorage. `GET /summary` and `GET /alerts` accept `warehouse_id`; in the summary a
+  transfer route also counts at the warehouse it arrives at, as the Why insight already does.
+  `GET /trend` adds each warehouse's units per week. With a warehouse chosen, the cards, the
+  trend chart, the insights ("Where" is left out, since the place is chosen), the alerts feed,
+  the top risks and the latest cases are all that warehouse's; "Loss by warehouse" keeps every
+  bar and fades the others. Helpers in `src/scope.js` are tested with `npm test`.
+- **You do:** `npm run dev` in `dashboard`, choose a warehouse on the overview, check the cards
+  and insights, then choose "All warehouses" again.
+- **Done when:** the tests pass; `npm run build` succeeds; filtered to Allentown, the trend card
+  shows the same four-week total as the unfiltered "Where" insight ($6,950 against $3,670).

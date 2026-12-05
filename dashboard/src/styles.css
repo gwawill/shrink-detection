@@ -1455,6 +1455,86 @@ a.card:focus-visible .card-arrow {
   }
 }
 
+/* ---- 5e. The overview's filter bar (G1) ---------------------------------------------------- */
+
+/* One row above the cards. The control looks like a quiet pill: its label, then the browser's
+   own drop-down with the chevron drawn in. With a warehouse chosen it turns to the accent, so
+   it is obvious the page shows only part of the data. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding-left: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs);
+  font-size: var(--text-sm);
+}
+
+.filter-label {
+  padding-right: 8px;
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.filter select {
+  height: 100%;
+  padding: 0 28px 0 8px;
+  border: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b6b77' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 10px 6px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+}
+
+.filter select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.filter.is-set {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.filter-clear {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.filter-clear:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+/* Loss by warehouse keeps every bar to compare against, and fades the ones not chosen. */
+.hbar-row {
+  transition: opacity 150ms ease;
+}
+
+.hbar-row.is-dim {
+  opacity: 0.35;
+}
+
 /* ---- 6. Buttons --------------------------------------------------------------------------- */
 
 /* The quiet secondary button, used across the agent and table controls. */
@@ -1487,7 +1567,6 @@ a.card:focus-visible .card-arrow {
 .back {
   margin-bottom: var(--s-4);
 }
-
 
 /* ---- 7. Chips and pills ------------------------------------------------------------------- */
 
@@ -1660,7 +1739,11 @@ a.card:focus-visible .card-arrow {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--signal) 55%, transparent), var(--signal));
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--signal) 55%, transparent),
+    var(--signal)
+  );
 }
 
 /* ---- 8. Tables and their controls --------------------------------------------------------- */
@@ -1707,7 +1790,6 @@ tbody tr:last-child td {
 .muted-cell {
   color: var(--muted);
 }
-
 
 .sort-button {
   display: inline-flex;

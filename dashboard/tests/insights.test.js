@@ -119,3 +119,24 @@ test("buildInsights leaves out what the data cannot support yet", () => {
   const keys = buildInsights({ weeks, findings: [], risks: [] }).map((i) => i.key);
   assert.deepEqual(keys, ["trend", "where"]);
 });
+
+test("filtered to one warehouse, the trend names it and Where is left out (G1)", () => {
+  const day = (i) => new Date(Date.UTC(2025, 0, 1 + 7 * i)).toISOString().slice(0, 10);
+  const weeks = Array.from({ length: 8 }, (_, i) => ({
+    week_start: day(i),
+    loss_value: i < 4 ? 100 : 150,
+    by_warehouse: { W1: i < 4 ? 100 : 150 },
+  }));
+  const insights = buildInsights({
+    weeks,
+    findings: [],
+    risks: [],
+    names: { warehouse: (id) => ({ W1: "Reno" })[id] },
+    warehouse: "W1",
+  });
+  assert.deepEqual(
+    insights.map((i) => i.key),
+    ["trend"],
+  );
+  assert.equal(insights[0].parts[0], "Loss at Reno is up ");
+});

@@ -6,7 +6,12 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { useApi } from "./api";
 
-const NamesContext = createContext({ product: () => null, warehouse: () => null, toId: [] });
+const NamesContext = createContext({
+  product: () => null,
+  warehouse: () => null,
+  warehouseIds: [],
+  toId: [],
+});
 
 export function NamesProvider({ children }) {
   const { data } = useApi("/names");
@@ -22,6 +27,7 @@ export function NamesProvider({ children }) {
     return {
       product: (id) => products[id] ?? null,
       warehouse: (id) => warehouses[id] ?? null,
+      warehouseIds: Object.keys(warehouses), // G1: the choices in the warehouse filter
       toId,
     };
   }, [data]);

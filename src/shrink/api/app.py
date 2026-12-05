@@ -13,7 +13,7 @@ from functools import cache
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import Engine, case, func, select
+from sqlalchemy import Engine, case, func, select, true
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from shrink.api.map_data import map_routes, map_warehouses
@@ -184,18 +184,37 @@ def create_app(
         return rows(query.order_by(RiskScore.risk_rank).limit(limit))
 
     @app.get("/alerts", response_model=list[AlertOut], tags=["live"])
-    def alerts(limit: int = Query(50, ge=1, le=500)):
-        """Live alerts from the stream, newest first."""
-        query = select(Alert.__table__).order_by(Alert.created_at.desc(), Alert.alert_id.desc())
+    def alerts(warehouse_id: str | None = None, limit: int = Query(50, ge=1, le=500)):
+        """Live alerts from the stream, newest first; only one warehouse's if given (G1)."""
+        query = select(Alert.__table__)
+        if warehouse_id:
+            query = query.where(Alert.warehouse_id == warehouse_id)
+        query = query.order_by(Alert.created_at.desc(), Alert.alert_id.desc())
         return rows(query.limit(limit))
 
     @app.get("/summary", response_model=SummaryOut, tags=["status"])
-    def summary():
-        """Headline numbers for the top of the dashboard."""
-        with reader().connect() as connection:  # F3: one connection for all five queries
-            return _summary(connection)
+    def summary(warehouse_id: str | None = None):
+        """Headline numbers for the top of the dashboard; one warehouse's only, if given (G1).
 
-    def _summary(connection):
+        A finding belongs to the warehouse in its `warehouse_id`. A transfer route also belongs
+        to the warehouse it arrives at (`to_warehouse_id`), because stock that arrives short is
+        that warehouse's problem too; the overview's "Why" insight (F4) counts routes the same
+        way. With no warehouse, every finding counts once, as before."""
+        with reader().connect() as connection:  # F3: one connection for all five queries
+            return _summary(connection, warehouse_id)
+
+    def _summary(connection, warehouse_id=None):
+        # A "where" clause that keeps one warehouse's rows, or everything when none is given.
+        def only(column):
+            return column == warehouse_id if warehouse_id else true()
+
+        def at_warehouse():
+            if not warehouse_id:
+                return true()
+            return (Finding.warehouse_id == warehouse_id) | (
+                Finding.to_warehouse_id == warehouse_id
+            )
+
         patterns = rows(
             select(
                 Finding.pattern,
@@ -203,16 +222,24 @@ def create_app(
                 func.coalesce(func.sum(Finding.units), 0).label("units"),
                 func.coalesce(func.sum(Finding.value), 0.0).label("value"),
             )
-            .where(Finding.level != "product")
+            .where(Finding.level != "product", at_warehouse())
             .group_by(Finding.pattern)
             .order_by(func.sum(Finding.value).desc().nulls_last()),
             connection,
         )
-        total = connection.scalar(select(func.count()).select_from(Finding))
-        alert_count = connection.scalar(select(func.count()).select_from(Alert))
-        latest = connection.scalar(select(func.max(Alert.created_at)))
+        total = connection.scalar(select(func.count()).select_from(Finding).where(at_warehouse()))
+        alert_count = connection.scalar(
+            select(func.count()).select_from(Alert).where(only(Alert.warehouse_id))
+        )
+        latest = connection.scalar(
+            select(func.max(Alert.created_at)).where(only(Alert.warehouse_id))
+        )
         riskiest = rows(
-            select(RiskScore.__table__).order_by(RiskScore.risk_rank).limit(5), connection
+            select(RiskScore.__table__)
+            .where(only(RiskScore.warehouse_id))
+            .order_by(RiskScore.risk_rank)
+            .limit(5),
+            connection,
         )
         return SummaryOut(
             findings=total,
@@ -252,11 +279,13 @@ def create_app(
                     "loss_units": 0,
                     "loss_value": 0.0,
                     "by_warehouse": {},
+                    "units_by_warehouse": {},
                 },
             )
             week["loss_units"] += row["loss_units"] or 0
             week["loss_value"] += row["loss_value"]
             week["by_warehouse"][row["warehouse_id"]] = round(row["loss_value"], 2)
+            week["units_by_warehouse"][row["warehouse_id"]] = row["loss_units"] or 0
         return TrendOut(
             weeks=[
                 TrendWeek(**{**week, "loss_value": round(week["loss_value"], 2)})

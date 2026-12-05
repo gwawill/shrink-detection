@@ -70,6 +70,9 @@ class TrendWeek(BaseModel):
     loss_units: int
     loss_value: float
     by_warehouse: dict[str, float] = Field(description="money lost that week, per warehouse")
+    units_by_warehouse: dict[str, int] = Field(
+        default_factory=dict, description="units missing that week, per warehouse (G1)"
+    )
 
 
 class TrendOut(BaseModel):

@@ -6,6 +6,7 @@
 // last four weeks with the four before them for the same reason.
 import { useMemo } from "react";
 import { useApi } from "./api";
+import { weeksForWarehouse } from "./scope.js";
 
 export const PERIOD_WEEKS = 4;
 const REFRESH_MS = 60000;
@@ -39,13 +40,14 @@ export function periodChange(weeks) {
   };
 }
 
-// The trend, ready to draw: { weeks (with rolling totals), period, loading, error }.
-export function useTrend() {
+// The trend, ready to draw: { weeks (with rolling totals), period, loading, error }. Given a
+// warehouse (G1), every number is that warehouse's alone.
+export function useTrend(warehouseId = null) {
   const { data, error, loading } = useApi("/trend", REFRESH_MS);
   return useMemo(() => {
-    const weeks = withRolling(data?.weeks ?? []);
+    const weeks = withRolling(weeksForWarehouse(data?.weeks ?? [], warehouseId));
     return { weeks, period: periodChange(weeks), loading, error };
-  }, [data, error, loading]);
+  }, [data, error, loading, warehouseId]);
 }
 
 // Round numbers for a chart's value axis: [0, step, 2 step, ...] reaching at least `max`.

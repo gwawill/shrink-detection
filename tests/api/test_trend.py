@@ -47,6 +47,9 @@ def test_each_week_adds_up_the_warehouses_oldest_first():
     assert first["by_warehouse"] == {"W1": 0.0, "W2": 60.25}
     assert (second["loss_units"], second["loss_value"]) == (4, 160.5)
     assert second["by_warehouse"] == {"W1": 120.5, "W2": 40.0}
+    # G1: each warehouse's units too, so a filtered chart can show them.
+    assert first["units_by_warehouse"] == {"W1": 0, "W2": 2}
+    assert second["units_by_warehouse"] == {"W1": 3, "W2": 1}
 
 
 def test_weeks_not_filled_in_yet_are_left_out():

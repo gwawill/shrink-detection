@@ -271,6 +271,46 @@ def test_summary(client):
     assert [r["risk_rank"] for r in body["riskiest"]] == [1, 2, 3, 4, 5]
 
 
+def test_summary_for_one_warehouse(client):
+    """G1: the overview's warehouse filter. Only W5's findings, alerts and risks count."""
+    body = client.get("/summary", params={"warehouse_id": "W5"}).json()
+    assert body["findings"] == 2
+    assert [(p["pattern"], p["value"]) for p in body["patterns"]] == [("one_dock", 31000.0)]
+    assert body["alerts"] == 0
+    assert body["latest_alert_at"] is None
+    assert [r["risk_rank"] for r in body["riskiest"]] == [16, 17, 18, 19, 20]
+
+
+def test_a_transfer_route_counts_at_the_warehouse_it_arrives_at(engine, client):
+    """Stock sent from W2 to W5 arrived short: W5's summary counts it too, and so does W2's."""
+    with engine.begin() as connection:
+        connection.execute(
+            insert(Finding),
+            [
+                finding(
+                    "P-W2-W5-route",
+                    "route",
+                    "transfers_arrive_short",
+                    5000.0,
+                    warehouse_id="W2",
+                    to_warehouse_id="W5",
+                )
+            ],
+        )
+    w5 = client.get("/summary", params={"warehouse_id": "W5"}).json()
+    assert ("transfers_arrive_short", 5000.0) in [
+        (p["pattern"], p["value"]) for p in w5["patterns"]
+    ]
+    assert w5["findings"] == 3
+    w2 = client.get("/summary", params={"warehouse_id": "W2"}).json()
+    assert "transfers_arrive_short" in [p["pattern"] for p in w2["patterns"]]
+
+
+def test_alerts_for_one_warehouse(client):
+    assert len(client.get("/alerts", params={"warehouse_id": "W3"}).json()) == 3
+    assert client.get("/alerts", params={"warehouse_id": "W5"}).json() == []
+
+
 def test_ask_returns_the_answer_with_sources(client):
     body = client.post("/ask", json={"question": "Why is W3 losing stock?"}).json()
     assert body["answer"] == "Likely night theft [1]."

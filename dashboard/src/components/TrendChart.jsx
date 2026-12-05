@@ -8,6 +8,7 @@
 //   lists every week without hovering. The range buttons choose how many weeks to show.
 import { useEffect, useRef, useState } from "react";
 import { formatMoney, formatMoneyShort, formatNumber, formatPercent } from "../format";
+import { useFilter } from "../filter";
 import { useNames } from "../names";
 import { monthLabel, niceTicks, PERIOD_WEEKS, useTrend, weekLabel, weekLabelYear } from "../trend";
 import Panel from "./Panel";
@@ -69,7 +70,8 @@ const HEIGHT = 240;
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 
 export default function LossOverTime({ className }) {
-  const { weeks, loading, error } = useTrend();
+  const { warehouse: chosen } = useFilter(); // G1: one warehouse's weeks, or everyone's
+  const { weeks, loading, error } = useTrend(chosen);
   const [range, setRange] = useState(null); // null = all weeks
   const [view, setView] = useState("chart");
   const shown = range ? weeks.slice(-range) : weeks;
@@ -107,7 +109,7 @@ export default function LossOverTime({ className }) {
           No weekly history yet. It appears after the next publish from Databricks.
         </p>
       ) : view === "chart" ? (
-        <WeekChart weeks={shown} />
+        <WeekChart weeks={shown} filtered={Boolean(chosen)} />
       ) : (
         <WeekTable weeks={shown} />
       )}
@@ -146,7 +148,7 @@ function useWidth() {
   return [box, width];
 }
 
-function WeekChart({ weeks }) {
+function WeekChart({ weeks, filtered }) {
   const [box, width] = useWidth();
   const [active, setActive] = useState(null); // the hovered or focused week's index
   const { warehouse } = useNames();
@@ -271,7 +273,8 @@ function WeekChart({ weeks }) {
               {PERIOD_WEEKS}-week average {formatMoney(hovered.average)}
             </span>
           )}
-          <TopWarehouse week={hovered} warehouse={warehouse} />
+          {/* With one warehouse chosen, "Most at ..." would only repeat its name. */}
+          {!filtered && <TopWarehouse week={hovered} warehouse={warehouse} />}
         </div>
       )}
     </div>
