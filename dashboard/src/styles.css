@@ -740,7 +740,7 @@ details[open] > summary::before {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--s-4);
 }
 
@@ -883,6 +883,10 @@ a.card:hover .card-arrow {
 
 .span-8 {
   grid-column: span 8;
+}
+
+.span-12 {
+  grid-column: 1 / -1;
 }
 
 /* Loss by warehouse: horizontal bars split by pattern. Bars are at most 20 px thick, square
@@ -1164,6 +1168,210 @@ a.card:hover .card-arrow {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* ---- 5c. Trends (F2): sparklines, change badges and the loss-over-time chart ------------- */
+
+/* Text only screen readers hear. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A card's value with its change badge on the same line. */
+.card-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s-2) var(--s-3);
+}
+
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.delta > span[aria-hidden] {
+  font-size: 0.7em;
+}
+
+.delta-bad {
+  background: var(--signal-soft);
+  color: var(--signal);
+}
+
+.delta-good {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.delta-flat {
+  background: var(--surface-sunken);
+  color: var(--muted);
+}
+
+/* A small line with a soft fill under it. It stretches to the card's width. */
+.sparkline {
+  position: relative;
+  display: block;
+  height: 40px;
+  margin: var(--s-1) 0 0;
+}
+
+.sparkline svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sparkline-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sparkline-area {
+  fill: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.sparkline-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--surface);
+  transform: translate(-50%, -50%);
+}
+
+/* Two small switches side by side in a panel's header. */
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.trend-chart {
+  position: relative;
+  min-height: 270px;
+}
+
+.trend-chart svg {
+  display: block;
+  overflow: visible;
+}
+
+/* The legend's keys: a grey bar, a dark bar, and a line. */
+.trend-legend li::before {
+  background: var(--trend-bar);
+}
+
+.trend-legend .legend-bar-strong::before {
+  background: var(--trend-bar-strong);
+}
+
+.trend-legend .legend-line::before {
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text);
+}
+
+.trend-chart,
+.trend-legend {
+  --trend-bar: color-mix(in srgb, var(--text) 16%, transparent);
+  --trend-bar-strong: color-mix(in srgb, var(--text) 62%, transparent);
+}
+
+.trend-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.trend-axis {
+  fill: var(--faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-bar {
+  fill: var(--trend-bar);
+  transition: opacity var(--fast) var(--ease);
+}
+
+.trend-bar.is-latest {
+  fill: var(--trend-bar-strong);
+}
+
+.trend-bar.is-dim {
+  opacity: 0.45;
+}
+
+.trend-line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.trend-point {
+  fill: var(--text);
+  stroke: var(--surface);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.trend-crosshair {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.trend-hit {
+  fill: transparent;
+  cursor: default;
+  outline: none;
+}
+
+.trend-tip {
+  top: 34px;
+  transform: none;
+}
+
+.trend-tip.is-left {
+  transform: translateX(-100%);
+}
+
+.chart-tip-label {
+  color: var(--muted);
+}
+
+.chart-tip-value {
+  font-size: var(--text-md) !important;
+}
+
+.chart-tip-sub {
+  color: var(--text-2);
+}
+
+.trend-table {
+  max-height: 300px;
 }
 
 /* ---- 6. Buttons --------------------------------------------------------------------------- */
@@ -3132,6 +3340,13 @@ tr.is-selected td:first-child {
 }
 
 /* ---- 16. Smaller screens ------------------------------------------------------------------ */
+
+/* Five cards need room: three to a row on medium screens. */
+@media (max-width: 1400px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 
 @media (max-width: 1180px) {
   .cards {

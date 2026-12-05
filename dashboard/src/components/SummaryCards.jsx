@@ -6,6 +6,11 @@
 // the split of the money lost between the patterns. Since E2 the last card counts the agents'
 // case files, and the pattern count moved into the first card's note.
 //
+// Since F2 the first card shows the trend: the money lost in the last four weeks, its change
+// against the four weeks before, and a sparkline of that four-week total over the history
+// (from /trend). The all-time card next to it counts only the losses the patterns explain, so
+// it is named that way.
+//
 // The numbers come from /summary, and the case count from /cases. They count up once when they
 // first appear (unless the computer asks for less motion).
 import { useContext, useEffect, useRef, useState } from "react";
@@ -22,6 +27,8 @@ import {
   patternLabel,
 } from "../format";
 import { useNames } from "../names";
+import { PERIOD_WEEKS, useTrend } from "../trend";
+import { Delta, Sparkline } from "./TrendChart";
 
 const COUNT_UP_MS = 900;
 const RECENT_ALERT_MINUTES = 60; // an alert newer than this makes the card's dot pulse
@@ -30,6 +37,7 @@ export default function SummaryCards() {
   const { data, error } = useApi("/summary", 15000);
   const { product, warehouse } = useNames(); // before any early return: hooks always run
   const { cases } = useContext(CaseContext); // E2: the agents' case files, for the last card
+  const trend = useTrend(); // F2: losses week by week
   if (error) return <p className="error">Could not reach the API: {error}</p>;
   if (!data) return <CardsLoading />;
 
@@ -45,11 +53,13 @@ export default function SummaryCards() {
 
   return (
     <div className="cards">
+      <TrendCard trend={trend} />
+
       <Card
         kind="loss"
-        href="#losses"
-        cta="See the products"
-        label="Stock lost"
+        href="#patterns"
+        cta="See the patterns"
+        label="Explained by patterns"
         value={<CountUp value={lost} format={formatMoney} />}
         note={`${formatNumber(units)} units · ${patterns.length} loss patterns`}
       >
@@ -119,6 +129,43 @@ function Card({ kind, href, cta, label, value, valueIsText, note, children }) {
   );
 }
 
+// F2: the last four weeks' loss, its change, and how the four-week total moved over time.
+function TrendCard({ trend }) {
+  const { weeks, period } = trend;
+  if (!weeks.length) {
+    return (
+      <Card
+        kind="trend"
+        href="#losses"
+        cta="See the products"
+        label={`Lost, last ${PERIOD_WEEKS} weeks`}
+        value="–"
+        note={trend.loading ? "Loading the weekly history…" : "No weekly history published yet"}
+      />
+    );
+  }
+  return (
+    <Card
+      kind="trend"
+      href="#losses"
+      cta="See the products"
+      label={`Lost, last ${PERIOD_WEEKS} weeks`}
+      value={
+        <span className="card-figure">
+          <CountUp value={period.last} format={formatMoney} />
+          <Delta change={period.change} />
+        </span>
+      }
+      note={`vs ${formatMoney(period.previous)} the ${PERIOD_WEEKS} weeks before`}
+    >
+      <Sparkline
+        values={weeks.map((w) => w.rolling)}
+        label={`Four-week loss over the last ${weeks.length} weeks`}
+      />
+    </Card>
+  );
+}
+
 // A thin bar split into each pattern's share of the money lost; hover a part for its amount.
 function ShareBar({ patterns, total }) {
   if (!total) return null;
@@ -185,7 +232,7 @@ function CountUp({ value, format }) {
 function CardsLoading() {
   return (
     <div className="cards" aria-label="Loading">
-      {[0, 1, 2, 3].map((i) => (
+      {[0, 1, 2, 3, 4].map((i) => (
         <div className="card card-loading" key={i}>
           <span className="skeleton skeleton-dark" style={{ width: "40%" }} />
           <span className="skeleton skeleton-dark skeleton-big" style={{ width: "70%" }} />

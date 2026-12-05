@@ -878,3 +878,18 @@ first step publishes the weekly history Gold already computes.
 - **You do:** `uv run alembic upgrade head`, run `06_publish` in Databricks, then open
   `http://localhost:8000/trend`.
 - **Done when:** the tests pass; `/trend` lists about 25 weeks with money lost.
+
+### F2 — The overview around trends
+- **Purpose:** let a manager see at a glance whether loss is rising or falling, not just how
+  big it is.
+- **Builds:** a first card "Lost, last 4 weeks" with the change against the four weeks before
+  (an arrow and a colour: up is bad) and a sparkline of the rolling four-week total. The
+  all-time card is renamed "Explained by patterns", because it counts only the losses the
+  patterns explain. A full-width "Loss over time" chart: one bar per week (the last four darker)
+  and a line for the four-week average on one money axis, a crosshair and tooltip per week
+  (money, units, average, and the warehouse that lost most), range buttons (8 weeks, 12 weeks,
+  all) and a table view. Five cards per row on wide screens, three on medium ones.
+- **You do:** `npm run dev` in `dashboard`, open the overview, hover the weeks, try the range
+  buttons and the table view, in light and dark mode.
+- **Done when:** `npm run build` succeeds; the card's four-week total matches the chart's last
+  four bars.

@@ -1,10 +1,9 @@
 // The overview page (E2): the headline numbers, then a grid that answers "where should I look
 // first?" on one screen. Each panel is a short preview with a link to its full page.
 //
+//   Loss over time (F2: weekly bars and a four-week average, full width)
 //   Loss by warehouse (a chart)      | Live alerts (the newest few)
 //   Top risks, next 30 days          | Latest agent cases
-//
-// Everything comes from endpoints the dashboard already used; nothing new is asked of the API.
 import { useContext, useMemo, useRef, useState } from "react";
 import { useApi } from "../api";
 import { CaseContext } from "../cases";
@@ -24,6 +23,7 @@ import { whatHappened } from "./AlertsTable";
 import Panel, { PanelLink } from "./Panel";
 import { ConfidencePill, PatternChip } from "./RunDetail";
 import SummaryCards from "./SummaryCards";
+import LossOverTime from "./TrendChart";
 
 const PREVIEW_ROWS = 6;
 const FEED_ROWS = 5;
@@ -33,6 +33,7 @@ export default function Overview() {
     <>
       <SummaryCards />
       <div className="overview-grid">
+        <LossOverTime className="span-12" />
         <LossChart />
         <AlertsFeed />
         <TopRisks />
@@ -54,7 +55,9 @@ function LossChart() {
 
   const rows = useMemo(() => {
     const list = (map?.warehouses ?? []).map((w) => {
-      const parts = lossByPattern((findings ?? []).filter((f) => f.warehouse_id === w.warehouse_id));
+      const parts = lossByPattern(
+        (findings ?? []).filter((f) => f.warehouse_id === w.warehouse_id),
+      );
       return {
         id: w.warehouse_id,
         name: w.name ?? w.warehouse_id,
@@ -65,7 +68,9 @@ function LossChart() {
     });
     return list.sort((a, b) => b.total - a.total);
   }, [map, findings]);
-  const present = PATTERN_ORDER.filter((p) => rows.some((r) => r.parts.some((x) => x.pattern === p)));
+  const present = PATTERN_ORDER.filter((p) =>
+    rows.some((r) => r.parts.some((x) => x.pattern === p)),
+  );
 
   return (
     <Panel
