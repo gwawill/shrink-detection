@@ -46,7 +46,7 @@ export default function ProductFindings() {
 
   return (
     <>
-      <Status loading={loading} error={error}>
+      <Status loading={loading} error={error} shape="table">
         <Toolbar
           table={table}
           placeholder="Search products, warehouses or patterns"

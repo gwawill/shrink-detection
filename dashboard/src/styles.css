@@ -23,6 +23,8 @@
   --surface-2: #fafafb;
   --surface-sunken: #f1f1f3;
   --hover: #f3f3f5;
+  --sk-base: var(--surface-sunken); /* G2: placeholder shapes, and their passing shine */
+  --sk-shine: var(--hover);
 
   /* Text. */
   --text: #0b0b0e;
@@ -117,6 +119,8 @@
   --surface-2: #151518;
   --surface-sunken: #0d0d10;
   --hover: #1a1a1e;
+  --sk-base: #1b1b20; /* lighter than the panels, or the placeholders would vanish */
+  --sk-shine: #26262c;
 
   --text: #f4f4f5;
   --text-2: #babac3;
@@ -326,12 +330,7 @@ details[open] > summary::before {
   height: 12px;
   margin: var(--s-2) 0;
   border-radius: var(--radius-xs);
-  background: linear-gradient(
-    90deg,
-    var(--surface-sunken) 0%,
-    var(--hover) 40%,
-    var(--surface-sunken) 80%
-  );
+  background: linear-gradient(90deg, var(--sk-base) 0%, var(--sk-shine) 40%, var(--sk-base) 80%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -347,6 +346,144 @@ details[open] > summary::before {
   to {
     background-position: -200% 0;
   }
+}
+
+/* G2: placeholders shaped like the content (Skeleton in Panel.jsx). Every piece shares the
+   shimmer above; each shape sets out its pieces at about the real content's size. */
+.sk-line,
+.sk-block,
+.sk-dot,
+.sk-pill {
+  display: block;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--sk-base) 0%, var(--sk-shine) 40%, var(--sk-base) 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.sk-line {
+  height: 10px;
+}
+
+.sk-big {
+  height: 22px;
+}
+
+.sk-faint {
+  opacity: 0.6;
+}
+
+.sk-lines,
+.sk-stack,
+.sk-card,
+.insight.sk {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.sk-stack {
+  flex: 1;
+}
+
+/* A chart: bars standing on a baseline, at the trend chart's height. */
+.sk-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2.5%;
+  height: 264px;
+  padding: 32px 12px 28px 52px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sk-chart .sk-block {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+}
+
+/* Rows: a label and a bar, or a dot, two lines and a pill. */
+.sk-hbars,
+.sk-feed,
+.sk-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-hbars {
+  gap: 16px;
+  padding-top: 36px;
+}
+
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.sk-hbars .sk-block {
+  height: 20px;
+}
+
+.sk-feed .sk-row {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.sk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.sk-pill {
+  width: 40px;
+  height: 18px;
+  border-radius: 999px;
+}
+
+.sk-table .sk-row {
+  justify-content: space-between;
+  height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sk-table .sk-head {
+  height: 32px;
+}
+
+.sk-table .sk-head .sk-line {
+  height: 8px;
+  opacity: 0.6;
+}
+
+/* Pattern cards, three across like the real ones. */
+.sk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--s-4);
+}
+
+.sk-card {
+  height: 220px;
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.sk-card .sk-big {
+  margin: var(--s-2) 0 var(--s-3);
+}
+
+/* The map: one block as tall as the map will be. */
+.sk-map {
+  height: var(--map-height, 520px);
+  border-radius: var(--radius);
+}
+
+/* The insights' placeholder is not a link, so it does not light up on hover. */
+.insight.sk:hover {
+  background: none;
 }
 
 /* ---- 3. The app shell: sidebar, top bar and page ------------------------------------------- */

@@ -12,10 +12,15 @@ import RunDetail, { ConfidencePill, PatternChip } from "./components/RunDetail";
 
 const REFRESH_MS = 10000;
 // Exported so a table can ask "is there a case for this row?" when filtering (D3).
-export const CaseContext = createContext({ caseFor: () => null, cases: [], reload: () => {} });
+export const CaseContext = createContext({
+  caseFor: () => null,
+  cases: [],
+  loading: false,
+  reload: () => {},
+});
 
 export function CaseProvider({ children }) {
-  const { data, reload } = useApi("/cases?limit=500", REFRESH_MS);
+  const { data, loading, reload } = useApi("/cases?limit=500", REFRESH_MS);
 
   // A lookup table, rebuilt only when new data arrives: "risk_score|W3:P153" -> its case.
   // useMemo keeps the same table between renders until `data` changes.
@@ -25,9 +30,10 @@ export function CaseProvider({ children }) {
     return {
       caseFor: (type, id) => byKey.get(`${type}|${id}`) ?? null,
       cases: data ?? [],
+      loading, // G2: true until the first answer, so "No cases yet" is never said too early
       reload,
     };
-  }, [data, reload]);
+  }, [data, loading, reload]);
 
   return <CaseContext.Provider value={value}>{children}</CaseContext.Provider>;
 }

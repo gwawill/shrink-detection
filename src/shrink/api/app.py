@@ -7,7 +7,9 @@ bottom) creates each on first use: the database connection is quick, but the ans
 starter load the embedding model, so that only happens when someone first needs it.
 """
 
+import threading
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from dataclasses import asdict
 from functools import cache
 
@@ -41,6 +43,7 @@ from shrink.api.schemas import (
     TrendWeek,
 )
 from shrink.brand import Brand, load_brand
+from shrink.db.connection import warm_up
 from shrink.db.models import (
     AgentRun,
     AgentStep,
@@ -65,6 +68,14 @@ LEVEL_ORDER = case(
 # address call an API on another when the API allows it (CORS).
 DASHBOARD_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
+# G2: the API keeps this many database connections open, which is SQLAlchemy's usual number,
+# and may open a few more for a moment when busy. Supabase's session pooler refuses a 16th
+# connection from all our programs together ("max clients reached"), and the alert consumer,
+# the agents and the Databricks publish need some too, so the API stays at 10 at most.
+POOL_SIZE = 5
+POOL_OVERFLOW = 5
+CONNECT_TIMEOUT_S = 10
+
 
 def create_app(
     get_engine: Callable[[], Engine],
@@ -72,12 +83,31 @@ def create_app(
     get_investigations: Callable[[], object] | None = None,
     get_discoveries: Callable[[], object] | None = None,
     get_brand: Callable[[], Brand] = load_brand,
+    warm_connections: int = 0,
 ) -> FastAPI:
     """`get_engine()` returns the database engine; `get_answerer()` returns a function that
     turns a question into an `Answer`; `get_investigations()` returns a ManualInvestigations
     (T34) and `get_discoveries()` a ManualDiscoveries (T39); `get_brand()` returns the brand
-    (T42). All are called when needed, not at start-up."""
+    (T42). All are called when needed, not at start-up.
+
+    G2: with `warm_connections`, the API opens that many database connections in the
+    background as it starts, so the dashboard's first page load does not wait for them. It
+    does not delay the start: requests are answered straight away, as before."""
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # A "lifespan" runs code when the API starts (before `yield`) and stops (after it).
+        if warm_connections:
+            app.state.warm_up = threading.Thread(
+                target=lambda: warm_up(get_engine(), warm_connections),
+                name="warm-up",
+                daemon=True,  # never keeps the API from shutting down
+            )
+            app.state.warm_up.start()
+        yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Shrink Detection API",
         description="Where stock is lost, how, where it will be lost next, live alerts, and "
         "answers to questions in plain English.",
@@ -487,7 +517,13 @@ def _engine() -> Engine:
     from shrink.db.connection import make_engine
 
     load_dotenv()
-    return make_engine()
+    # G2: give up on a new connection after 10 seconds. Without a limit, a request waits
+    # forever when Supabase is full, and enough waiting requests freeze the whole API.
+    return make_engine(
+        pool_size=POOL_SIZE,
+        max_overflow=POOL_OVERFLOW,
+        connect_args={"connect_timeout": CONNECT_TIMEOUT_S},
+    )
 
 
 @cache
@@ -516,4 +552,4 @@ def _discoveries():
     return ManualDiscoveries(_engine(), DatabricksToolChat, SqlRunner)
 
 
-app = create_app(_engine, _answerer, _investigations, _discoveries)
+app = create_app(_engine, _answerer, _investigations, _discoveries, warm_connections=POOL_SIZE)

@@ -16,7 +16,7 @@ export default function PatternFindings() {
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 
   return (
-    <Status loading={loading} error={error}>
+    <Status loading={loading} error={error} shape="cards">
       <div className="pattern-grid">
         {patterns.map((f) => (
           <article className="pattern" data-pattern={f.pattern} key={f.finding_id}>

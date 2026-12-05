@@ -64,7 +64,7 @@ export default function AgentsTab() {
         </button>
       </div>
       {message && <p className="agent-message">{message}</p>}
-      <Status loading={loading} error={error}>
+      <Status loading={loading} error={error} shape="table">
         {table.total === 0 ? (
           <p className="muted">
             No agent runs yet. They appear after the daily Job, or when the live watcher picks up an

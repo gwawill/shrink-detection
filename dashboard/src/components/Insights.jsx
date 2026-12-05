@@ -13,8 +13,8 @@ import { useTrend } from "../trend";
 
 export default function Insights({ className }) {
   const { warehouse: chosen } = useFilter(); // G1: one warehouse, or null for all
-  const { weeks } = useTrend(chosen);
-  const { data: findings } = useApi("/findings?limit=200");
+  const { weeks, loading: trendLoading } = useTrend(chosen);
+  const { data: findings, loading: findingsLoading } = useApi("/findings?limit=200");
   const { data: risks } = useApi(withWarehouse("/risk-scores?limit=20", chosen));
   const { caseFor } = useContext(CaseContext);
   const { product, warehouse } = useNames();
@@ -30,6 +30,32 @@ export default function Insights({ className }) {
     },
     warehouse: chosen,
   });
+  // G2: while the data arrives, four placeholder sentences hold the strip's place, so the
+  // chart below does not jump down when the insights appear.
+  if ((trendLoading && !weeks.length) || findingsLoading) {
+    return (
+      <section
+        className={`panel insights${className ? ` ${className}` : ""}`}
+        role="status"
+        aria-label="Loading the insights"
+      >
+        <ul className="insight-list">
+          {[0, 1, 2, 3].map((i) => (
+            <li key={i}>
+              <span className="insight sk">
+                <span className="sk-line" style={{ width: 56 }} />
+                <span className="sk-line" style={{ width: "92%" }} />
+                <span className="sk-line" style={{ width: "88%" }} />
+                <span className="sk-line" style={{ width: "60%" }} />
+                <span className="sk-line sk-faint" style={{ width: "84%", marginTop: 8 }} />
+                <span className="sk-line sk-faint" style={{ width: "50%" }} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
   if (!insights.length) return null;
 
   return (

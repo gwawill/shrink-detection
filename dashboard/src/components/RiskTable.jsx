@@ -37,7 +37,7 @@ export default function RiskTable() {
 
   return (
     <>
-      <Status loading={loading} error={error}>
+      <Status loading={loading} error={error} shape="table">
         <Toolbar table={table} placeholder="Search products or warehouses" noun="products" />
         {table.rows.length === 0 ? (
           <NoMatches table={table} />

@@ -119,7 +119,7 @@ export default function MapSection() {
     // E4: the top bar already names the page, so the map takes the whole panel, with one short
     // line on how to use it.
     <section className="panel map-page">
-      <Status loading={loading} error={error}>
+      <Status loading={loading} error={error} shape="map">
         <div className="map-layout">
           <div className="map-frame">
             <MapContainer

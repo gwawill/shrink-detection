@@ -958,3 +958,19 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
   and insights, then choose "All warehouses" again.
 - **Done when:** the tests pass; `npm run build` succeeds; filtered to Allentown, the trend card
   shows the same four-week total as the unfiltered "Where" insight ($6,950 against $3,670).
+
+### G2 — Loading placeholders, and a warm start
+- **Purpose:** make the dashboard feel solid while it loads: no long wait after the API
+  starts, and no page jumping as panels fill in.
+- **Builds:** the API opens its 5 database connections in the background as it starts (a new
+  connection to Supabase takes about 2 seconds, the very first 5 to 7), so the first page load
+  finds them ready. Its pool stays at 5 kept open plus 5 for busy moments: Supabase's session
+  pooler refuses more than 15 connections from all our programs together, which a test pool
+  of 8 showed. A new connection now gives up after 10 seconds, so a full Supabase returns an
+  error instead of freezing the API. In the dashboard, loading panels show placeholders shaped
+  like their content (chart bars, bar rows, list rows, table rows, pattern cards, the map, the
+  insight sentences) at about its height, with colours that stay visible in dark mode; "Latest
+  agent cases" no longer says "No cases yet" while it loads.
+- **You do:** restart the API, wait a few seconds, open the overview in a fresh browser tab.
+- **Done when:** the tests pass; `npm run build` succeeds; the overview's requests finish in
+  about 5 seconds after a restart, not about 15.

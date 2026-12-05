@@ -41,7 +41,7 @@ export default function AlertsTable() {
 
   return (
     <>
-      <Status loading={loading} error={error}>
+      <Status loading={loading} error={error} shape="table">
         {table.total === 0 ? (
           <p className="muted">No alerts yet. Run the live consumer to score new events.</p>
         ) : (

@@ -83,6 +83,7 @@ export default function LossOverTime({ className }) {
       title="Loss over time"
       subtitle={last ? `Weekly, to ${weekLabelYear(last.week_start)}` : undefined}
       loading={loading && !weeks.length}
+      shape="chart"
       error={error}
       action={
         <div className="panel-actions">

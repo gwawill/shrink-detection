@@ -121,6 +121,7 @@ function LossChart() {
       className="span-8"
       title="Loss by warehouse"
       loading={loading || !map}
+      shape="hbars"
       error={error ?? mapError}
       action={
         <div className="segmented" role="group" aria-label="Show as">
@@ -271,6 +272,7 @@ function AlertsFeed() {
       className="span-4"
       title="Live alerts"
       loading={loading}
+      shape="feed"
       error={error}
       action={<PanelLink href="#alerts">View all</PanelLink>}
     >
@@ -315,6 +317,7 @@ function TopRisks() {
       className="span-7"
       title="Top risks, next 30 days"
       loading={loading}
+      shape="table"
       error={error}
       action={<PanelLink href="#risks">View all</PanelLink>}
     >
@@ -372,7 +375,7 @@ function TopRisks() {
 // ---- Latest agent cases ------------------------------------------------------------------
 
 function LatestCases() {
-  const { cases } = useContext(CaseContext);
+  const { cases, loading } = useContext(CaseContext);
   const { warehouse: chosen } = useFilter();
   const { product, warehouse } = useNames();
   const nameText = useNameText();
@@ -394,6 +397,8 @@ function LatestCases() {
     <Panel
       className="span-5"
       title="Latest agent cases"
+      loading={loading && !cases.length}
+      shape="feed"
       action={<PanelLink href="#agents">View all</PanelLink>}
     >
       {latest.length ? (
