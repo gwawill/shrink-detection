@@ -16,7 +16,7 @@ map; detection, findings and the agents never use it (NFR-21).
 
 from statistics import median
 
-from sqlalchemy import Engine, and_, func, select
+from sqlalchemy import Connection, Engine, and_, func, select
 from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import aliased
 
@@ -26,7 +26,11 @@ from shrink.shared.places import CITY_COORDINATES
 from shrink.shared.road_routes import load_road_routes, road_path
 
 
-def _all(engine: Engine, query) -> list[dict]:
+def _all(engine: Engine | Connection, query) -> list[dict]:
+    """The query's rows as dicts. Given an open connection (F3), it uses that one, so a page's
+    many queries share one connection instead of opening one each."""
+    if isinstance(engine, Connection):
+        return [dict(row) for row in engine.execute(query).mappings()]
     with engine.connect() as connection:
         return [dict(row) for row in connection.execute(query).mappings()]
 

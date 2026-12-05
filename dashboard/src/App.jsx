@@ -36,8 +36,7 @@ const PAGES = [
     group: "Monitor",
     label: "Map",
     title: "Map",
-    description:
-      "Every warehouse by money lost and highest risk, with its transfer routes",
+    description: "Pins by highest risk, halos by money lost, orange routes arriving short",
     icon: "map",
     Content: MapSection,
   },
@@ -46,7 +45,7 @@ const PAGES = [
     group: "Monitor",
     label: "Live alerts",
     title: "Live alerts",
-    description: "Losses that just happened at high-risk products",
+    description: "Short counts and write-offs at products with 80%+ risk, refreshed every 10 s",
     icon: "bell",
     badge: "alerts",
     Content: () => <TablePanel Table={AlertsTable} />,
@@ -56,7 +55,7 @@ const PAGES = [
     group: "Analyse",
     label: "Risks",
     title: "Top risks, next 30 days",
-    description: "The products the risk model expects to lose stock next",
+    description: "Each product's chance of losing 3 or more units in the next 30 days",
     icon: "trend",
     Content: () => <TablePanel Table={RiskTable} />,
   },
@@ -65,8 +64,7 @@ const PAGES = [
     group: "Analyse",
     label: "Patterns",
     title: "How stock is being lost",
-    description:
-      "Past losses grouped into patterns, with what the agent found for each",
+    description: "Past losses grouped into patterns, with what the agent found for each",
     icon: "layers",
     Content: PatternFindings,
   },
@@ -75,8 +73,7 @@ const PAGES = [
     group: "Analyse",
     label: "Losses",
     title: "Where stock is lost",
-    description:
-      "Products whose counts came up short, and the pattern behind each one",
+    description: "Products whose counts came up short, biggest loss first",
     icon: "box",
     Content: () => <TablePanel Table={ProductFindings} />,
   },
@@ -85,7 +82,7 @@ const PAGES = [
     group: "AI",
     label: "Agent activity",
     title: "Agent activity",
-    description: "Every investigation and discovery run, step by step",
+    description: "Every investigation and discovery run, newest first, refreshed every 10 s",
     icon: "spark",
     Content: () => <TablePanel Table={AgentsTab} />,
   },
@@ -139,10 +136,7 @@ export default function App() {
                 <p className="page-desc">{page.description}</p>
               </div>
               <div className="topbar-actions">
-                <span
-                  className="live"
-                  title="Alerts and agent results refresh on their own"
-                >
+                <span className="live" title="Alerts and agent results refresh on their own">
                   <span className="live-dot" aria-hidden="true" />
                   Live
                 </span>
@@ -164,8 +158,7 @@ export default function App() {
 // The page named after the "#" in the address, or the overview. It listens to the browser's
 // "hashchange" event, which fires on every link click and on the back and forward buttons.
 function usePage() {
-  const read = () =>
-    PAGES.find((page) => page.id === window.location.hash.slice(1)) ?? PAGES[0];
+  const read = () => PAGES.find((page) => page.id === window.location.hash.slice(1)) ?? PAGES[0];
   const [page, setPage] = useState(read);
   useEffect(() => {
     const change = () => {
@@ -200,18 +193,14 @@ function Sidebar({ current, onNavigate }) {
                 <Icon name={page.icon} />
                 <span>{page.label}</span>
                 {page.badge && badges[page.badge] > 0 && (
-                  <span className="nav-badge">
-                    {formatNumber(badges[page.badge])}
-                  </span>
+                  <span className="nav-badge">{formatNumber(badges[page.badge])}</span>
                 )}
               </a>
             ))}
           </div>
         ))}
       </nav>
-      <p className="sidebar-foot">
-        Proof of concept · all data is generated for testing
-      </p>
+      <p className="sidebar-foot">Proof of concept · all data is generated for testing</p>
     </aside>
   );
 }
@@ -235,11 +224,7 @@ const THEMES = [
 function ThemeSwitch() {
   const [choice, setChoice] = useTheme();
   return (
-    <div
-      className="segmented theme-switch"
-      role="group"
-      aria-label="Colour theme"
-    >
+    <div className="segmented theme-switch" role="group" aria-label="Colour theme">
       {THEMES.map((theme) => (
         <button
           key={theme.value}

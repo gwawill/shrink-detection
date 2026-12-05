@@ -64,11 +64,6 @@ export default function AgentsTab() {
         </button>
       </div>
       {message && <p className="agent-message">{message}</p>}
-      <p className="tab-intro">
-        The full log of every agent run, newest first, for anyone curious how the agents work. Their
-        results also appear in each risk, alert and loss. Click a run to see every step it took.
-        Refreshes every 10 seconds.
-      </p>
       <Status loading={loading} error={error}>
         {table.total === 0 ? (
           <p className="muted">

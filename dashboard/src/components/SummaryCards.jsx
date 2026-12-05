@@ -105,8 +105,8 @@ export default function SummaryCards() {
   );
 }
 
-// One card: the whole card is a link to its section, with a small call to action at the
-// bottom and an arrow that slides in on hover.
+// One card: the whole card is a link to its page. Since F3 the call to action is a small arrow
+// in the top corner that shows on hover (screen readers still hear the words).
 function Card({ kind, href, cta, label, value, valueIsText, note, children }) {
   return (
     <a className={`card card-${kind}`} href={href}>
@@ -119,12 +119,10 @@ function Card({ kind, href, cta, label, value, valueIsText, note, children }) {
       </span>
       <span className="card-note">{note}</span>
       {children}
-      <span className="card-cta">
-        {cta}
-        <span className="card-arrow" aria-hidden="true">
-          →
-        </span>
+      <span className="card-arrow" aria-hidden="true">
+        ↗
       </span>
+      <span className="sr-only">{cta}</span>
     </a>
   );
 }

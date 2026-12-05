@@ -2,10 +2,11 @@ import { useApi } from "../api";
 import { AgentResult } from "../cases";
 import { findingPlace, formatMoney, formatNumber, patternLabel } from "../format";
 import { useNames, useNameText } from "../names";
-import Panel from "./Panel";
+import { Status } from "./Panel";
 
 // How stock is being lost: one card per pattern finding (T10), biggest loss first, each with
-// the agent's result at the bottom (T33).
+// the agent's result under it (T33). Since F3 the cards sit straight on the page, not inside
+// another box: the page's title already says what they are.
 export default function PatternFindings() {
   const { data, error, loading } = useApi("/findings?limit=200");
   const names = useNames();
@@ -15,12 +16,7 @@ export default function PatternFindings() {
     .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 
   return (
-    <Panel
-      title="How stock is being lost"
-      subtitle="Past losses grouped into patterns by detection, with what the agent found for each"
-      loading={loading}
-      error={error}
-    >
+    <Status loading={loading} error={error}>
       <div className="pattern-grid">
         {patterns.map((f) => (
           <article className="pattern" data-pattern={f.pattern} key={f.finding_id}>
@@ -47,6 +43,6 @@ export default function PatternFindings() {
         ))}
         {patterns.length === 0 && <p className="muted">No patterns found.</p>}
       </div>
-    </Panel>
+    </Status>
   );
 }

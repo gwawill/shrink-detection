@@ -37,11 +37,6 @@ export default function RiskTable() {
 
   return (
     <>
-      <p className="tab-intro">
-        A prediction: the chance that each product loses 3 or more units in the next 30 days
-        {version ? `, from risk model version ${version}` : ""}. Click a product to see what the
-        agent found.
-      </p>
       <Status loading={loading} error={error}>
         <Toolbar table={table} placeholder="Search products or warehouses" noun="products" />
         {table.rows.length === 0 ? (
@@ -73,7 +68,9 @@ export default function RiskTable() {
                     </td>
                     <td>
                       <span className="cell-title">{product(r.product_id) ?? r.product_id}</span>
-                      <span className="cell-sub">{warehouse(r.warehouse_id) ?? r.warehouse_id}</span>
+                      <span className="cell-sub">
+                        {warehouse(r.warehouse_id) ?? r.warehouse_id}
+                      </span>
                     </td>
                     <td>
                       <RiskBar value={r.risk_score} />

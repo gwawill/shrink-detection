@@ -79,11 +79,7 @@ export default function LossOverTime({ className }) {
     <Panel
       className={className}
       title="Loss over time"
-      subtitle={
-        last
-          ? `Money missing at stock counts each week, to the week of ${weekLabelYear(last.week_start)}`
-          : "Money missing at stock counts each week"
-      }
+      subtitle={last ? `Weekly, to ${weekLabelYear(last.week_start)}` : undefined}
       loading={loading && !weeks.length}
       error={error}
       action={

@@ -76,7 +76,6 @@ function LossChart() {
     <Panel
       className="span-8"
       title="Loss by warehouse"
-      subtitle="Money lost at each warehouse, split by the pattern that explains it"
       loading={loading || !map}
       error={error ?? mapError}
       action={
@@ -223,7 +222,6 @@ function AlertsFeed() {
     <Panel
       className="span-4"
       title="Live alerts"
-      subtitle="The newest losses at high-risk products"
       loading={loading}
       error={error}
       action={<PanelLink href="#alerts">View all</PanelLink>}
@@ -265,7 +263,6 @@ function TopRisks() {
     <Panel
       className="span-7"
       title="Top risks, next 30 days"
-      subtitle="The products most likely to lose stock, and what the agent found"
       loading={loading}
       error={error}
       action={<PanelLink href="#risks">View all</PanelLink>}
@@ -344,7 +341,6 @@ function LatestCases() {
     <Panel
       className="span-5"
       title="Latest agent cases"
-      subtitle="What the investigators concluded most recently"
       action={<PanelLink href="#agents">View all</PanelLink>}
     >
       {latest.length ? (

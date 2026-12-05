@@ -893,3 +893,21 @@ first step publishes the weekly history Gold already computes.
   buttons and the table view, in light and dark mode.
 - **Done when:** `npm run build` succeeds; the card's four-week total matches the chart's last
   four bars.
+
+### F3 — Quieter, denser and faster
+- **Purpose:** make the dashboard feel like a fast working tool: little explanatory text, more
+  data per screen, and no long grey waits.
+- **Builds:** speed first. Supabase is about 0.3 seconds away, and each read used four round
+  trips (health check, BEGIN, the query, ROLLBACK). Reads now run in autocommit mode, which
+  drops BEGIN and ROLLBACK, and `/map`, `/summary` and `/names` share one connection for all
+  their queries. Writes keep normal transactions. In the dashboard, `useApi` remembers each
+  answer in memory and in sessionStorage, so a revisited or reloaded page paints at once and
+  refreshes in the background; panels asking for the same address at once share one request.
+  Then the look: the intro paragraphs on the table and map pages go (their one useful fact
+  moves to the page description in the top bar), overview panels lose their subtitles, cards
+  lose their "See ..." line for a corner arrow on hover, spacing is tighter, and pattern cards
+  sit straight on the page.
+- **You do:** `npm run dev` in `dashboard`, open each page, then reload one: it should paint at
+  once.
+- **Done when:** the tests pass; `npm run build` succeeds; `/map` answers in about 3 seconds
+  instead of about 11; a reloaded overview shows its numbers within 1.5 seconds.

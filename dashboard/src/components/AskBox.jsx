@@ -63,9 +63,7 @@ export default function AskBox() {
     }
   }
 
-  const cited = answer
-    ? answer.sources.filter((s) => answer.cited.includes(s.number))
-    : [];
+  const cited = answer ? answer.sources.filter((s) => answer.cited.includes(s.number)) : [];
 
   return (
     <section className="ask-page">
@@ -73,17 +71,14 @@ export default function AskBox() {
         <span className="ask-mark" aria-hidden="true" />
         <h2>What do you want to know?</h2>
         <p className="muted">
-          Answers come only from the incident notes and findings, and name their
-          sources.
+          Answers come only from the incident notes and findings, and name their sources.
         </p>
       </div>
       <form className="ask" onSubmit={submit}>
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder={nameText(
-            "e.g. Why are transfers from W1 to W4 arriving short?",
-          )}
+          placeholder={nameText("e.g. Why are transfers from W1 to W4 arriving short?")}
           aria-label="Your question"
           maxLength={500}
         />
@@ -111,31 +106,25 @@ export default function AskBox() {
           <p className="thinking">Reading the notes and findings…</p>
           <span className="skeleton" />
           <span className="skeleton" />
-          <p className="muted small">
-            The first question can take about 15 seconds.
-          </p>
+          <p className="muted small">The first question can take about 15 seconds.</p>
         </div>
       )}
       {error && <p className="error">{error}</p>}
       {answer && !busy && (
         <div className={`answer${answer.dont_know ? " answer-unknown" : ""}`}>
           <div className="answer-head">
-            <span className="answer-label">
-              {answer.dont_know ? "No answer" : "AI answer"}
-            </span>
+            <span className="answer-label">{answer.dont_know ? "No answer" : "AI answer"}</span>
             {!answer.dont_know && cited.length > 0 && (
               <span className="answer-grounded">
                 Grounded in {cited.length} source{cited.length === 1 ? "" : "s"}
               </span>
             )}
           </div>
-          <p className="answer-text">
-            {withCitations(nameText(answer.answer))}
-          </p>
+          <p className="answer-text">{withCitations(nameText(answer.answer))}</p>
           {answer.dont_know && (
             <p className="muted small">
-              The answer step only uses the notes and findings it finds, so it
-              says so rather than guess. Try naming a warehouse or a product.
+              The answer step only uses the notes and findings it finds, so it says so rather than
+              guess. Try naming a warehouse or a product.
             </p>
           )}
           {cited.length > 0 && (

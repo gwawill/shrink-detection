@@ -87,9 +87,19 @@ def create_app(
         CORSMiddleware, allow_origins=DASHBOARD_ORIGINS, allow_methods=["*"], allow_headers=["*"]
     )
 
-    def rows(query) -> list[dict]:
-        with get_engine().connect() as connection:
+    # F3: reads use the engine in "autocommit" mode. Supabase is about 0.3 seconds away, and a
+    # normal connection wraps each query in BEGIN ... ROLLBACK: two extra round trips for
+    # nothing, since these queries only read. Autocommit runs the query on its own, which
+    # halves the time of every read. Writes (starting an investigation) keep the plain engine,
+    # where "all or nothing" transactions matter.
+    def reader() -> Engine:
+        return get_engine().execution_options(isolation_level="AUTOCOMMIT")
+
+    def rows(query, connection=None) -> list[dict]:
+        if connection is not None:
             return [dict(row) for row in connection.execute(query).mappings()]
+        with reader().connect() as own:
+            return [dict(row) for row in own.execute(query).mappings()]
 
     @app.get("/health", tags=["status"])
     def health() -> dict:
@@ -108,10 +118,14 @@ def create_app(
     def names():
         """Every product's and warehouse's name, by id (T45). The dashboard loads this once and
         shows names next to ids. Empty until the publish step has copied the names."""
-        products = rows(
-            select(Product.product_id, Product.name, Product.category, Product.style_code)
-        )
-        warehouses = rows(select(Warehouse.warehouse_id, Warehouse.name, Warehouse.city))
+        with reader().connect() as connection:  # F3: one connection for both queries
+            products = rows(
+                select(Product.product_id, Product.name, Product.category, Product.style_code),
+                connection,
+            )
+            warehouses = rows(
+                select(Warehouse.warehouse_id, Warehouse.name, Warehouse.city), connection
+            )
         return NamesOut(
             products={p.pop("product_id"): p for p in products},
             warehouses={w.pop("warehouse_id"): w for w in warehouses},
@@ -121,7 +135,11 @@ def create_app(
     def map_view():
         """Everything the dashboard's map needs (T52): each warehouse's place, losses, patterns,
         alerts and top risk, and each transfer route, with the ones that arrive short."""
-        engine = get_engine()
+        # F3: one connection for all of the map's queries, so the health check runs once.
+        with reader().connect() as connection:
+            return _map(connection)
+
+    def _map(engine):
         warehouses = map_warehouses(engine)
         # T61: each route follows real roads between the two warehouses' map locations.
         locations = {
@@ -174,6 +192,10 @@ def create_app(
     @app.get("/summary", response_model=SummaryOut, tags=["status"])
     def summary():
         """Headline numbers for the top of the dashboard."""
+        with reader().connect() as connection:  # F3: one connection for all five queries
+            return _summary(connection)
+
+    def _summary(connection):
         patterns = rows(
             select(
                 Finding.pattern,
@@ -183,13 +205,15 @@ def create_app(
             )
             .where(Finding.level != "product")
             .group_by(Finding.pattern)
-            .order_by(func.sum(Finding.value).desc().nulls_last())
+            .order_by(func.sum(Finding.value).desc().nulls_last()),
+            connection,
         )
-        with get_engine().connect() as connection:
-            total = connection.scalar(select(func.count()).select_from(Finding))
-            alert_count = connection.scalar(select(func.count()).select_from(Alert))
-            latest = connection.scalar(select(func.max(Alert.created_at)))
-        riskiest = rows(select(RiskScore.__table__).order_by(RiskScore.risk_rank).limit(5))
+        total = connection.scalar(select(func.count()).select_from(Finding))
+        alert_count = connection.scalar(select(func.count()).select_from(Alert))
+        latest = connection.scalar(select(func.max(Alert.created_at)))
+        riskiest = rows(
+            select(RiskScore.__table__).order_by(RiskScore.risk_rank).limit(5), connection
+        )
         return SummaryOut(
             findings=total,
             patterns=[PatternTotal(**p) for p in patterns],

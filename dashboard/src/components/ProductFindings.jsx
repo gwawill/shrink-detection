@@ -46,10 +46,6 @@ export default function ProductFindings() {
 
   return (
     <>
-      <p className="tab-intro">
-        Past losses: products whose stock counts came up short, with the pattern that explains
-        each one, biggest loss first. Click a product for the details and what the agent found.
-      </p>
       <Status loading={loading} error={error}>
         <Toolbar
           table={table}
@@ -87,7 +83,9 @@ export default function ProductFindings() {
                   >
                     <td>
                       <span className="cell-title">{product(f.product_id) ?? f.product_id}</span>
-                      <span className="cell-sub">{warehouse(f.warehouse_id) ?? f.warehouse_id}</span>
+                      <span className="cell-sub">
+                        {warehouse(f.warehouse_id) ?? f.warehouse_id}
+                      </span>
                     </td>
                     <td className="hide-sm">
                       <PatternChip pattern={f.pattern} />
@@ -117,8 +115,7 @@ export default function ProductFindings() {
             <div className="drawer-figure">
               <span className="drawer-figure-value">{formatMoney(shown.value)}</span>
               <span className="drawer-figure-label">
-                lost in {formatNumber(shown.events)} short counts, {formatNumber(shown.units)}{" "}
-                units
+                lost in {formatNumber(shown.events)} short counts, {formatNumber(shown.units)} units
               </span>
             </div>
             <Facts

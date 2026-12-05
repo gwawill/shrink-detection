@@ -40,16 +40,68 @@ export function askQuestion(question) {
   return request("/ask", { method: "POST", body: JSON.stringify({ question }) });
 }
 
+// F3: answers are remembered, so a page shows what it last saw at once and refreshes it in the
+// background ("stale while revalidate"). They are kept in memory and in sessionStorage (the
+// browser's storage for this tab, emptied when the tab closes), so even a page reload paints
+// straight away. Panels that ask for the same address at the same moment share one request.
+const STORE_PREFIX = "api:v1:";
+const remembered = new Map();
+const inFlight = new Map();
+
+function cached(path) {
+  if (remembered.has(path)) return remembered.get(path);
+  try {
+    const stored = sessionStorage.getItem(STORE_PREFIX + path);
+    if (stored) {
+      const value = JSON.parse(stored);
+      remembered.set(path, value);
+      return value;
+    }
+  } catch {
+    // Storage blocked or broken: just fetch.
+  }
+  return undefined;
+}
+
+function remember(path, value) {
+  remembered.set(path, value);
+  try {
+    sessionStorage.setItem(STORE_PREFIX + path, JSON.stringify(value));
+  } catch {
+    // Full or blocked: the memory copy still works for this visit.
+  }
+}
+
+// One request per address at a time; everyone waiting gets the same answer.
+function fetchShared(path) {
+  if (!inFlight.has(path)) {
+    const promise = request(path)
+      .then((value) => {
+        remember(path, value);
+        return value;
+      })
+      .finally(() => inFlight.delete(path));
+    inFlight.set(path, promise);
+  }
+  return inFlight.get(path);
+}
+
 // A React "hook": fetches `path` when the component appears, and again every `refreshMs`
-// milliseconds if given. Returns { data, error, loading, reload }.
+// milliseconds if given. Returns { data, error, loading, reload }. Since F3 it starts with the
+// remembered answer, if there is one, so `loading` is only true the very first time.
 export function useApi(path, refreshMs = null) {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => cached(path) ?? null);
   const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => cached(path) === undefined);
 
   const reload = useCallback(async () => {
+    const known = cached(path);
+    if (known !== undefined) {
+      setData(known);
+      setLoading(false);
+    }
     try {
-      setData(await request(path));
+      setData(await fetchShared(path));
       setError(null);
     } catch (err) {
       setError(err.message);

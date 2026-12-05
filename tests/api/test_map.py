@@ -135,7 +135,9 @@ def client():
                 transfer_leg("E6", "T3", "transferred_in", "W1"),
             ],
         )
-    return TestClient(create_app(lambda: engine, lambda: None))
+    test_client = TestClient(create_app(lambda: engine, lambda: None))
+    test_client.engine = engine  # F3: lets a test watch the connections
+    return test_client
 
 
 def test_each_warehouse_has_its_place_and_totals(client):
@@ -354,3 +356,17 @@ def test_one_site_alone_gets_no_reading():
     warehouses = [{"warehouse_id": "W1", "city": "A", "loss_per_1000_visits": 5.0}]
     _add_area_crime(warehouses, crime)
     assert warehouses[0]["area_reading"] is None
+
+
+def test_the_map_and_the_summary_each_use_one_connection(client):
+    """F3: Supabase is far away, so each new connection costs a health check. A page's queries
+    share one connection: the map's nine queries and the summary's five each check out one."""
+    from sqlalchemy import event
+
+    engine = client.engine
+    checkouts = []
+    event.listen(engine, "checkout", lambda *args: checkouts.append(1))
+    for path in ("/map", "/summary"):
+        checkouts.clear()
+        assert client.get(path).status_code == 200
+        assert len(checkouts) == 1, path

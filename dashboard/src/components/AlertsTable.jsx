@@ -41,11 +41,6 @@ export default function AlertsTable() {
 
   return (
     <>
-      <p className="tab-intro">
-        Losses that just happened: short counts and write-offs at products whose risk is 80% or
-        more. Click an alert to see whether the agent found it part of a pattern. Refreshes every
-        10 seconds.
-      </p>
       <Status loading={loading} error={error}>
         {table.total === 0 ? (
           <p className="muted">No alerts yet. Run the live consumer to score new events.</p>
@@ -79,13 +74,18 @@ export default function AlertsTable() {
                         {...rowProps(selected === a.alert_id, () => setSelected(a.alert_id))}
                       >
                         <td>
-                          <span className="cell-title">{product(a.product_id) ?? a.product_id}</span>
+                          <span className="cell-title">
+                            {product(a.product_id) ?? a.product_id}
+                          </span>
                           <span className="cell-sub">
                             {warehouse(a.warehouse_id) ?? a.warehouse_id}
                           </span>
                         </td>
                         <td className="nowrap hide-sm">{whatHappened(a)}</td>
-                        <td className="nowrap muted-cell hide-sm" title={formatDateTime(a.created_at)}>
+                        <td
+                          className="nowrap muted-cell hide-sm"
+                          title={formatDateTime(a.created_at)}
+                        >
                           {formatAgo(a.created_at)}
                         </td>
                         <td className="right">
