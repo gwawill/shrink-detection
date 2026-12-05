@@ -1,6 +1,7 @@
 // The overview page (E2): the headline numbers, then a grid that answers "where should I look
 // first?" on one screen. Each panel is a short preview with a link to its full page.
 //
+//   Insights (F4: what changed, where, why, and the next step, full width)
 //   Loss over time (F2: weekly bars and a four-week average, full width)
 //   Loss by warehouse (a chart)      | Live alerts (the newest few)
 //   Top risks, next 30 days          | Latest agent cases
@@ -22,6 +23,7 @@ import { useNames, useNameText } from "../names";
 import { whatHappened } from "./AlertsTable";
 import Panel, { PanelLink } from "./Panel";
 import { ConfidencePill, PatternChip } from "./RunDetail";
+import Insights from "./Insights";
 import SummaryCards from "./SummaryCards";
 import LossOverTime from "./TrendChart";
 
@@ -33,6 +35,7 @@ export default function Overview() {
     <>
       <SummaryCards />
       <div className="overview-grid">
+        <Insights className="span-12" />
         <LossOverTime className="span-12" />
         <LossChart />
         <AlertsFeed />

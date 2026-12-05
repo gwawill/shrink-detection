@@ -1369,6 +1369,92 @@ a.card:focus-visible .card-arrow {
   max-height: 300px;
 }
 
+/* ---- 5d. Insights (F4): four sentences side by side, split by hairlines ------------------ */
+
+.insights {
+  padding: 0;
+}
+
+.insight-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insight-list li + li {
+  border-left: 1px solid var(--line);
+}
+
+.insight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  height: 100%;
+  padding: var(--s-4) var(--s-5);
+  transition: background var(--fast) var(--ease);
+}
+
+.insight:hover {
+  background: var(--surface-2);
+}
+
+/* The label, with a small mark: warning orange for bad news, green for good, grey otherwise.
+   The sentence says the same in words, so colour is never the only clue. */
+.insight-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.insight-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.insight-label[data-tone="bad"]::before {
+  background: var(--signal);
+}
+
+.insight-label[data-tone="good"]::before {
+  background: var(--success);
+}
+
+.insight-text {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.insight-text strong {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.insight-basis {
+  margin-top: auto;
+  color: var(--faint);
+  font-size: var(--text-2xs);
+}
+
+/* Stacked on narrow screens: hairlines between rows instead of columns. */
+@media (max-width: 900px) {
+  .insight-list li + li {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
 /* ---- 6. Buttons --------------------------------------------------------------------------- */
 
 /* The quiet secondary button, used across the agent and table controls. */

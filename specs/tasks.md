@@ -911,3 +911,19 @@ first step publishes the weekly history Gold already computes.
   once.
 - **Done when:** the tests pass; `npm run build` succeeds; `/map` answers in about 3 seconds
   instead of about 11; a reloaded overview shows its numbers within 1.5 seconds.
+
+### F4 — Insights
+- **Purpose:** tell a manager in four sentences what changed, where, why, and what to do next,
+  so the overview reads as an answer, not only as numbers.
+- **Builds:** an insights strip under the cards with up to four sentences: the trend (last four
+  weeks against the four before), the warehouse that drove the change, the pattern behind most
+  loss there (a transfer route counts at both of its ends; if no pattern touches the warehouse
+  the sentence says so), and how many top risks have no investigation, starting with the
+  riskiest. Each sentence bolds its numbers, says in a footnote what it was computed from, and
+  links to the page with the detail. They are built in `src/insights.js` from data the page
+  already loads, with no AI call, so every figure is exact. `npm test` runs its tests with
+  Node's built-in test runner (no new package).
+- **You do:** `npm test` and `npm run dev` in `dashboard`, then read the overview's insights and
+  click one.
+- **Done when:** `npm test` passes; `npm run build` succeeds; each sentence's numbers match the
+  cards and the chart.

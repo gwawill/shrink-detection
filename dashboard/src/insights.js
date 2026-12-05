@@ -1,0 +1,192 @@
+// The overview's insights (F4): a few plain sentences on what changed and why, each built from
+// numbers the dashboard already has, with the basis it was computed from and a link to the
+// detail. No AI writes them: every figure is exact and they appear as soon as the data does.
+//
+// Plain JavaScript with no React, so `npm test` (Node's built-in test runner) can check them.
+//
+// Each insight is { key, label, tone, parts, basis, href }:
+//   tone   "bad" | "good" | "neutral", shown as a small mark next to the label
+//   parts  the sentence, as strings and { strong: "..." } for the numbers to emphasise
+//   basis  one short line saying what the sentence was computed from
+import { formatMoney, formatPercent, patternLabel } from "./format.js";
+
+const STEADY = 0.05; // a change under 5% is "steady"
+
+const sum = (list, pick) => list.reduce((total, item) => total + pick(item), 0);
+
+// "28 May" from "2025-05-28" (dates are plain days, read as UTC).
+const shortDay = (day) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+
+// The last `period` weeks and the `period` before them, or null if there are not enough weeks.
+export function periods(weeks, period = 4) {
+  if (weeks.length < 2 * period) return null;
+  return { last: weeks.slice(-period), previous: weeks.slice(-2 * period, -period) };
+}
+
+const span = (list) =>
+  `${shortDay(list[0].week_start)}–${shortDay(list[list.length - 1].week_start)}`;
+
+// 1. Trend: is loss rising or falling?
+export function trendInsight(weeks, period = 4) {
+  const p = periods(weeks, period);
+  if (!p) return null;
+  const last = sum(p.last, (w) => w.loss_value);
+  const previous = sum(p.previous, (w) => w.loss_value);
+  if (previous <= 0) return null;
+  const change = (last - previous) / previous;
+  const steady = Math.abs(change) < STEADY;
+  const direction = change > 0 ? "up" : "down";
+  return {
+    key: "trend",
+    label: "Trend",
+    tone: steady ? "neutral" : change > 0 ? "bad" : "good",
+    parts: steady
+      ? [`Loss is steady over the last ${period} weeks at `, { strong: formatMoney(last) }, "."]
+      : [
+          `Loss is ${direction} `,
+          { strong: formatPercent(Math.abs(change)) },
+          ` over the last ${period} weeks: `,
+          { strong: formatMoney(last) },
+          `, against ${formatMoney(previous)} the ${period} weeks before.`,
+        ],
+    basis: `Money missing at stock counts, weeks of ${span(p.last)} against ${span(p.previous)}.`,
+    href: "#overview",
+  };
+}
+
+// Each warehouse's loss in the two periods: [{ id, last, previous, delta }].
+export function warehouseChanges(weeks, period = 4) {
+  const p = periods(weeks, period);
+  if (!p) return [];
+  const ids = [...new Set(weeks.flatMap((w) => Object.keys(w.by_warehouse ?? {})))];
+  return ids.map((id) => {
+    const last = sum(p.last, (w) => w.by_warehouse?.[id] ?? 0);
+    const previous = sum(p.previous, (w) => w.by_warehouse?.[id] ?? 0);
+    return { id, last, previous, delta: last - previous };
+  });
+}
+
+// 2. Where: the warehouse that moved the total most in its direction.
+export function whereInsight(weeks, warehouseName = (id) => id, period = 4) {
+  const changes = warehouseChanges(weeks, period);
+  if (!changes.length) return null;
+  const total = sum(changes, (c) => c.delta);
+  const rising = total >= 0;
+  const driver = [...changes].sort((a, b) => (rising ? b.delta - a.delta : a.delta - b.delta))[0];
+  if (!driver || driver.delta === 0 || (rising ? driver.delta < 0 : driver.delta > 0)) return null;
+  const lastTotal = sum(changes, (c) => c.last);
+  const name = warehouseName(driver.id) ?? driver.id;
+  return {
+    key: "where",
+    label: "Where",
+    tone: rising ? "bad" : "good",
+    driver: driver.id,
+    parts: [
+      { strong: name },
+      rising ? " drove most of the rise: " : " drove most of the fall: ",
+      { strong: `${rising ? "+" : "−"}${formatMoney(Math.abs(driver.delta))}` },
+      ` (${formatMoney(driver.last)} against ${formatMoney(driver.previous)})`,
+      lastTotal > 0 ? `, now ${formatPercent(driver.last / lastTotal)} of all loss.` : ".",
+    ],
+    basis: `Each warehouse's last ${period} weeks against its ${period} weeks before.`,
+    href: "#map",
+  };
+}
+
+// 3. Why: the pattern behind the most loss at that warehouse, from the pattern findings (not
+// product rows). A transfer route belongs to both of its ends, so it counts at either. If no
+// pattern touches the warehouse, the sentence says so, then names the biggest one overall.
+export function whyInsight(findings, warehouseId, warehouseName = (id) => id) {
+  const patterns = (findings ?? []).filter((f) => f.level !== "product" && f.value > 0);
+  if (!patterns.length) return null;
+  const biggest = (list) => [...list].sort((a, b) => b.value - a.value)[0];
+  const base = { key: "why", label: "Why", tone: "neutral", href: "#patterns" };
+  const place = warehouseId ? (warehouseName(warehouseId) ?? warehouseId) : null;
+  const here = warehouseId
+    ? patterns.filter((f) => f.warehouse_id === warehouseId || f.to_warehouse_id === warehouseId)
+    : [];
+
+  if (here.length) {
+    const top = biggest(here);
+    const whole = sum(here, (f) => f.value);
+    const route =
+      top.to_warehouse_id && top.to_warehouse_id === warehouseId
+        ? ` (from ${warehouseName(top.warehouse_id) ?? top.warehouse_id})`
+        : top.to_warehouse_id
+          ? ` (to ${warehouseName(top.to_warehouse_id) ?? top.to_warehouse_id})`
+          : "";
+    return {
+      ...base,
+      parts: [
+        `At ${place}, the pattern behind most loss is `,
+        { strong: patternLabel(top.pattern).toLowerCase() },
+        `${route}: `,
+        { strong: formatMoney(top.value) },
+        here.length > 1 ? `, ${formatPercent(top.value / whole)} of its pattern losses.` : ".",
+      ],
+      basis: `Detection's pattern findings involving ${place}, all time.`,
+    };
+  }
+
+  const top = biggest(patterns);
+  return {
+    ...base,
+    parts: [
+      ...(place ? ["No detected pattern explains ", { strong: place }, "'s loss yet. "] : []),
+      place ? "The biggest pattern overall is " : "The biggest pattern is ",
+      { strong: patternLabel(top.pattern).toLowerCase() },
+      ": ",
+      { strong: formatMoney(top.value) },
+      ".",
+    ],
+    basis: "Detection's pattern findings, all time.",
+  };
+}
+
+// 4. Next step: the top risks nobody has investigated, and the riskiest of them.
+export function nextInsight(risks, investigated, names = {}) {
+  const list = risks ?? [];
+  if (!list.length) return null;
+  const open = list.filter((r) => !investigated(r));
+  const product = names.product ?? ((id) => id);
+  const warehouse = names.warehouse ?? ((id) => id);
+  if (!open.length) {
+    return {
+      key: "next",
+      label: "Next step",
+      tone: "good",
+      parts: [`All top ${list.length} risks have been investigated.`],
+      basis: "The risk model's top products and the agents' case files.",
+      href: "#risks",
+    };
+  }
+  const first = [...open].sort((a, b) => a.risk_rank - b.risk_rank)[0];
+  return {
+    key: "next",
+    label: "Next step",
+    tone: "bad",
+    parts: [
+      { strong: `${open.length} of the top ${list.length}` },
+      " risks have no investigation yet. Start with ",
+      { strong: product(first.product_id) ?? first.product_id },
+      ` at ${warehouse(first.warehouse_id) ?? first.warehouse_id} (${formatPercent(first.risk_score)} risk).`,
+    ],
+    basis: "The risk model's top products and the agents' case files.",
+    href: "#risks",
+  };
+}
+
+// All four, in reading order, leaving out any the data cannot support yet.
+export function buildInsights({ weeks, findings, risks, investigated, names = {}, period = 4 }) {
+  const warehouseName = names.warehouseShort ?? names.warehouse ?? ((id) => id);
+  const where = whereInsight(weeks ?? [], warehouseName, period);
+  return [
+    trendInsight(weeks ?? [], period),
+    where,
+    whyInsight(findings, where?.driver, warehouseName),
+    nextInsight(risks, investigated ?? (() => false), names),
+  ].filter(Boolean);
+}
