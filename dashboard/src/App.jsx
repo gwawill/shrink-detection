@@ -203,10 +203,10 @@ function Sidebar({ current, onNavigate }) {
   );
 }
 
-// A table page: the table in one framed panel.
+// A table page: the table in one framed panel that fills the screen (E3).
 function TablePanel({ Table }) {
   return (
-    <section className="panel">
+    <section className="panel table-page">
       <Table />
     </section>
   );

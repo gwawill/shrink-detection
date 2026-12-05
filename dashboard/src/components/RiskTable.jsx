@@ -1,20 +1,23 @@
-import { Fragment, useContext } from "react";
+import { useContext, useState } from "react";
 import { useApi } from "../api";
-import { AgentResult, CaseContext } from "../cases";
+import { AgentResult, AgentVerdict, CaseContext } from "../cases";
 import { formatPercent } from "../format";
-import { Named, useNames } from "../names";
+import { useNames } from "../names";
+import Drawer, { DrawerSection, Facts, rowProps } from "./Drawer";
 import { Status } from "./Panel";
-import { ShowMore, useFirstRows } from "./ShowMore";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
 
-// Where stock will be lost next: the risk model's top 20 (T11), each with the agent's result
-// underneath (T33). Its own page since E1. Since D3: search by product or warehouse, filter by
-// whether the agent has investigated it, and sort any column.
+// Where stock will be lost next: the risk model's top 20 (T11). Since D3: search by product or
+// warehouse, filter by whether the agent has investigated it, and sort any column. Since E3
+// each product is one line; clicking it opens a side panel with the details and the agent's
+// result (T33), where "Investigate with AI" lives too.
 export default function RiskTable() {
   const { data, error, loading } = useApi("/risk-scores?limit=20");
   const { product, warehouse } = useNames();
   const { caseFor } = useContext(CaseContext);
-  const investigated = (r) => Boolean(caseFor("risk_score", `${r.warehouse_id}:${r.product_id}`));
+  const [selected, setSelected] = useState(null); // "W3:P153" while its panel is open
+  const key = (r) => `${r.warehouse_id}:${r.product_id}`;
+  const investigated = (r) => Boolean(caseFor("risk_score", key(r)));
   const table = useTable(data, {
     searchText: (r) =>
       [product(r.product_id), r.product_id, warehouse(r.warehouse_id), r.warehouse_id].join(" "),
@@ -24,84 +27,108 @@ export default function RiskTable() {
     ],
     sorts: {
       rank: (r) => r.risk_rank,
-      warehouse: (r) => warehouse(r.warehouse_id) ?? r.warehouse_id,
       product: (r) => product(r.product_id) ?? r.product_id,
       risk: (r) => r.risk_score,
     },
     defaultSort: { key: "rank", direction: "asc" },
   });
-  const rows = useFirstRows(table.rows);
   const version = data?.[0]?.model_version;
+  const shown = (data ?? []).find((r) => key(r) === selected);
+
   return (
     <>
       <p className="tab-intro">
         A prediction: the chance that each product loses 3 or more units in the next 30 days
-        {version ? `, from risk model version ${version}` : ""}. Under each one, the agent says
-        whether the evidence backs it up.
+        {version ? `, from risk model version ${version}` : ""}. Click a product to see what the
+        agent found.
       </p>
       <Status loading={loading} error={error}>
         <Toolbar table={table} placeholder="Search products or warehouses" noun="products" />
         {table.rows.length === 0 ? (
           <NoMatches table={table} />
         ) : (
-          <table className="risk-list">
-            <thead>
-              <tr>
-                <SortHeader table={table} column="rank" className="col-rank">
-                  #
-                </SortHeader>
-                <SortHeader table={table} column="warehouse">
-                  Warehouse
-                </SortHeader>
-                <SortHeader table={table} column="product">
-                  Product
-                </SortHeader>
-                <SortHeader table={table} column="risk" className="col-bar">
-                  Risk
-                </SortHeader>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.shown.map((r) => (
-                <Fragment key={`${r.warehouse_id}-${r.product_id}`}>
-                  <tr className="has-agent">
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <SortHeader table={table} column="rank" className="col-rank">
+                    #
+                  </SortHeader>
+                  <SortHeader table={table} column="product">
+                    Product
+                  </SortHeader>
+                  <SortHeader table={table} column="risk" className="col-bar">
+                    Risk
+                  </SortHeader>
+                  <th>Agent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {table.rows.map((r) => (
+                  <tr key={key(r)} {...rowProps(selected === key(r), () => setSelected(key(r)))}>
                     <td>
                       <span className={`rank${r.risk_rank <= 3 ? " rank-top" : ""}`}>
                         {r.risk_rank}
                       </span>
                     </td>
                     <td>
-                      <Named name={warehouse(r.warehouse_id)} id={r.warehouse_id} />
+                      <span className="cell-title">{product(r.product_id) ?? r.product_id}</span>
+                      <span className="cell-sub">{warehouse(r.warehouse_id) ?? r.warehouse_id}</span>
                     </td>
                     <td>
-                      <strong>
-                        <Named name={product(r.product_id)} id={r.product_id} />
-                      </strong>
+                      <RiskBar value={r.risk_score} />
                     </td>
                     <td>
-                      <div className="bar" title={formatPercent(r.risk_score)}>
-                        <div className="bar-track">
-                          <div
-                            className="bar-fill"
-                            style={{ width: formatPercent(r.risk_score) }}
-                          />
-                        </div>
-                        <span>{formatPercent(r.risk_score)}</span>
-                      </div>
+                      <AgentVerdict type="risk_score" id={key(r)} />
                     </td>
                   </tr>
-                  <tr className="agent-row">
-                    <td colSpan={4}>
-                      <AgentResult type="risk_score" id={`${r.warehouse_id}:${r.product_id}`} />
-                    </td>
-                  </tr>
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-        <ShowMore {...rows} />
       </Status>
+      <Drawer
+        open={Boolean(shown)}
+        kicker={shown && `Risk rank #${shown.risk_rank}`}
+        title={shown ? (product(shown.product_id) ?? shown.product_id) : ""}
+        subtitle={shown && (warehouse(shown.warehouse_id) ?? shown.warehouse_id)}
+        onClose={() => setSelected(null)}
+      >
+        {shown && (
+          <>
+            <div className="drawer-figure">
+              <span className="drawer-figure-value risk">{formatPercent(shown.risk_score)}</span>
+              <span className="drawer-figure-label">chance of losing 3+ units in 30 days</span>
+              <RiskBar value={shown.risk_score} bare />
+            </div>
+            <Facts
+              items={[
+                ["Rank", `#${shown.risk_rank}`],
+                ["Product id", shown.product_id],
+                ["Warehouse id", shown.warehouse_id],
+                ["Scored on", shown.snapshot_date],
+                ["Risk model", shown.model_version && `version ${shown.model_version}`],
+              ]}
+            />
+            <DrawerSection title="What the agent found">
+              <AgentResult type="risk_score" id={key(shown)} />
+            </DrawerSection>
+          </>
+        )}
+      </Drawer>
     </>
+  );
+}
+
+// A risk score as a short bar with its percentage; `bare` leaves the number out.
+export function RiskBar({ value, bare = false }) {
+  return (
+    <div className="bar" title={formatPercent(value)}>
+      <span className="bar-track">
+        <span className="bar-fill" style={{ width: formatPercent(value) }} />
+      </span>
+      {!bare && <span>{formatPercent(value)}</span>}
+    </div>
   );
 }

@@ -2,16 +2,16 @@ import { useState } from "react";
 import { postJson, useApi } from "../api";
 import { formatDateTime } from "../format";
 import { useNameText } from "../names";
+import Drawer, { rowProps } from "./Drawer";
 import { Status } from "./Panel";
 import RunDetail, { ConfidencePill, PatternChip, StatusPill, subjectLabel } from "./RunDetail";
-import { ShowMore, useFirstRows } from "./ShowMore";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
 
 const REFRESH_MS = 10000;
 
-// The Agent activity tab (T27, FR-17, renamed in T33): every agent run, newest first. Click a
-// run to see its case file and the timeline of what the agent did. The "Look for new patterns"
-// button (T39) starts the explorer and opens its run. Its own page since E1.
+// The Agent activity page (T27, FR-17, renamed in T33): every agent run, newest first. Click a
+// run to see its case file and the timeline of what the agent did, in a side panel since E3.
+// The "Look for new patterns" button (T39) starts the explorer and opens its run.
 export default function AgentsTab() {
   const [selected, setSelected] = useState(null);
   const [starting, setStarting] = useState(false);
@@ -36,7 +36,8 @@ export default function AgentsTab() {
     },
     defaultSort: { key: "started", direction: "desc" },
   });
-  const rows = useFirstRows(table.rows);
+
+  const shownRun = (data ?? []).find((run) => run.run_id === selected);
 
   async function lookForPatterns() {
     setStarting(true);
@@ -45,10 +46,6 @@ export default function AgentsTab() {
     setStarting(false);
     if (answer.ok) setSelected(answer.body.run_id);
     else setMessage(answer.error);
-  }
-
-  if (selected !== null) {
-    return <RunDetail runId={selected} onBack={() => setSelected(null)} />;
   }
 
   return (
@@ -69,8 +66,8 @@ export default function AgentsTab() {
       {message && <p className="agent-message">{message}</p>}
       <p className="tab-intro">
         The full log of every agent run, newest first, for anyone curious how the agents work. Their
-        results also appear under each risk, alert and pattern. Click a run to see every step it
-        took. Refreshes every 10 seconds.
+        results also appear in each risk, alert and loss. Click a run to see every step it took.
+        Refreshes every 10 seconds.
       </p>
       <Status loading={loading} error={error}>
         {table.total === 0 ? (
@@ -81,53 +78,64 @@ export default function AgentsTab() {
         ) : (
           <>
             <Toolbar table={table} placeholder="Search runs" noun="runs" />
-            {table.rows.length === 0 && <NoMatches table={table} />}
-            <table className="run-list" hidden={table.rows.length === 0}>
-              <thead>
-                <tr>
-                  <SortHeader table={table} column="started">
-                    Started
-                  </SortHeader>
-                  <SortHeader table={table} column="subject">
-                    Investigated
-                  </SortHeader>
-                  <th>Trigger</th>
-                  <th>Status</th>
-                  <th>Pattern</th>
-                  <th>Confidence</th>
-                  <SortHeader table={table} column="steps" className="right">
-                    Steps
-                  </SortHeader>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.shown.map((run) => (
-                  <tr
-                    key={run.run_id}
-                    className="clickable"
-                    tabIndex={0}
-                    onClick={() => setSelected(run.run_id)}
-                    onKeyDown={(event) => event.key === "Enter" && setSelected(run.run_id)}
-                  >
-                    <td>{formatDateTime(run.started_at)}</td>
-                    <td>
-                      <strong>{subjectLabel(run, nameText)}</strong>
-                    </td>
-                    <td className="muted-cell">{run.trigger}</td>
-                    <td>
-                      <StatusPill status={run.status} />
-                    </td>
-                    <td>{run.pattern ? <PatternChip pattern={run.pattern} /> : "–"}</td>
-                    <td>{run.confidence ? <ConfidencePill level={run.confidence} /> : "–"}</td>
-                    <td className="right">{run.tool_calls}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <ShowMore {...rows} />
+            {table.rows.length === 0 ? (
+              <NoMatches table={table} />
+            ) : (
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <SortHeader table={table} column="started">
+                        Started
+                      </SortHeader>
+                      <SortHeader table={table} column="subject">
+                        Investigated
+                      </SortHeader>
+                      <th>Trigger</th>
+                      <th>Status</th>
+                      <th>Pattern</th>
+                      <th>Confidence</th>
+                      <SortHeader table={table} column="steps" className="right">
+                        Steps
+                      </SortHeader>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {table.rows.map((run) => (
+                      <tr
+                        key={run.run_id}
+                        {...rowProps(selected === run.run_id, () => setSelected(run.run_id))}
+                      >
+                        <td className="nowrap muted-cell">{formatDateTime(run.started_at)}</td>
+                        <td>
+                          <span className="cell-title">{subjectLabel(run, nameText)}</span>
+                        </td>
+                        <td className="muted-cell">{run.trigger}</td>
+                        <td>
+                          <StatusPill status={run.status} />
+                        </td>
+                        <td>{run.pattern ? <PatternChip pattern={run.pattern} /> : "–"}</td>
+                        <td>
+                          {run.confidence ? <ConfidencePill level={run.confidence} /> : "–"}
+                        </td>
+                        <td className="right num">{run.tool_calls}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         )}
       </Status>
+      <Drawer
+        open={selected !== null}
+        kicker={selected !== null && `Agent run ${selected}`}
+        title={shownRun ? subjectLabel(shownRun, nameText) : "Agent run"}
+        onClose={() => setSelected(null)}
+      >
+        {selected !== null && <RunDetail key={selected} runId={selected} />}
+      </Drawer>
     </>
   );
 }

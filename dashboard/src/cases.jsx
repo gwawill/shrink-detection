@@ -8,7 +8,7 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import { postJson, useApi } from "./api";
 import { useNameText } from "./names";
-import RunDetail, { ConfidencePill } from "./components/RunDetail";
+import RunDetail, { ConfidencePill, PatternChip } from "./components/RunDetail";
 
 const REFRESH_MS = 10000;
 // Exported so a table can ask "is there a case for this row?" when filtering (D3).
@@ -137,4 +137,13 @@ export function AgentResult({ type, id }) {
       {detail}
     </>
   );
+}
+
+// E3: the agent's verdict in one table cell: the pattern it named, or a quiet "Not
+// investigated". The full result is in the row's side panel.
+export function AgentVerdict({ type, id }) {
+  const { caseFor } = useContext(CaseContext);
+  const found = caseFor(type, id);
+  if (!found) return <span className="cell-sub">Not investigated</span>;
+  return <PatternChip pattern={found.pattern} />;
 }

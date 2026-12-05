@@ -8,6 +8,8 @@ const POLL_MS = 2000;
 const FULL_RELOAD_EVERY = 3; // also re-read the run itself (status, case file) every 3rd poll
 
 // One run: its case file on top, the timeline of steps underneath (specs/agent.md, 1.3).
+// `onBack` shows a back button above the run; leave it out when the run sits in a side panel,
+// which has its own close button (E3).
 export default function RunDetail({ runId, onBack, backLabel = "← All runs", onFinished }) {
   const { run, steps, error, loading, reload } = useRun(runId);
   const running = run?.status === "running";
@@ -21,9 +23,11 @@ export default function RunDetail({ runId, onBack, backLabel = "← All runs", o
 
   return (
     <div className="run-detail">
-      <button type="button" className="back" onClick={onBack}>
-        {backLabel}
-      </button>
+      {onBack && (
+        <button type="button" className="back" onClick={onBack}>
+          {backLabel}
+        </button>
+      )}
       <Status loading={loading} error={error}>
         {run && (
           <>

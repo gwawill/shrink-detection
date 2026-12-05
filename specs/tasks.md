@@ -819,3 +819,20 @@ designs, so it is rebuilt from scratch. No business logic, API or feature change
   it to Table, and follow each "View all" link.
 - **Done when:** `npm run build` succeeds; every overview panel shows data in light and dark
   mode.
+
+### E3 — The data pages
+- **Purpose:** make the Risks, Live alerts, Losses and Agent activity pages quick to scan. Each
+  row had the agent's text in a second row underneath, so lists were long and hard to compare.
+- **Builds:** one line per row, with an "Agent" column showing the pattern the agent named (or
+  "Not investigated"). Clicking a row, or Enter on it, opens a side panel with the row's
+  details, what detection saw, and the agent's result, where "Investigate with AI" and the
+  evidence now live; an agent run opens its case file and timeline there. Escape or × closes
+  it. Each table page fills the screen and only the table scrolls, so its header row stays in
+  view. On screens 1600 px and wider the page makes room for the panel. "Show all" goes,
+  because the table scrolls: the alerts page now loads 50 alerts and the losses page 100
+  products.
+- **You do:** `npm run dev` in `dashboard`, open each data page, click rows, scroll a long
+  table, and close the panel with Escape.
+- **Done when:** `npm run build` succeeds; each data page opens the right row's panel in light
+  and dark mode.
+

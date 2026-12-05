@@ -1,10 +1,10 @@
-import { Fragment } from "react";
+import { useState } from "react";
 import { useApi } from "../api";
-import { AgentResult } from "../cases";
-import { formatDateTime, formatPercent } from "../format";
-import { Place, useNames } from "../names";
+import { AgentResult, AgentVerdict } from "../cases";
+import { formatAgo, formatDateTime, formatPercent } from "../format";
+import { useNames } from "../names";
+import Drawer, { DrawerSection, Facts, rowProps } from "./Drawer";
 import { Status } from "./Panel";
-import { ShowMore, useFirstRows } from "./ShowMore";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
 
 const REFRESH_MS = 10000;
@@ -16,13 +16,13 @@ export function whatHappened(alert) {
   return `Write-off · ${Math.abs(alert.quantity)} units`;
 }
 
-// Live alerts from the stream (T14), newest first, refreshed every 10 seconds, each with the
-// agent's result underneath (T33). Its own page since E1. Since T50 it has three columns:
-// where, what happened (and when), and the risk.
+// Live alerts from the stream (T14), newest first, refreshed every 10 seconds. Since D3:
+// search by place, filter by kind of event, sort by place, time or risk. Since E3 each alert
+// is one line; clicking it opens a side panel with the details and the agent's result (T33).
 export default function AlertsTable() {
-  const { data, error, loading } = useApi("/alerts?limit=20", REFRESH_MS);
+  const { data, error, loading } = useApi("/alerts?limit=50", REFRESH_MS);
   const { product, warehouse } = useNames();
-  // D3: search by place, filter by kind of event, sort by place, time or risk.
+  const [selected, setSelected] = useState(null); // the open alert's id
   const table = useTable(data, {
     searchText: (a) =>
       [product(a.product_id), a.product_id, warehouse(a.warehouse_id), a.warehouse_id].join(" "),
@@ -31,19 +31,20 @@ export default function AlertsTable() {
       { key: "adjusted", label: "Write-offs", test: (a) => a.event_type !== "counted" },
     ],
     sorts: {
-      where: (a) => `${warehouse(a.warehouse_id) ?? a.warehouse_id} ${product(a.product_id) ?? ""}`,
+      where: (a) => `${product(a.product_id) ?? a.product_id}`,
       when: (a) => new Date(a.created_at).getTime(),
       risk: (a) => a.risk_score,
     },
     defaultSort: { key: "when", direction: "desc" },
   });
-  const rows = useFirstRows(table.rows);
+  const shown = (data ?? []).find((a) => a.alert_id === selected);
+
   return (
     <>
       <p className="tab-intro">
         Losses that just happened: short counts and write-offs at products whose risk is 80% or
-        more. Under each one, the agent says whether it is part of a pattern or a one-off. Refreshes
-        every 10 seconds.
+        more. Click an alert to see whether the agent found it part of a pattern. Refreshes every
+        10 seconds.
       </p>
       <Status loading={loading} error={error}>
         {table.total === 0 ? (
@@ -51,51 +52,88 @@ export default function AlertsTable() {
         ) : (
           <>
             <Toolbar table={table} placeholder="Search products or warehouses" noun="alerts" />
-            {table.rows.length === 0 && <NoMatches table={table} />}
-            <table className="result-list" hidden={table.rows.length === 0}>
-              <thead>
-                <tr>
-                  <SortHeader table={table} column="where">
-                    Where
-                  </SortHeader>
-                  <SortHeader table={table} column="when">
-                    What happened
-                  </SortHeader>
-                  <SortHeader table={table} column="risk" className="right">
-                    Risk
-                  </SortHeader>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.shown.map((a) => (
-                  <Fragment key={a.alert_id}>
-                    <tr className="has-agent">
-                      <td>
-                        <strong>
-                          <Place warehouseId={a.warehouse_id} productId={a.product_id} />
-                        </strong>
-                      </td>
-                      <td>
-                        <span className="row-what">{whatHappened(a)}</span>
-                        <span className="row-meta">{formatDateTime(a.created_at)}</span>
-                      </td>
-                      <td className="right">
-                        <span className="risk-pill">{formatPercent(a.risk_score)}</span>
-                      </td>
+            {table.rows.length === 0 ? (
+              <NoMatches table={table} />
+            ) : (
+              <div className="table-scroll">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <SortHeader table={table} column="where">
+                        Product
+                      </SortHeader>
+                      <th>What happened</th>
+                      <SortHeader table={table} column="when">
+                        When
+                      </SortHeader>
+                      <SortHeader table={table} column="risk" className="right">
+                        Risk
+                      </SortHeader>
+                      <th>Agent</th>
                     </tr>
-                    <tr className="agent-row">
-                      <td colSpan={3}>
-                        <AgentResult type="alert" id={String(a.alert_id)} />
-                      </td>
-                    </tr>
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-            <ShowMore {...rows} />
+                  </thead>
+                  <tbody>
+                    {table.rows.map((a) => (
+                      <tr
+                        key={a.alert_id}
+                        {...rowProps(selected === a.alert_id, () => setSelected(a.alert_id))}
+                      >
+                        <td>
+                          <span className="cell-title">{product(a.product_id) ?? a.product_id}</span>
+                          <span className="cell-sub">
+                            {warehouse(a.warehouse_id) ?? a.warehouse_id}
+                          </span>
+                        </td>
+                        <td className="nowrap">{whatHappened(a)}</td>
+                        <td className="nowrap muted-cell" title={formatDateTime(a.created_at)}>
+                          {formatAgo(a.created_at)}
+                        </td>
+                        <td className="right">
+                          <span className="risk-pill">{formatPercent(a.risk_score)}</span>
+                        </td>
+                        <td>
+                          <AgentVerdict type="alert" id={String(a.alert_id)} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         )}
       </Status>
+      <Drawer
+        open={Boolean(shown)}
+        kicker={shown && `Live alert #${shown.alert_id}`}
+        title={shown ? (product(shown.product_id) ?? shown.product_id) : ""}
+        subtitle={shown && (warehouse(shown.warehouse_id) ?? shown.warehouse_id)}
+        onClose={() => setSelected(null)}
+      >
+        {shown && (
+          <>
+            <div className="drawer-figure">
+              <span className="drawer-figure-value">{whatHappened(shown)}</span>
+              <span className="drawer-figure-label">
+                Risk {formatPercent(shown.risk_score)} when it happened
+              </span>
+            </div>
+            <Facts
+              items={[
+                ["Event time", formatDateTime(shown.event_time)],
+                ["Alert raised", formatDateTime(shown.created_at)],
+                ["Event id", shown.event_id],
+                ["Product id", shown.product_id],
+                ["Warehouse id", shown.warehouse_id],
+                ["Risk model", shown.model_version && `version ${shown.model_version}`],
+              ]}
+            />
+            <DrawerSection title="What the agent found">
+              <AgentResult type="alert" id={String(shown.alert_id)} />
+            </DrawerSection>
+          </>
+        )}
+      </Drawer>
     </>
   );
 }
