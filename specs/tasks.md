@@ -850,3 +850,31 @@ designs, so it is rebuilt from scratch. No business logic, API or feature change
   Ask pages, and narrow the window to phone size.
 - **Done when:** `npm run build` succeeds; the theme choice survives a reload; no page scrolls
   sideways at 390 px wide.
+
+## Phase 23 — An advanced dashboard: trends first (added after E4)
+
+Phase 22 made the dashboard an application, but its numbers have no history: a card says
+"$59,807 lost" with nothing to compare it to. 2026's leading dashboards (Stripe, Vercel, Linear,
+Cube, Plausible) put change over time first: KPI tiles with a sparkline and a change against the
+last period, a time-series chart with a range picker, a quiet dark-first style with one accent,
+dense pages with little explanatory text, and AI insights that show their reasoning. Supabase
+only holds 30 days of daily gaps, which are too spiky to draw (most days have no count), so the
+first step publishes the weekly history Gold already computes.
+
+| Step | What it builds |
+|---|---|
+| F1 | weekly loss history: Gold's weekly loss per warehouse copied to Supabase, and `GET /trend` to read it |
+| F2 | the overview around trends: sparklines and "vs previous 4 weeks" on each card, and a loss-over-time chart with a range picker |
+| F3 | a quieter, denser style: dark-first polish, less explanatory text on every page, faster first paint |
+| F4 | an insights strip: what changed recently and why, with the numbers behind each sentence |
+
+### F1 — Weekly loss history
+- **Purpose:** give the dashboard real history to draw trends from. Gold's weekly site table
+  (`gold_foot_traffic`, T57) already has each warehouse-week's units and money lost, but only
+  its visits were copied to Supabase.
+- **Builds:** migration 0008 adds `loss_units` and `loss_value` to `site_activity`; the publish
+  step copies them; `GET /trend` returns each week's total loss and each warehouse's share,
+  oldest week first, and an empty list (not an error) before the migration or the next publish.
+- **You do:** `uv run alembic upgrade head`, run `06_publish` in Databricks, then open
+  `http://localhost:8000/trend`.
+- **Done when:** the tests pass; `/trend` lists about 25 weeks with money lost.

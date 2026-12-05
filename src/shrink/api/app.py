@@ -14,6 +14,7 @@ from functools import cache
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import Engine, case, func, select
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from shrink.api.map_data import map_routes, map_warehouses
 from shrink.api.schemas import (
@@ -36,6 +37,8 @@ from shrink.api.schemas import (
     SourceOut,
     StepOut,
     SummaryOut,
+    TrendOut,
+    TrendWeek,
 )
 from shrink.brand import Brand, load_brand
 from shrink.db.models import (
@@ -47,6 +50,7 @@ from shrink.db.models import (
     Investigation,
     Product,
     RiskScore,
+    SiteActivity,
     Warehouse,
 )
 
@@ -192,6 +196,48 @@ def create_app(
             alerts=alert_count,
             latest_alert_at=latest,
             riskiest=riskiest,
+        )
+
+    @app.get("/trend", response_model=TrendOut, tags=["detection"])
+    def trend():
+        """Losses week by week, oldest first (F1): what the dashboard draws its trends from.
+
+        Each week adds up the warehouses' losses that week, and keeps each warehouse's part.
+        Weeks the pipeline has not filled in yet (an empty loss) are left out. Before migration
+        0008 the columns do not exist; the list is then empty rather than an error, because
+        trends are extra information and the rest of the dashboard should still load."""
+        try:
+            found = rows(
+                select(
+                    SiteActivity.week_start,
+                    SiteActivity.warehouse_id,
+                    SiteActivity.loss_units,
+                    SiteActivity.loss_value,
+                )
+                .where(SiteActivity.loss_value.is_not(None))
+                .order_by(SiteActivity.week_start, SiteActivity.warehouse_id)
+            )
+        except (ProgrammingError, OperationalError):
+            found = []
+        weeks: dict = {}
+        for row in found:
+            week = weeks.setdefault(
+                row["week_start"],
+                {
+                    "week_start": row["week_start"],
+                    "loss_units": 0,
+                    "loss_value": 0.0,
+                    "by_warehouse": {},
+                },
+            )
+            week["loss_units"] += row["loss_units"] or 0
+            week["loss_value"] += row["loss_value"]
+            week["by_warehouse"][row["warehouse_id"]] = round(row["loss_value"], 2)
+        return TrendOut(
+            weeks=[
+                TrendWeek(**{**week, "loss_value": round(week["loss_value"], 2)})
+                for week in weeks.values()
+            ]
         )
 
     # ---- agents (T27): runs, their case files and their timelines -------------------------

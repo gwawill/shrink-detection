@@ -63,6 +63,21 @@ class SummaryOut(BaseModel):
     riskiest: list[RiskScoreOut]
 
 
+class TrendWeek(BaseModel):
+    """One week of losses (F1): the total, and each warehouse's part of it."""
+
+    week_start: date
+    loss_units: int
+    loss_value: float
+    by_warehouse: dict[str, float] = Field(description="money lost that week, per warehouse")
+
+
+class TrendOut(BaseModel):
+    """Losses week by week, oldest first (F1). Empty until the weekly losses are published."""
+
+    weeks: list[TrendWeek]
+
+
 class BrandOut(BaseModel):
     """The brand the dashboard wears (T42, FR-33)."""
 

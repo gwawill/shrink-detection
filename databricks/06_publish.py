@@ -129,7 +129,9 @@ products = newest_rows("products", PRODUCT_FIELDS)
 warehouses = newest_rows("warehouses", WAREHOUSE_FIELDS)
 
 # T60: weekly site activity, for ranking warehouses on the map. Gold has it once 03_gold has
-# run since T57; without it, the Supabase table is left as it is.
+# run since T57; without it, the Supabase table is left as it is. Since F1 it also carries each
+# warehouse-week's loss (loss_units, loss_value), which the dashboard draws its trends from;
+# run `uv run alembic upgrade head` on the PC first, so Supabase has those columns.
 activity_table = table_name("gold", "foot_traffic")
 site_activity = (
     spark.table(activity_table).select(*SITE_ACTIVITY_FIELDS).toPandas()

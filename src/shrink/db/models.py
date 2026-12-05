@@ -117,13 +117,17 @@ class Warehouse(Base):
 
 
 class SiteActivity(Base):
-    """One warehouse-week's estimated visits to the whole site (T60), for ranking sites."""
+    """One warehouse-week's estimated visits to the whole site (T60), for ranking sites, and
+    since F1 the units and money its counts found missing that week, for the dashboard's
+    trends. Both come from Gold's weekly site table."""
 
     __tablename__ = "site_activity"
 
     warehouse_id: Mapped[str] = mapped_column(String, primary_key=True)
     week_start: Mapped[date] = mapped_column(Date, primary_key=True)
     visits: Mapped[int] = mapped_column(Integer)
+    loss_units: Mapped[int | None] = mapped_column(Integer)  # F1
+    loss_value: Mapped[float | None] = mapped_column(Float)  # F1
 
 
 class Alert(Base):
