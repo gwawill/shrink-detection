@@ -836,3 +836,17 @@ designs, so it is rebuilt from scratch. No business logic, API or feature change
 - **Done when:** `npm run build` succeeds; each data page opens the right row's panel in light
   and dark mode.
 
+### E4 — Map, Ask, light/dark and phones
+- **Purpose:** finish the dashboard. The map and Ask pages still looked like website sections,
+  the theme only followed the computer's setting, and phones had to scroll tables sideways.
+- **Builds:** a switch in the top bar for System, Light or Dark, remembered in the browser and
+  applied before the page draws, so it never flashes the wrong colours. The map fills the
+  screen below the top bar, with one short line on how to use it, and its warehouse panel
+  scrolls beside it. Ask is one centred column, like a search page, with example questions as
+  cards until the first answer. On phones, tables keep only their main columns (the rest is in
+  the side panel), long names wrap, and the Live label shrinks to its dot. The map panel's
+  numbers use the same font as the tables.
+- **You do:** `npm run dev` in `dashboard`, try each theme button and reload, open the map and
+  Ask pages, and narrow the window to phone size.
+- **Done when:** `npm run build` succeeds; the theme choice survives a reload; no page scrolls
+  sideways at 390 px wide.

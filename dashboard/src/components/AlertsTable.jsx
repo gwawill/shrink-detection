@@ -62,14 +62,14 @@ export default function AlertsTable() {
                       <SortHeader table={table} column="where">
                         Product
                       </SortHeader>
-                      <th>What happened</th>
-                      <SortHeader table={table} column="when">
+                      <th className="hide-sm">What happened</th>
+                      <SortHeader table={table} column="when" className="hide-sm">
                         When
                       </SortHeader>
                       <SortHeader table={table} column="risk" className="right">
                         Risk
                       </SortHeader>
-                      <th>Agent</th>
+                      <th className="hide-sm">Agent</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -84,14 +84,14 @@ export default function AlertsTable() {
                             {warehouse(a.warehouse_id) ?? a.warehouse_id}
                           </span>
                         </td>
-                        <td className="nowrap">{whatHappened(a)}</td>
-                        <td className="nowrap muted-cell" title={formatDateTime(a.created_at)}>
+                        <td className="nowrap hide-sm">{whatHappened(a)}</td>
+                        <td className="nowrap muted-cell hide-sm" title={formatDateTime(a.created_at)}>
                           {formatAgo(a.created_at)}
                         </td>
                         <td className="right">
                           <span className="risk-pill">{formatPercent(a.risk_score)}</span>
                         </td>
-                        <td>
+                        <td className="hide-sm">
                           <AgentVerdict type="alert" id={String(a.alert_id)} />
                         </td>
                       </tr>

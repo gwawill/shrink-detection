@@ -33,7 +33,7 @@ import {
   patternShort,
 } from "../format";
 import { useNames } from "../names";
-import Panel from "./Panel";
+import { Status } from "./Panel";
 
 const REFRESH_MS = 30000;
 const WARNING = "#ff5000"; // the one strong colour: high risk, and routes arriving short
@@ -45,14 +45,21 @@ const ATTRIBUTION =
 const RISK_BANDS = [
   { min: 0.8, colour: WARNING, label: "80% or more", short: "80%+" },
   { min: 0.5, colour: "#39393b", label: "50 to 79%", short: "50–79%" },
-  { min: 0, colour: "#9e9ea0", label: "under 50%, or not scored", short: "Under 50%" },
+  {
+    min: 0,
+    colour: "#9e9ea0",
+    label: "under 50%, or not scored",
+    short: "Under 50%",
+  },
 ];
 
-const riskColour = (risk) => RISK_BANDS.find((band) => (risk ?? 0) >= band.min).colour;
+const riskColour = (risk) =>
+  RISK_BANDS.find((band) => (risk ?? 0) >= band.min).colour;
 
 // The halo grows with the square root of the money lost, so its area (what the eye compares)
 // grows in step with the money. 10 px for nothing lost, up to 40 px for the biggest loss.
-const radius = (value, biggest) => 10 + 30 * Math.sqrt(biggest > 0 ? (value ?? 0) / biggest : 0);
+const radius = (value, biggest) =>
+  10 + 30 * Math.sqrt(biggest > 0 ? (value ?? 0) / biggest : 0);
 
 // "$121,428" -> "$121K", short enough for a label on the map.
 const compactMoney = new Intl.NumberFormat("en-US", {
@@ -66,7 +73,10 @@ const compactMoney = new Intl.NumberFormat("en-US", {
 const escapeHtml = (text) =>
   String(text).replace(
     /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
   );
 
 // A map pin drawn with HTML and CSS (a Leaflet "divIcon"): a teardrop in the risk colour, with
@@ -93,10 +103,16 @@ export default function MapSection() {
   const [selectedId, setSelectedId] = useState(null);
 
   const warehouses = useMemo(
-    () => (data?.warehouses ?? []).filter((w) => w.latitude != null && w.longitude != null),
+    () =>
+      (data?.warehouses ?? []).filter(
+        (w) => w.latitude != null && w.longitude != null,
+      ),
     [data],
   );
-  const byId = useMemo(() => new Map(warehouses.map((w) => [w.warehouse_id, w])), [warehouses]);
+  const byId = useMemo(
+    () => new Map(warehouses.map((w) => [w.warehouse_id, w])),
+    [warehouses],
+  );
   const biggest = Math.max(0, ...warehouses.map((w) => w.lost_value));
   const routes = data?.routes ?? [];
   const pairs = useMemo(() => routePairs(routes), [routes]);
@@ -104,103 +120,117 @@ export default function MapSection() {
 
   // The warehouses by money lost, biggest first: the panel's arrows step through them (D5).
   const order = useMemo(
-    () => [...warehouses].sort((a, b) => b.lost_value - a.lost_value).map((w) => w.warehouse_id),
+    () =>
+      [...warehouses]
+        .sort((a, b) => b.lost_value - a.lost_value)
+        .map((w) => w.warehouse_id),
     [warehouses],
   );
   // Until someone clicks, show the warehouse that lost the most.
   const shown = byId.get(selectedId) ?? byId.get(order[0]);
 
   return (
-    <Panel
-      title="Where stock is lost on the map"
-      subtitle="Each pin is a warehouse, coloured by its highest risk, with a halo sized by the money it has lost. Lines are transfer routes along real roads: orange ones arrive short, and the dark ones belong to the selected warehouse. Click a pin for details."
-      loading={loading}
-      error={error}
-    >
-      <div className="map-layout">
-        <div className="map-frame">
-          <MapContainer
-            className="map"
-            center={[38, -96]}
-            zoom={4}
-            scrollWheelZoom={false}
-            attributionControl
-          >
-            <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
-            <FitToWarehouses warehouses={warehouses} />
-            <FocusOn warehouse={selectedId ? byId.get(selectedId) : null} />
-            <NoLeafletCredit />
-            {/* One line per pair of warehouses, along real roads (T61). Drawn in three layers so
+    // E4: the top bar already names the page, so the map takes the whole panel, with one short
+    // line on how to use it.
+    <section className="panel map-page">
+      <p className="tab-intro">
+        Click a pin for that warehouse's details. Orange lines are transfer
+        routes arriving short.
+      </p>
+      <Status loading={loading} error={error}>
+        <div className="map-layout">
+          <div className="map-frame">
+            <MapContainer
+              className="map"
+              center={[38, -96]}
+              zoom={4}
+              scrollWheelZoom={false}
+              attributionControl
+            >
+              <TileLayer url={TILES} attribution={ATTRIBUTION} maxZoom={19} />
+              <FitToWarehouses warehouses={warehouses} />
+              <FocusOn warehouse={selectedId ? byId.get(selectedId) : null} />
+              <NoLeafletCredit />
+              {/* One line per pair of warehouses, along real roads (T61). Drawn in three layers so
                 the important ones end up on top: faint background routes, then the selected
                 warehouse's routes, then the routes arriving short. */}
-            {[0, 1, 2].map((layer) =>
-              pairs
-                .filter((pair) => routeLayer(pair, shown?.warehouse_id) === layer)
-                .map((pair) => (
-                  <RouteLine
-                    key={pair.key}
-                    pair={pair}
-                    byId={byId}
-                    selectedId={shown?.warehouse_id}
-                  />
-                )),
-            )}
-            {/* A pale halo under each warehouse shows the size of its loss. It ignores clicks, so
+              {[0, 1, 2].map((layer) =>
+                pairs
+                  .filter(
+                    (pair) => routeLayer(pair, shown?.warehouse_id) === layer,
+                  )
+                  .map((pair) => (
+                    <RouteLine
+                      key={pair.key}
+                      pair={pair}
+                      byId={byId}
+                      selectedId={shown?.warehouse_id}
+                    />
+                  )),
+              )}
+              {/* A pale halo under each warehouse shows the size of its loss. It ignores clicks, so
                 it never gets in the way of the pins. */}
-            {warehouses.map((w) => (
-              <CircleMarker
-                key={`halo-${w.warehouse_id}`}
-                center={[w.latitude, w.longitude]}
-                radius={radius(w.lost_value, biggest)}
-                interactive={false}
-                pathOptions={{
-                  stroke: false,
-                  fillColor: riskColour(w.top_risk),
-                  fillOpacity: 0.18,
-                }}
-              />
-            ))}
-            {/* The pin marks the exact spot; its label names the city and the loss. */}
-            {warehouses.map((w) => (
-              <Marker
-                key={w.warehouse_id}
-                position={[w.latitude, w.longitude]}
-                icon={pinIcon(w, shown?.warehouse_id === w.warehouse_id)}
-                zIndexOffset={shown?.warehouse_id === w.warehouse_id ? 1000 : 0}
-                eventHandlers={{ click: () => setSelectedId(w.warehouse_id) }}
-              >
-                {/* D5: a preview on hover, before you click. */}
-                <Tooltip direction="top" offset={[0, -30]} className="pin-preview">
-                  <strong>{w.name ?? w.warehouse_id}</strong>
-                  <span>
-                    {formatMoney(w.lost_value)} lost · highest risk{" "}
-                    {w.top_risk == null ? "–" : formatPercent(w.top_risk)}
-                  </span>
-                </Tooltip>
-              </Marker>
-            ))}
-          </MapContainer>
-          {approximate && (
-            <p className="map-note">
-              Pins sit at city centres until the next pipeline run publishes each warehouse's
-              location.
-            </p>
+              {warehouses.map((w) => (
+                <CircleMarker
+                  key={`halo-${w.warehouse_id}`}
+                  center={[w.latitude, w.longitude]}
+                  radius={radius(w.lost_value, biggest)}
+                  interactive={false}
+                  pathOptions={{
+                    stroke: false,
+                    fillColor: riskColour(w.top_risk),
+                    fillOpacity: 0.18,
+                  }}
+                />
+              ))}
+              {/* The pin marks the exact spot; its label names the city and the loss. */}
+              {warehouses.map((w) => (
+                <Marker
+                  key={w.warehouse_id}
+                  position={[w.latitude, w.longitude]}
+                  icon={pinIcon(w, shown?.warehouse_id === w.warehouse_id)}
+                  zIndexOffset={
+                    shown?.warehouse_id === w.warehouse_id ? 1000 : 0
+                  }
+                  eventHandlers={{ click: () => setSelectedId(w.warehouse_id) }}
+                >
+                  {/* D5: a preview on hover, before you click. */}
+                  <Tooltip
+                    direction="top"
+                    offset={[0, -30]}
+                    className="pin-preview"
+                  >
+                    <strong>{w.name ?? w.warehouse_id}</strong>
+                    <span>
+                      {formatMoney(w.lost_value)} lost · highest risk{" "}
+                      {w.top_risk == null ? "–" : formatPercent(w.top_risk)}
+                    </span>
+                  </Tooltip>
+                </Marker>
+              ))}
+            </MapContainer>
+            {approximate && (
+              <p className="map-note">
+                Pins sit at city centres until the next pipeline run publishes
+                each warehouse's location.
+              </p>
+            )}
+            <Legend />
+          </div>
+          {shown ? (
+            <WarehouseSummary
+              warehouse={shown}
+              routes={routes}
+              byId={byId}
+              order={order}
+              onSelect={setSelectedId}
+            />
+          ) : (
+            <p className="muted">No warehouses with a location yet.</p>
           )}
-          <Legend />
         </div>
-        {shown ? (
-          <WarehouseSummary
-            warehouse={shown}
-            routes={routes}
-            byId={byId}
-            order={order}
-            onSelect={setSelectedId}
-          />
-        ) : (
-          <p className="muted">No warehouses with a location yet.</p>
-        )}
-      </div>
-    </Panel>
+      </Status>
+    </section>
   );
 }
 
@@ -212,11 +242,20 @@ function routePairs(routes) {
   for (const route of routes) {
     const ends = [route.from_warehouse_id, route.to_warehouse_id].sort();
     const key = ends.join("|");
-    const pair = byKey.get(key) ?? { key, ends, directions: [], path: null, roadKm: null };
+    const pair = byKey.get(key) ?? {
+      key,
+      ends,
+      directions: [],
+      path: null,
+      roadKm: null,
+    };
     pair.directions.push(route);
     if (!pair.path && route.path) {
       // Store the road running from the first end to the second, whichever direction this is.
-      pair.path = route.from_warehouse_id === ends[0] ? route.path : [...route.path].reverse();
+      pair.path =
+        route.from_warehouse_id === ends[0]
+          ? route.path
+          : [...route.path].reverse();
       pair.roadKm = route.road_km;
     }
     byKey.set(key, pair);
@@ -252,7 +291,10 @@ function RouteLine({ pair, byId, selectedId }) {
   return (
     <Polyline
       positions={positions}
-      pathOptions={{ ...ROUTE_STYLE[routeLayer(pair, selectedId)], lineJoin: "round" }}
+      pathOptions={{
+        ...ROUTE_STYLE[routeLayer(pair, selectedId)],
+        lineJoin: "round",
+      }}
     >
       <Tooltip sticky>
         <strong>
@@ -261,7 +303,8 @@ function RouteLine({ pair, byId, selectedId }) {
         {pair.roadKm ? ` · ${formatNumber(pair.roadKm)} km by road` : ""}
         {pair.directions.map((route) => (
           <div key={`${route.from_warehouse_id}-${route.to_warehouse_id}`}>
-            {byId.get(route.from_warehouse_id)?.city} → {byId.get(route.to_warehouse_id)?.city}:{" "}
+            {byId.get(route.from_warehouse_id)?.city} →{" "}
+            {byId.get(route.to_warehouse_id)?.city}:{" "}
             {route.short
               ? `${route.short_transfers} transfers arrived short, ${formatNumber(route.units_lost)} units lost`
               : `${route.recent_transfers} transfers in the last 30 days, none flagged`}
@@ -288,7 +331,11 @@ function FocusOn({ warehouse }) {
   const lng = warehouse?.longitude;
   useEffect(() => {
     if (lat == null || lng == null) return;
-    map.panTo([lat, lng], { animate: true, duration: 0.6, easeLinearity: 0.25 });
+    map.panTo([lat, lng], {
+      animate: true,
+      duration: 0.6,
+      easeLinearity: 0.25,
+    });
   }, [map, lat, lng]);
   return null;
 }
@@ -332,7 +379,11 @@ function Legend() {
         <span className="legend-title">Pin · highest risk</span>
         {RISK_BANDS.map((band) => (
           <span className="map-legend-item" key={band.label}>
-            <span className="map-legend-pin" style={{ "--pin": band.colour }} aria-hidden="true" />
+            <span
+              className="map-legend-pin"
+              style={{ "--pin": band.colour }}
+              aria-hidden="true"
+            />
             {band.short}
           </span>
         ))}
@@ -351,7 +402,10 @@ function Legend() {
           Arriving short
         </span>
         <span className="map-legend-item">
-          <span className="map-legend-line map-legend-line-selected" aria-hidden="true" />
+          <span
+            className="map-legend-line map-legend-line-selected"
+            aria-hidden="true"
+          />
           Selected warehouse
         </span>
       </div>
@@ -367,7 +421,10 @@ function RankMeter({ rank, count, label }) {
       <span className="rank-meter-label">{label}</span>
       <span className="rank-meter-dots" aria-hidden="true">
         {Array.from({ length: count }, (_, i) => (
-          <span key={i} className={`rank-dot${i + 1 === rank ? " is-on" : ""}`} />
+          <span
+            key={i}
+            className={`rank-dot${i + 1 === rank ? " is-on" : ""}`}
+          />
         ))}
       </span>
       <span className="rank-meter-value">
@@ -396,8 +453,8 @@ function AreaContext({ crime, reading }) {
     <section className="summary-section">
       <h4>Area context</h4>
       <p className="summary-visits">
-        <strong>{formatNumber(Math.round(crime.rate))}</strong> property crimes per 100,000 people
-        · {crime.ratio_to_us.toFixed(1)}× the US average
+        <strong>{formatNumber(Math.round(crime.rate))}</strong> property crimes
+        per 100,000 people · {crime.ratio_to_us.toFixed(1)}× the US average
       </p>
       {reading && (
         <p className="area-reading" data-reading={reading}>
@@ -405,8 +462,8 @@ function AreaContext({ crime, reading }) {
         </p>
       )}
       <p className="summary-footnote">
-        {crime.agency}, {crime.year}. Source: FBI Crime Data Explorer. A hint for where to look,
-        not a finding.
+        {crime.agency}, {crime.year}. Source: FBI Crime Data Explorer. A hint
+        for where to look, not a finding.
       </p>
     </section>
   );
@@ -431,9 +488,12 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
   // In the same fixed pattern order as the overview's chart (E2), counted the same way.
   const breakdown = useMemo(() => lossByPattern(ownFindings), [ownFindings]);
   const breakdownTotal = breakdown.reduce((sum, b) => sum + b.value, 0);
-  const rankedCount = [...byId.values()].filter((w) => w.activity_rank != null).length;
+  const rankedCount = [...byId.values()].filter(
+    (w) => w.activity_rank != null,
+  ).length;
   const position = order.indexOf(id);
-  const step = (delta) => onSelect(order[(position + delta + order.length) % order.length]);
+  const step = (delta) =>
+    onSelect(order[(position + delta + order.length) % order.length]);
   const shortRoutes = routes.filter(
     (r) => r.short && (r.from_warehouse_id === id || r.to_warehouse_id === id),
   );
@@ -449,13 +509,21 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
           </div>
           {order.length > 1 && (
             <div className="summary-nav">
-              <button type="button" onClick={() => step(-1)} aria-label="Previous warehouse">
+              <button
+                type="button"
+                onClick={() => step(-1)}
+                aria-label="Previous warehouse"
+              >
                 ‹
               </button>
               <span>
                 {position + 1}/{order.length}
               </span>
-              <button type="button" onClick={() => step(1)} aria-label="Next warehouse">
+              <button
+                type="button"
+                onClick={() => step(1)}
+                aria-label="Next warehouse"
+              >
                 ›
               </button>
             </div>
@@ -463,7 +531,9 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
         </div>
 
         {warehouse.loss_rate_rank === 1 && (
-          <span className="summary-flag">Loses the most for how busy it is</span>
+          <span className="summary-flag">
+            Loses the most for how busy it is
+          </span>
         )}
 
         <p className="map-summary-value">
@@ -472,7 +542,11 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
 
         {breakdownTotal > 0 && (
           <div className="summary-breakdown">
-            <div className="share-bar summary-share" role="img" aria-label="Loss by pattern">
+            <div
+              className="share-bar summary-share"
+              role="img"
+              aria-label="Loss by pattern"
+            >
               {breakdown.map((b) => (
                 <span
                   key={b.pattern}
@@ -493,8 +567,12 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
                   >
                     {patternShort(b.pattern)}
                   </span>
-                  <span className="summary-num">{formatMoneyShort(b.value)}</span>
-                  <span className="summary-sub">{formatPercent(b.value / breakdownTotal)}</span>
+                  <span className="summary-num">
+                    {formatMoneyShort(b.value)}
+                  </span>
+                  <span className="summary-sub">
+                    {formatPercent(b.value / breakdownTotal)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -516,7 +594,11 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
           </div>
           <div>
             <dt>Highest risk</dt>
-            <dd>{warehouse.top_risk == null ? "–" : formatPercent(warehouse.top_risk)}</dd>
+            <dd>
+              {warehouse.top_risk == null
+                ? "–"
+                : formatPercent(warehouse.top_risk)}
+            </dd>
           </div>
         </dl>
 
@@ -525,18 +607,32 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
           <section className="summary-section">
             <h4>Site activity</h4>
             <p className="summary-visits">
-              <strong>{formatNumber(warehouse.weekly_visits)}</strong> visits a week ·{" "}
-              {formatMoney(warehouse.loss_per_1000_visits)} lost per 1,000 visits
+              <strong>{formatNumber(warehouse.weekly_visits)}</strong> visits a
+              week · {formatMoney(warehouse.loss_per_1000_visits)} lost per
+              1,000 visits
             </p>
-            <RankMeter rank={warehouse.activity_rank} count={rankedCount} label="Busiest" />
-            <RankMeter rank={warehouse.loss_rate_rank} count={rankedCount} label="Loss rate" />
-            <p className="summary-footnote">Estimated from anonymous visit data.</p>
+            <RankMeter
+              rank={warehouse.activity_rank}
+              count={rankedCount}
+              label="Busiest"
+            />
+            <RankMeter
+              rank={warehouse.loss_rate_rank}
+              count={rankedCount}
+              label="Loss rate"
+            />
+            <p className="summary-footnote">
+              Estimated from anonymous visit data.
+            </p>
           </section>
         )}
 
         {/* T63: the real crime rate where the site is, as context for where to look first. */}
         {warehouse.area_crime && (
-          <AreaContext crime={warehouse.area_crime} reading={warehouse.area_reading} />
+          <AreaContext
+            crime={warehouse.area_crime}
+            reading={warehouse.area_reading}
+          />
         )}
 
         <section className="summary-section">
@@ -545,11 +641,16 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
             <ul className="summary-risks">
               {ownRisks.map((r) => (
                 <li key={r.product_id}>
-                  <span className="summary-risk-name">{product(r.product_id) ?? r.product_id}</span>
+                  <span className="summary-risk-name">
+                    {product(r.product_id) ?? r.product_id}
+                  </span>
                   <span className="bar">
                     <span>{formatPercent(r.risk_score)}</span>
                     <span className="bar-track">
-                      <span className="bar-fill" style={{ width: formatPercent(r.risk_score) }} />
+                      <span
+                        className="bar-fill"
+                        style={{ width: formatPercent(r.risk_score) }}
+                      />
                     </span>
                   </span>
                 </li>
@@ -569,7 +670,9 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
                   <span className="row-key row-key-route">
                     {nameOf(r.from_warehouse_id)} → {nameOf(r.to_warehouse_id)}
                   </span>
-                  <span className="summary-num">{formatNumber(r.units_lost)}</span>
+                  <span className="summary-num">
+                    {formatNumber(r.units_lost)}
+                  </span>
                   <span className="summary-sub">units</span>
                 </li>
               ))}

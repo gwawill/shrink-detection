@@ -17,7 +17,8 @@ const NEUTRAL = {
 const HEX = /^#[0-9a-fA-F]{6}$/; // the API checks this too; never put anything else in CSS
 
 // Builds the CSS that swaps the dashboard's accent colours for the brand's. It overrides the
-// same variables styles.css defines, once for light mode and once for dark mode. The "soft"
+// same variables styles.css defines, once for light mode and once for dark mode (E4: dark
+// mode is whatever the theme switch set on <html>, not only the computer's setting). The "soft"
 // accent (pale backgrounds) is mixed from the accent with color-mix, so it always matches.
 function brandCss(colours) {
   const ok = (key) => (HEX.test(colours[key] ?? "") ? colours[key] : null);
@@ -33,7 +34,7 @@ function brandCss(colours) {
   const dark = block(ok("accent_dark"), ok("accent_2_dark"), "#111114");
   return [
     light && `:root { ${light} }`,
-    dark && `@media (prefers-color-scheme: dark) { :root { ${dark} } }`,
+    dark && `:root[data-theme="dark"] { ${dark} }`,
   ]
     .filter(Boolean)
     .join("\n");

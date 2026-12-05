@@ -91,11 +91,11 @@ export default function AgentsTab() {
                       <SortHeader table={table} column="subject">
                         Investigated
                       </SortHeader>
-                      <th>Trigger</th>
+                      <th className="hide-sm">Trigger</th>
                       <th>Status</th>
                       <th>Pattern</th>
-                      <th>Confidence</th>
-                      <SortHeader table={table} column="steps" className="right">
+                      <th className="hide-sm">Confidence</th>
+                      <SortHeader table={table} column="steps" className="right hide-sm">
                         Steps
                       </SortHeader>
                     </tr>
@@ -110,15 +110,15 @@ export default function AgentsTab() {
                         <td>
                           <span className="cell-title">{subjectLabel(run, nameText)}</span>
                         </td>
-                        <td className="muted-cell">{run.trigger}</td>
+                        <td className="muted-cell hide-sm">{run.trigger}</td>
                         <td>
                           <StatusPill status={run.status} />
                         </td>
                         <td>{run.pattern ? <PatternChip pattern={run.pattern} /> : "–"}</td>
-                        <td>
+                        <td className="hide-sm">
                           {run.confidence ? <ConfidencePill level={run.confidence} /> : "–"}
                         </td>
-                        <td className="right num">{run.tool_calls}</td>
+                        <td className="right num hide-sm">{run.tool_calls}</td>
                       </tr>
                     ))}
                   </tbody>

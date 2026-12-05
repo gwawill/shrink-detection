@@ -60,7 +60,7 @@ export default function RiskTable() {
                   <SortHeader table={table} column="risk" className="col-bar">
                     Risk
                   </SortHeader>
-                  <th>Agent</th>
+                  <th className="hide-sm">Agent</th>
                 </tr>
               </thead>
               <tbody>
@@ -78,7 +78,7 @@ export default function RiskTable() {
                     <td>
                       <RiskBar value={r.risk_score} />
                     </td>
-                    <td>
+                    <td className="hide-sm">
                       <AgentVerdict type="risk_score" id={key(r)} />
                     </td>
                   </tr>

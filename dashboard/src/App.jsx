@@ -12,6 +12,7 @@ import ProductFindings from "./components/ProductFindings";
 import RiskTable from "./components/RiskTable";
 import { formatNumber } from "./format";
 import { NamesProvider } from "./names";
+import { useTheme } from "./theme";
 
 // The whole dashboard (FR-13), laid out as an application since E1: a sidebar with one link
 // per page, a slim top bar with the page's title, and the page itself. Only one page is on
@@ -35,7 +36,8 @@ const PAGES = [
     group: "Monitor",
     label: "Map",
     title: "Map",
-    description: "Every warehouse by money lost and highest risk, with its transfer routes",
+    description:
+      "Every warehouse by money lost and highest risk, with its transfer routes",
     icon: "map",
     Content: MapSection,
   },
@@ -63,7 +65,8 @@ const PAGES = [
     group: "Analyse",
     label: "Patterns",
     title: "How stock is being lost",
-    description: "Past losses grouped into patterns, with what the agent found for each",
+    description:
+      "Past losses grouped into patterns, with what the agent found for each",
     icon: "layers",
     Content: PatternFindings,
   },
@@ -72,7 +75,8 @@ const PAGES = [
     group: "Analyse",
     label: "Losses",
     title: "Where stock is lost",
-    description: "Products whose counts came up short, and the pattern behind each one",
+    description:
+      "Products whose counts came up short, and the pattern behind each one",
     icon: "box",
     Content: () => <TablePanel Table={ProductFindings} />,
   },
@@ -135,10 +139,14 @@ export default function App() {
                 <p className="page-desc">{page.description}</p>
               </div>
               <div className="topbar-actions">
-                <span className="live" title="Alerts and agent results refresh on their own">
+                <span
+                  className="live"
+                  title="Alerts and agent results refresh on their own"
+                >
                   <span className="live-dot" aria-hidden="true" />
                   Live
                 </span>
+                <ThemeSwitch />
               </div>
             </header>
             {/* "key" makes React start each page fresh, so a page never shows the last one's
@@ -156,7 +164,8 @@ export default function App() {
 // The page named after the "#" in the address, or the overview. It listens to the browser's
 // "hashchange" event, which fires on every link click and on the back and forward buttons.
 function usePage() {
-  const read = () => PAGES.find((page) => page.id === window.location.hash.slice(1)) ?? PAGES[0];
+  const read = () =>
+    PAGES.find((page) => page.id === window.location.hash.slice(1)) ?? PAGES[0];
   const [page, setPage] = useState(read);
   useEffect(() => {
     const change = () => {
@@ -191,14 +200,18 @@ function Sidebar({ current, onNavigate }) {
                 <Icon name={page.icon} />
                 <span>{page.label}</span>
                 {page.badge && badges[page.badge] > 0 && (
-                  <span className="nav-badge">{formatNumber(badges[page.badge])}</span>
+                  <span className="nav-badge">
+                    {formatNumber(badges[page.badge])}
+                  </span>
                 )}
               </a>
             ))}
           </div>
         ))}
       </nav>
-      <p className="sidebar-foot">Proof of concept · all data is generated for testing</p>
+      <p className="sidebar-foot">
+        Proof of concept · all data is generated for testing
+      </p>
     </aside>
   );
 }
@@ -212,7 +225,39 @@ function TablePanel({ Table }) {
   );
 }
 
-// Small line icons for the sidebar, drawn in a 20 x 20 box with the text colour.
+// Light, dark, or follow the computer (E4): three small icon buttons in the top bar.
+const THEMES = [
+  { value: "system", label: "Follow the computer's setting", icon: "monitor" },
+  { value: "light", label: "Light", icon: "sun" },
+  { value: "dark", label: "Dark", icon: "moon" },
+];
+
+function ThemeSwitch() {
+  const [choice, setChoice] = useTheme();
+  return (
+    <div
+      className="segmented theme-switch"
+      role="group"
+      aria-label="Colour theme"
+    >
+      {THEMES.map((theme) => (
+        <button
+          key={theme.value}
+          type="button"
+          className={choice === theme.value ? "is-active" : ""}
+          aria-pressed={choice === theme.value}
+          aria-label={theme.label}
+          title={theme.label}
+          onClick={() => setChoice(theme.value)}
+        >
+          <Icon name={theme.icon} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Small line icons, drawn in a 20 x 20 box with the text colour.
 const ICONS = {
   grid: "M3.5 3.5h5v5h-5zM11.5 3.5h5v5h-5zM3.5 11.5h5v5h-5zM11.5 11.5h5v5h-5z",
   map: "M7.5 3.5 3 5.2v11.3l4.5-1.7 5 1.7 4.5-1.7V3.5l-4.5 1.7-5-1.7zM7.5 3.5v11.3M12.5 5.2v11.3",
@@ -220,9 +265,13 @@ const ICONS = {
   trend: "M3 15l4.5-4.5 3 3L17 7M12.5 7H17v4.5",
   layers: "M10 3 17 6.5 10 10 3 6.5zM3 10l7 3.5 7-3.5M3 13.5 10 17l7-3.5",
   box: "M10 2.8 16.5 6.4v7.2L10 17.2 3.5 13.6V6.4zM3.5 6.4 10 10l6.5-3.6M10 10v7.2",
-  spark: "M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM15.5 14l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z",
+  spark:
+    "M10 3l1.6 4.4L16 9l-4.4 1.6L10 15l-1.6-4.4L4 9l4.4-1.6zM15.5 14l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z",
   chat: "M4 4.5h12v8.5H9l-3.5 3v-3H4z",
   menu: "M3.5 6h13M3.5 10h13M3.5 14h13",
+  monitor: "M3 4.5h14v9H3zM7.5 16.5h5M10 13.5v3",
+  sun: "M10 6.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM10 2.5v1.5M10 16v1.5M2.5 10H4M16 10h1.5M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M4.7 15.3l1.1-1.1M14.2 5.8l1.1-1.1",
+  moon: "M15.5 12.5A6 6 0 0 1 7.5 4.5a6 6 0 1 0 8 8z",
 };
 
 function Icon({ name }) {

@@ -6,7 +6,8 @@
    and colour only where it means something. Signal orange marks risk and loss, violet marks
    anything an AI agent wrote, and each detection pattern has one muted hue for its dots.
 
-   Everything is built from the tokens in section 1. Dark mode swaps the tokens only. The brand
+   Everything is built from the tokens in section 1. Dark mode swaps the tokens only, under
+   :root[data-theme="dark"], which the theme switch sets (E4). The brand
    file (T42) may override --accent, --accent-2 and --accent-soft from the sidebar's header.
    ============================================================================================= */
 
@@ -105,57 +106,57 @@
   --page-max: 1440px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
+/* Dark mode: the same roles, other values. The theme switch (E4) sets data-theme on <html>
+   to "light" or "dark"; with "System" it follows the computer's setting. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-    --bg: #09090b;
-    --sidebar: #0c0c0f;
-    --surface: #111114;
-    --surface-2: #151518;
-    --surface-sunken: #0d0d10;
-    --hover: #1a1a1e;
+  --bg: #09090b;
+  --sidebar: #0c0c0f;
+  --surface: #111114;
+  --surface-2: #151518;
+  --surface-sunken: #0d0d10;
+  --hover: #1a1a1e;
 
-    --text: #f4f4f5;
-    --text-2: #babac3;
-    --muted: #8c8c97;
-    --faint: #5e5e68;
+  --text: #f4f4f5;
+  --text-2: #babac3;
+  --muted: #8c8c97;
+  --faint: #5e5e68;
 
-    --line: #222227;
-    --line-strong: #2e2e35;
+  --line: #222227;
+  --line-strong: #2e2e35;
 
-    --accent: #f4f4f5;
-    --accent-2: #babac3;
-    --accent-soft: #1d1d22;
-    --on-accent: #0b0b0e;
+  --accent: #f4f4f5;
+  --accent-2: #babac3;
+  --accent-soft: #1d1d22;
+  --on-accent: #0b0b0e;
 
-    --signal: #ff6a33;
-    --signal-soft: rgb(255 106 51 / 0.12);
-    --signal-line: rgb(255 106 51 / 0.32);
-    --warning: #f0a53a;
-    --warning-soft: rgb(240 165 58 / 0.12);
-    --success: #34c98d;
-    --success-soft: rgb(52 201 141 / 0.12);
-    --danger: #ff6a33;
+  --signal: #ff6a33;
+  --signal-soft: rgb(255 106 51 / 0.12);
+  --signal-line: rgb(255 106 51 / 0.32);
+  --warning: #f0a53a;
+  --warning-soft: rgb(240 165 58 / 0.12);
+  --success: #34c98d;
+  --success-soft: rgb(52 201 141 / 0.12);
+  --danger: #ff6a33;
 
-    --ai: #9d92ff;
-    --ai-2: #6aa5ff;
-    --ai-soft: rgb(157 146 255 / 0.1);
-    --ai-line: rgb(157 146 255 / 0.28);
+  --ai: #9d92ff;
+  --ai-2: #6aa5ff;
+  --ai-soft: rgb(157 146 255 / 0.1);
+  --ai-line: rgb(157 146 255 / 0.28);
 
-    /* Stepped for the dark surface and checked with the palette validator (E2): lightness
-       inside the dark band, 3:1 against the surface, and colour-blind safe side by side. */
-    --p-small-losses: #8b5cf6;
-    --p-writeoffs: #d97706;
-    --p-transfer: #0d9f8f;
-    --p-dock: #3b82f6;
-    --p-unexplained: #71717a;
-    --p-discovered: #ec4899;
+  /* Stepped for the dark surface and checked with the palette validator (E2): lightness
+     inside the dark band, 3:1 against the surface, and colour-blind safe side by side. */
+  --p-small-losses: #8b5cf6;
+  --p-writeoffs: #d97706;
+  --p-transfer: #0d9f8f;
+  --p-dock: #3b82f6;
+  --p-unexplained: #71717a;
+  --p-discovered: #ec4899;
 
-    --shadow-xs: none;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 0.7);
-  }
+  --shadow-xs: none;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 16px 40px -12px rgb(0 0 0 / 0.7);
 }
 
 /* Each pattern's hue, picked up by chips, bars, dots and cards through --pc. */
@@ -692,6 +693,22 @@ details[open] > summary::before {
   color: var(--muted);
   font-size: var(--text-xs);
   font-weight: 500;
+}
+
+.theme-switch button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  padding: 0;
+}
+
+.theme-switch .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.theme-switch button.is-active .icon {
+  color: var(--text);
 }
 
 .segmented button.is-active {
@@ -2022,6 +2039,64 @@ tr.is-selected td:first-child {
 
 /* ---- 11. Ask a question ------------------------------------------------------------------- */
 
+/* One centred column, like a search page (E4). */
+.ask-page {
+  display: grid;
+  gap: var(--s-4);
+  width: 100%;
+  max-width: 780px;
+  margin: var(--s-6) auto 0;
+}
+
+.ask-hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+  text-align: center;
+}
+
+.ask-hero h2 {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* The AI spark, larger, in a soft violet tile. */
+.ask-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--s-2);
+  border: 1px solid var(--ai-line);
+  border-radius: 12px;
+  background: var(--ai-soft);
+}
+
+.ask-mark::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, var(--ai), var(--ai-2));
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+
+.ask-page .ask {
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.ask-page .ask input {
+  height: 40px;
+  font-size: var(--text-md);
+}
+
+.ask-page .ask button {
+  height: 40px;
+}
+
 .ask {
   display: flex;
   gap: var(--s-2);
@@ -2061,35 +2136,49 @@ tr.is-selected td:first-child {
   font-weight: 600;
 }
 
+/* Example questions as three cards, until the first answer arrives. */
 .examples {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  margin-top: var(--s-3);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
 }
 
 .example {
-  padding: 6px 12px;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: var(--s-3) var(--s-4);
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface-2);
+  border-radius: var(--radius);
+  background: var(--surface);
   color: var(--text-2);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  line-height: 1.45;
   text-align: left;
   transition:
     border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease),
     color var(--fast) var(--ease);
 }
 
 .example:hover {
   border-color: var(--line-strong);
+  box-shadow: var(--shadow-xs);
   color: var(--text);
+}
+
+.example-topic {
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .answer {
   display: grid;
   gap: var(--s-3);
-  margin-top: var(--s-5);
+  margin-top: var(--s-2);
   padding: var(--s-5);
   border: 1px solid var(--ai-line);
   border-radius: var(--radius);
@@ -2542,8 +2631,21 @@ tr.is-selected td:first-child {
   min-width: 0;
 }
 
+/* E4: the map fills the screen below the top bar. The warehouse panel beside it takes the
+   map's height and scrolls inside (height 0 plus min-height 100% means "as tall as the row,
+   but never make the row taller"). */
+.map-page {
+  --map-height: clamp(460px, calc(100vh - var(--topbar-height) - 210px), 980px);
+}
+
+.map-page .map-summary {
+  height: 0;
+  min-height: 100%;
+  max-height: none;
+}
+
 .map {
-  height: 580px;
+  height: var(--map-height, 580px);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -2743,15 +2845,14 @@ tr.is-selected td:first-child {
 }
 
 .summary-num {
-  font-family: var(--mono);
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .summary-sub {
   min-width: 34px;
   color: var(--muted);
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -2778,10 +2879,9 @@ tr.is-selected td:first-child {
 
 .map-facts dd {
   margin: 0;
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--text-md);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 .summary-section {
@@ -2805,7 +2905,7 @@ tr.is-selected td:first-child {
 
 .summary-visits strong {
   color: var(--text);
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .rank-meter {
@@ -2837,7 +2937,7 @@ tr.is-selected td:first-child {
 }
 
 .rank-meter-value {
-  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
@@ -3021,16 +3121,14 @@ tr.is-selected td:first-child {
 
 /* ---- 15. Dark mode details ---------------------------------------------------------------- */
 
-@media (prefers-color-scheme: dark) {
-  /* The logo file is drawn in black. */
-  .brand-logo {
-    filter: invert(1);
-  }
+/* The logo file is drawn in black. */
+:root[data-theme="dark"] .brand-logo {
+  filter: invert(1);
+}
 
-  /* Map tiles are light pictures: dim them so the map sits in the dark page. */
-  .map .leaflet-tile-pane {
-    filter: brightness(0.78) contrast(1.05) saturate(0.85);
-  }
+/* Map tiles are light pictures: dim them so the map sits in the dark page. */
+:root[data-theme="dark"] .map .leaflet-tile-pane {
+  filter: brightness(0.78) contrast(1.05) saturate(0.85);
 }
 
 /* ---- 16. Smaller screens ------------------------------------------------------------------ */
@@ -3051,7 +3149,10 @@ tr.is-selected td:first-child {
     grid-template-columns: 1fr;
   }
 
-  .map-summary {
+  .map-summary,
+  .map-page .map-summary {
+    height: auto;
+    min-height: 0;
     max-height: none;
   }
 
@@ -3109,8 +3210,8 @@ tr.is-selected td:first-child {
     padding: var(--s-4) var(--s-4) var(--s-8);
   }
 
-  .map {
-    height: 420px;
+  .map-page {
+    --map-height: 420px;
   }
 
   /* On small screens the table page grows with its rows, and the page scrolls. */
@@ -3143,6 +3244,39 @@ tr.is-selected td:first-child {
 
   .table-count {
     margin-left: 0;
+  }
+
+  /* Phones: tables keep only their main columns, so a row still fits on one line. The rest
+     is one tap away, in the side panel. */
+  .hide-sm {
+    display: none;
+  }
+
+  /* Long product names wrap instead of pushing the numbers off the screen. */
+  .data-table .cell-title {
+    white-space: normal;
+  }
+
+  .examples {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ask-page {
+    margin-top: var(--s-2);
+  }
+
+  .ask-hero h2 {
+    font-size: var(--text-lg);
+  }
+
+  .map-page {
+    --map-height: 340px;
+  }
+
+  /* The Live label shrinks to its dot. */
+  .live {
+    font-size: 0;
+    gap: 0;
   }
 }
 

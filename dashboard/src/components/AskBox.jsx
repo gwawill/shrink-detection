@@ -1,12 +1,21 @@
 import { useState } from "react";
 import { askQuestion } from "../api";
 import { useIdText, useNameText } from "../names";
-import Panel from "./Panel";
 
+// Each example has a short topic, shown above it on its card.
 const EXAMPLES = [
-  "Why are so many products at W3 coming up a little short?",
-  "What is going on with the damage write-offs at W2?",
-  "Why do counts at W5 come up short after supplier deliveries?",
+  {
+    topic: "Many small losses",
+    text: "Why are so many products at W3 coming up a little short?",
+  },
+  {
+    topic: "Write-offs",
+    text: "What is going on with the damage write-offs at W2?",
+  },
+  {
+    topic: "Receiving",
+    text: "Why do counts at W5 come up short after supplier deliveries?",
+  },
 ];
 
 // D4: turns citations in the answer, like "[2]" or "[1, 3]", into small numbered markers that
@@ -29,6 +38,8 @@ function withCitations(text) {
 }
 
 // Ask in plain English (T16). The answer comes only from the data, with numbered sources.
+// Since E4 the page is one centred column, like a search page: the question box, example
+// questions as cards until the first answer, then the answer and its sources.
 export default function AskBox() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState(null);
@@ -52,60 +63,79 @@ export default function AskBox() {
     }
   }
 
-  const cited = answer ? answer.sources.filter((s) => answer.cited.includes(s.number)) : [];
+  const cited = answer
+    ? answer.sources.filter((s) => answer.cited.includes(s.number))
+    : [];
 
   return (
-    <Panel
-      title="Ask a question"
-      subtitle="Answered only from the incident notes and findings, with sources"
-    >
+    <section className="ask-page">
+      <div className="ask-hero">
+        <span className="ask-mark" aria-hidden="true" />
+        <h2>What do you want to know?</h2>
+        <p className="muted">
+          Answers come only from the incident notes and findings, and name their
+          sources.
+        </p>
+      </div>
       <form className="ask" onSubmit={submit}>
         <input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder={nameText("e.g. Why are transfers from W1 to W4 arriving short?")}
+          placeholder={nameText(
+            "e.g. Why are transfers from W1 to W4 arriving short?",
+          )}
+          aria-label="Your question"
           maxLength={500}
         />
         <button type="submit" disabled={busy}>
           {busy ? "Thinking…" : "Ask"}
         </button>
       </form>
-      <div className="examples">
-        {EXAMPLES.map((example) => (
-          <button
-            type="button"
-            key={example}
-            className="example"
-            onClick={() => setQuestion(nameText(example))}
-          >
-            {nameText(example)}
-          </button>
-        ))}
-      </div>
+      {!answer && !busy && (
+        <div className="examples">
+          {EXAMPLES.map((example) => (
+            <button
+              type="button"
+              key={example.text}
+              className="example"
+              onClick={() => setQuestion(nameText(example.text))}
+            >
+              <span className="example-topic">{example.topic}</span>
+              {nameText(example.text)}
+            </button>
+          ))}
+        </div>
+      )}
       {busy && (
         <div className="answer answer-pending" aria-live="polite">
           <p className="thinking">Reading the notes and findings…</p>
           <span className="skeleton" />
           <span className="skeleton" />
-          <p className="muted small">The first question can take about 15 seconds.</p>
+          <p className="muted small">
+            The first question can take about 15 seconds.
+          </p>
         </div>
       )}
       {error && <p className="error">{error}</p>}
       {answer && !busy && (
         <div className={`answer${answer.dont_know ? " answer-unknown" : ""}`}>
           <div className="answer-head">
-            <span className="answer-label">{answer.dont_know ? "No answer" : "AI answer"}</span>
+            <span className="answer-label">
+              {answer.dont_know ? "No answer" : "AI answer"}
+            </span>
             {!answer.dont_know && cited.length > 0 && (
               <span className="answer-grounded">
                 Grounded in {cited.length} source{cited.length === 1 ? "" : "s"}
               </span>
             )}
           </div>
-          <p className="answer-text">{withCitations(nameText(answer.answer))}</p>
+          <p className="answer-text">
+            {withCitations(nameText(answer.answer))}
+          </p>
           {answer.dont_know && (
             <p className="muted small">
-              The answer step only uses the notes and findings it finds, so it says so rather than
-              guess. Try naming a warehouse or a product.
+              The answer step only uses the notes and findings it finds, so it
+              says so rather than guess. Try naming a warehouse or a product.
             </p>
           )}
           {cited.length > 0 && (
@@ -125,6 +155,6 @@ export default function AskBox() {
           )}
         </div>
       )}
-    </Panel>
+    </section>
   );
 }

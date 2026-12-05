@@ -66,17 +66,17 @@ export default function ProductFindings() {
                   <SortHeader table={table} column="where">
                     Product
                   </SortHeader>
-                  <th>Pattern</th>
-                  <SortHeader table={table} column="counts" className="right">
+                  <th className="hide-sm">Pattern</th>
+                  <SortHeader table={table} column="counts" className="right hide-sm">
                     Short counts
                   </SortHeader>
-                  <SortHeader table={table} column="units" className="right">
+                  <SortHeader table={table} column="units" className="right hide-sm">
                     Units
                   </SortHeader>
                   <SortHeader table={table} column="value" className="right">
                     Lost
                   </SortHeader>
-                  <th>Agent</th>
+                  <th className="hide-sm">Agent</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,13 +89,13 @@ export default function ProductFindings() {
                       <span className="cell-title">{product(f.product_id) ?? f.product_id}</span>
                       <span className="cell-sub">{warehouse(f.warehouse_id) ?? f.warehouse_id}</span>
                     </td>
-                    <td>
+                    <td className="hide-sm">
                       <PatternChip pattern={f.pattern} />
                     </td>
-                    <td className="right num">{formatNumber(f.events)}</td>
-                    <td className="right num">{formatNumber(f.units)}</td>
+                    <td className="right num hide-sm">{formatNumber(f.events)}</td>
+                    <td className="right num hide-sm">{formatNumber(f.units)}</td>
                     <td className="right num strong">{formatMoney(f.value)}</td>
-                    <td>
+                    <td className="hide-sm">
                       <AgentVerdict type="finding" id={f.finding_id} />
                     </td>
                   </tr>
