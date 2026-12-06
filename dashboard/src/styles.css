@@ -1175,11 +1175,29 @@ a.card:focus-visible .card-arrow {
   list-style: none;
 }
 
+/* H4: in its narrower panel, each row puts the name and the amount on one line and the bar
+   on its own line below, the full width of the panel. */
 .hbar-row {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) 64px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "label value"
+    "bar bar";
   align-items: center;
-  gap: var(--s-3);
+  gap: 6px var(--s-3);
+}
+
+.hbar-row .hbar-label {
+  grid-area: label;
+  justify-self: start;
+}
+
+.hbar-row .hbar-value {
+  grid-area: value;
+}
+
+.hbar-row .hbar-track {
+  grid-area: bar;
 }
 
 .hbar-label {
@@ -1192,17 +1210,30 @@ a.card:focus-visible .card-arrow {
 
 .hbar-track {
   display: block;
-  /* A hairline baseline the bars grow from. */
-  border-left: 1px solid var(--line-strong);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-sunken);
 }
 
 .hbar {
   display: flex;
   gap: 2px;
-  height: 20px;
+  height: 10px;
   min-width: 4px;
   overflow: hidden;
-  border-radius: 0 4px 4px 0;
+  border-radius: 999px;
+}
+
+/* H4: loss no pattern explains yet is striped as well as grey, so it never relies on colour
+   alone to stand apart from the patterns. */
+.hbar-seg[data-pattern="unexplained"],
+.chart-legend li[data-pattern="unexplained"]::before,
+.donut-legend li[data-pattern="unexplained"] .donut-key {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--p-unexplained) 0 3px,
+    color-mix(in srgb, var(--p-unexplained) 55%, transparent) 3px 6px
+  );
 }
 
 .hbar-seg {
@@ -1326,12 +1357,21 @@ a.card:focus-visible .card-arrow {
   border-bottom: 0;
 }
 
-.feed-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--signal);
-  box-shadow: 0 0 0 3px var(--signal-soft);
+/* H4: a bell in a small tile tinted with the signal colour. */
+.feed-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--signal-soft);
+}
+
+.feed-icon .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--signal);
+  stroke-width: 1.8;
 }
 
 .feed-text {
@@ -1844,6 +1884,105 @@ button.hbar-label[aria-pressed="true"] {
 
 .hbar-row.is-dim {
   opacity: 0.35;
+}
+
+/* H4: the loss table runs down: a warehouse's total, then its patterns indented below. */
+.loss-table .loss-table-part td {
+  padding-top: 3px;
+  padding-bottom: 3px;
+  border-top: 0;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.loss-table .loss-table-part td:first-child {
+  padding-left: var(--s-3);
+}
+
+.loss-table-key {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--s-2);
+  border-radius: 2px;
+  background: var(--pc);
+}
+
+.loss-table-key[data-pattern="unexplained"] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--p-unexplained) 0 2px,
+    color-mix(in srgb, var(--p-unexplained) 55%, transparent) 2px 4px
+  );
+}
+
+/* ---- 5g. The risk funnel (H4) ------------------------------------------------------------- */
+
+.funnel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.funnel-shape {
+  display: block;
+  overflow: visible;
+}
+
+.funnel-stop-1 {
+  stop-color: var(--glow-1);
+}
+
+.funnel-stop-2 {
+  stop-color: var(--glow-2);
+}
+
+.funnel-stop-3 {
+  stop-color: var(--p-discovered);
+}
+
+.funnel-stage {
+  fill: url(#funnel-fill);
+  opacity: 0.9;
+}
+
+.funnel-count {
+  fill: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+.funnel-labels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.funnel-labels li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.funnel-label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.funnel-sub {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.funnel-note {
+  margin-top: var(--s-3);
+  color: var(--text-2);
+  font-size: var(--text-xs);
 }
 
 /* ---- 5f. Loss by pattern (H3): the donut and its legend ----------------------------------- */
@@ -4223,4 +4362,17 @@ tr.is-selected td:first-child {
 
 :root[data-theme="dark"] .trend-point {
   fill: #fff;
+}
+
+/* H4: the funnel and the warehouse bars glow softly in the glass look. */
+:root[data-theme="dark"] .funnel-stage {
+  filter: drop-shadow(0 4px 14px rgb(120 110 255 / 0.35));
+}
+
+:root[data-theme="dark"] .hbar-track {
+  background: rgb(255 255 255 / 0.05);
+}
+
+:root[data-theme="dark"] .hbar-seg:not([data-pattern="unexplained"]) {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--pc) 45%, transparent);
 }

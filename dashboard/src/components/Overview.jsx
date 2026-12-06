@@ -8,7 +8,7 @@
 //
 //   Insights (F4: what changed, where, why, and the next step, full width)
 //   Loss over time (F2: weekly bars and a four-week average) | Loss by pattern (H3: a donut)
-//   Loss by warehouse (a chart)      | Live alerts (the newest few)
+//   Risk funnel (H4) | Loss by warehouse (a chart) | Live alerts (the newest few)
 //   Top risks, next 30 days          | Latest agent cases
 import { useContext, useMemo, useRef, useState } from "react";
 import { useApi } from "../api";
@@ -32,6 +32,8 @@ import Panel, { PanelLink } from "./Panel";
 import { ConfidencePill, PatternChip } from "./RunDetail";
 import Insights from "./Insights";
 import PatternDonut from "./PatternDonut";
+import RiskFunnel from "./RiskFunnel";
+import Icon from "../icons";
 import SummaryCards from "./SummaryCards";
 import LossOverTime from "./TrendChart";
 
@@ -46,6 +48,7 @@ export default function Overview() {
         <Insights className="span-12" />
         <LossOverTime className="span-8" />
         <PatternDonut className="span-4" />
+        <RiskFunnel className="span-4" />
         <LossChart />
         <AlertsFeed />
         <TopRisks />
@@ -89,7 +92,7 @@ function LossChart() {
 
   return (
     <Panel
-      className="span-8"
+      className="span-4"
       title="Loss by warehouse"
       loading={loading || !map}
       shape="hbars"
@@ -113,7 +116,7 @@ function LossChart() {
       {view === "chart" ? (
         <StackedBars rows={rows} present={present} chosen={chosen} onPick={pick} />
       ) : (
-        <LossTable rows={rows} present={present} />
+        <LossTable rows={rows} />
       )}
     </Panel>
   );
@@ -202,37 +205,38 @@ function StackedBars({ rows, present, chosen, onPick }) {
   );
 }
 
-// The same numbers as a table, for reading without hovering.
-function LossTable({ rows, present }) {
+// The same numbers as a table, for reading without hovering. Since H4 the panel is a third of
+// the page wide, so the table runs down rather than across: each warehouse and its total, then
+// one indented row per pattern with its amount and its share of that warehouse's loss.
+function LossTable({ rows }) {
   return (
     <div className="mini-table-wrap">
-      <table className="mini-table">
+      <table className="mini-table loss-table">
         <thead>
           <tr>
-            <th>Warehouse</th>
-            {present.map((pattern) => (
-              <th key={pattern} className="right">
-                {patternShort(pattern)}
-              </th>
-            ))}
-            <th className="right">Total</th>
+            <th>Warehouse and pattern</th>
+            <th className="right">Lost</th>
+            <th className="right">Share</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.id}>
+          {rows.map((row) => [
+            <tr key={row.id} className="loss-table-total">
               <td title={row.name}>{row.city}</td>
-              {present.map((pattern) => {
-                const part = row.parts.find((p) => p.pattern === pattern);
-                return (
-                  <td key={pattern} className="right num">
-                    {part ? formatMoney(part.value) : "–"}
-                  </td>
-                );
-              })}
               <td className="right num strong">{formatMoney(row.total)}</td>
-            </tr>
-          ))}
+              <td />
+            </tr>,
+            ...row.parts.map((part) => (
+              <tr key={`${row.id}-${part.pattern}`} className="loss-table-part">
+                <td>
+                  <span className="loss-table-key" data-pattern={part.pattern} aria-hidden="true" />
+                  {patternShort(part.pattern)}
+                </td>
+                <td className="right num">{formatMoney(part.value)}</td>
+                <td className="right num muted">{formatPercent(part.value / row.total)}</td>
+              </tr>
+            )),
+          ])}
         </tbody>
       </table>
     </div>
@@ -261,7 +265,10 @@ function AlertsFeed() {
         <ul className="feed">
           {data.map((a) => (
             <li key={a.alert_id} className="feed-item">
-              <span className="feed-dot" aria-hidden="true" />
+              {/* H4: a bell in a small tinted tile, in place of a dot. */}
+              <span className="feed-icon" aria-hidden="true">
+                <Icon name="bell" />
+              </span>
               <div className="feed-text">
                 <p className="feed-title" title={a.product_id}>
                   {product(a.product_id) ?? a.product_id}

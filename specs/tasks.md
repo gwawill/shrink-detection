@@ -1052,6 +1052,7 @@ loss going up stays red, and decoration-only charts are replaced by real ones in
 | H1 | the dark theme becomes midnight glass (colours, glass panels, Inter type) and is the default |
 | H2 | the overview's cards get a coloured icon and a small chart each |
 | H3 | a donut of loss by pattern beside "Loss over time", whose bars get the glass gradient |
+| H4 | a risk funnel, and "Loss by warehouse" and the alerts feed restyled, three across |
 
 ### H1 — Colours, glass and type
 - **Purpose:** give every page the new look in one step, before any layout changes, so the
@@ -1091,3 +1092,21 @@ loss going up stays red, and decoration-only charts are replaced by real ones in
 - **You do:** `npm run dev` in `dashboard`, hover the donut, then choose Indianapolis.
 - **Done when:** `npm test` passes; `npm run build` succeeds; the donut's total matches the
   sum of "Loss by warehouse" ($90,655 for all warehouses).
+
+### H4 — The risk funnel, and the middle row three across
+- **Purpose:** answer "how much is there to worry about, and are the agents on it?" in one
+  picture, and finish the overview's middle row in the chosen style.
+- **Builds:** a "Risk funnel" panel: every product scored, then those at 10%, 20% and 30% risk
+  or more (each stage inside the one above, counted in `src/funnel.js`, tested in
+  `tests/funnel.test.js`), each with its count and share, and how many of the riskiest the
+  agents have investigated. Stage widths follow the square root of the count so the smallest
+  stays visible; the exact numbers are always written beside it. The API returns at most
+  1,000 scores, so when it returns exactly 1,000 the first stage says "1,000 or more". The
+  funnel, "Loss by warehouse" and "Live alerts" now sit three across. The warehouse bars put
+  the name and amount above a thin rounded bar; unexplained loss is striped as well as grey
+  (also in the legends); the table view runs down, a warehouse's total then its patterns.
+  Alerts get a bell tile in place of a dot.
+- **You do:** `npm run dev` in `dashboard`, look at the funnel, choose Reno, and try the
+  "Table" view of "Loss by warehouse".
+- **Done when:** `npm test` passes; `npm run build` succeeds; the funnel shows 1,000, 159,
+  64 and 19 for all warehouses.
