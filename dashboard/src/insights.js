@@ -97,53 +97,104 @@ export function whereInsight(weeks, warehouseName = (id) => id, period = 4) {
   };
 }
 
-// 3. Why: the pattern behind the most loss at that warehouse, from the pattern findings (not
-// product rows). A transfer route belongs to both of its ends, so it counts at either. If no
-// pattern touches the warehouse, the sentence says so, then names the biggest one overall.
-export function whyInsight(findings, warehouseId, warehouseName = (id) => id) {
-  const patterns = (findings ?? []).filter((f) => f.level !== "product" && f.value > 0);
-  if (!patterns.length) return null;
-  const biggest = (list) => [...list].sort((a, b) => b.value - a.value)[0];
-  const base = { key: "why", label: "Why", tone: "neutral", href: "#patterns" };
-  const place = warehouseId ? (warehouseName(warehouseId) ?? warehouseId) : null;
-  const here = warehouseId
-    ? patterns.filter((f) => f.warehouse_id === warehouseId || f.to_warehouse_id === warehouseId)
-    : [];
+// 3. Why: what explains the loss counted at that warehouse (G3b).
+//
+// A warehouse's counted loss is what its own stock counts found missing: its patterns found
+// inside it (a dock, an employee, many small losses) and its product shortfalls no pattern
+// explains. A transfer route is different: transfers record the units that arrived, so stock
+// lost on the road never appears in either warehouse's counts. Routes touching the warehouse
+// are therefore added as a separate sentence, never offered as the cause of its counted loss.
+// Without a warehouse, the sentence names the biggest pattern overall.
+const UNEXPLAINED = new Set(["unexplained", "discovered"]);
 
-  if (here.length) {
-    const top = biggest(here);
-    const whole = sum(here, (f) => f.value);
-    const route =
-      top.to_warehouse_id && top.to_warehouse_id === warehouseId
-        ? ` (from ${warehouseName(top.warehouse_id) ?? top.warehouse_id})`
-        : top.to_warehouse_id
-          ? ` (to ${warehouseName(top.to_warehouse_id) ?? top.to_warehouse_id})`
-          : "";
+function countedAt(findings, warehouseId) {
+  const totals = new Map();
+  for (const f of findings) {
+    if (f.warehouse_id !== warehouseId || !(f.value > 0)) continue;
+    const counts =
+      f.level === "product" ? UNEXPLAINED.has(f.pattern) : !["route", "rule"].includes(f.level);
+    if (counts) totals.set(f.pattern, (totals.get(f.pattern) ?? 0) + f.value);
+  }
+  return [...totals.entries()]
+    .map(([pattern, value]) => ({ pattern, value }))
+    .sort((a, b) => b.value - a.value);
+}
+
+export function whyInsight(findings, warehouseId, warehouseName = (id) => id) {
+  const all = findings ?? [];
+  const name = (id) => warehouseName(id) ?? id;
+
+  if (!warehouseId) {
+    const patterns = all.filter((f) => f.level !== "product" && f.value > 0);
+    if (!patterns.length) return null;
+    const top = [...patterns].sort((a, b) => b.value - a.value)[0];
     return {
-      ...base,
+      key: "why",
+      label: "Why",
+      tone: "neutral",
+      href: "#patterns",
       parts: [
-        `At ${place}, the pattern behind most loss is `,
+        "The biggest pattern is ",
         { strong: patternLabel(top.pattern).toLowerCase() },
-        `${route}: `,
+        ": ",
         { strong: formatMoney(top.value) },
-        here.length > 1 ? `, ${formatPercent(top.value / whole)} of its pattern losses.` : ".",
+        ".",
       ],
-      basis: `Detection's pattern findings involving ${place}, all time.`,
+      basis: "Detection's pattern findings, all time.",
     };
   }
 
-  const top = biggest(patterns);
-  return {
-    ...base,
-    parts: [
-      ...(place ? ["No detected pattern explains ", { strong: place }, "'s loss yet. "] : []),
-      place ? "The biggest pattern overall is " : "The biggest pattern is ",
+  const place = name(warehouseId);
+  const counted = countedAt(all, warehouseId);
+  const total = sum(counted, (c) => c.value);
+  const road = all
+    .filter(
+      (f) =>
+        f.level === "route" &&
+        f.value > 0 &&
+        (f.warehouse_id === warehouseId || f.to_warehouse_id === warehouseId),
+    )
+    .sort((a, b) => b.value - a.value)[0];
+  if (!counted.length && !road) return null;
+
+  const parts = [];
+  const top = counted[0];
+  const share =
+    counted.length > 1 ? `, ${formatPercent(top.value / total)} of its counted loss.` : ".";
+  if (!top) {
+    parts.push(`No loss has been found in ${place}'s stock counts yet.`);
+  } else if (UNEXPLAINED.has(top.pattern)) {
+    parts.push(
+      `At ${place}, most loss has no detected pattern yet: `,
+      { strong: formatMoney(top.value) },
+      ` in ${top.pattern === "discovered" ? "shortfalls a new rule caught" : "unexplained shortfalls"}${share}`,
+    );
+  } else {
+    parts.push(
+      `At ${place}, the pattern behind most loss is `,
       { strong: patternLabel(top.pattern).toLowerCase() },
       ": ",
       { strong: formatMoney(top.value) },
-      ".",
-    ],
-    basis: "Detection's pattern findings, all time.",
+      share,
+    );
+  }
+  if (road) {
+    const arriving = road.to_warehouse_id === warehouseId;
+    parts.push(
+      ` Separately, transfers ${arriving ? "from" : "to"} ${name(arriving ? road.warehouse_id : road.to_warehouse_id)} lost `,
+      { strong: formatMoney(road.value) },
+      " on the road.",
+    );
+  }
+  return {
+    key: "why",
+    label: "Why",
+    tone: "neutral",
+    href: top && UNEXPLAINED.has(top.pattern) ? "#losses" : "#patterns",
+    parts,
+    basis: road
+      ? `Detection's findings at ${place}, all time. Road losses are not in its counts.`
+      : `Detection's findings at ${place}, all time.`,
   };
 }
 

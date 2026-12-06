@@ -942,6 +942,7 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
 | G2 | loading placeholders shaped like the cards and charts, and a database connection opened when the API starts |
 | G2b | the API on Supabase's transaction pooler, so it can keep more connections open and load faster |
 | G3 | the same filter on the Risks, Losses, Alerts, Patterns and Map pages |
+| G3b | the Why insight and the filtered summary stop treating road loss as a warehouse's counted loss |
 | G4 | drill-down: clicking a warehouse in a chart or on the map sets the filter |
 
 ### G1 — A warehouse filter on the overview
@@ -1008,3 +1009,19 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
 - **You do:** `npm run dev` in `dashboard`, choose a warehouse, and visit each page.
 - **Done when:** the tests pass; `npm run build` succeeds; filtered to Allentown, every row on
   the risks, alerts and losses pages is at Allentown.
+
+### G3b — Road loss is not a warehouse's counted loss
+- **Purpose:** stop the overview giving a wrong reason. Filtered to Allentown, the Why insight
+  said its loss came mostly from transfers arriving short from Memphis. But transfers record
+  the units that arrived, so stock lost on the road never appears in Allentown's counts; most
+  of Allentown's counted loss ($23,206) has no pattern at all (the hidden insider scenario).
+- **Builds:** the Why insight now explains a warehouse's counted loss: its patterns found
+  inside it and its unexplained shortfalls ("At Allentown, most loss has no detected pattern
+  yet: $23,206 in unexplained shortfalls."), and adds any road loss as a separate sentence
+  ("Separately, transfers from Memphis lost $13,431 on the road."). When most loss is
+  unexplained it links to the Losses page. A filtered `/summary` counts a route only at the
+  warehouse it leaves, as the "Loss by warehouse" chart does; G1 had also counted it where it
+  arrives. The Patterns page still lists the route at both ends, because it is involved there.
+- **You do:** `npm run dev` in `dashboard`, filter the overview to Allentown, then Memphis.
+- **Done when:** the tests pass; filtered to Allentown, "Explained by patterns" shows $0 and
+  the Why insight names the unexplained $23,206 and the road loss separately.

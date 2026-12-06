@@ -281,8 +281,9 @@ def test_summary_for_one_warehouse(client):
     assert [r["risk_rank"] for r in body["riskiest"]] == [16, 17, 18, 19, 20]
 
 
-def test_a_transfer_route_counts_at_the_warehouse_it_arrives_at(engine, client):
-    """Stock sent from W2 to W5 arrived short: W5's summary counts it too, and so does W2's."""
+def test_a_transfer_route_counts_only_at_the_warehouse_it_leaves(engine, client):
+    """G3b: stock sent from W2 to W5 arrived short. That loss is on the road, not in W5's
+    counts, so only W2's summary counts it, as the overview's chart does."""
     with engine.begin() as connection:
         connection.execute(
             insert(Finding),
@@ -298,10 +299,8 @@ def test_a_transfer_route_counts_at_the_warehouse_it_arrives_at(engine, client):
             ],
         )
     w5 = client.get("/summary", params={"warehouse_id": "W5"}).json()
-    assert ("transfers_arrive_short", 5000.0) in [
-        (p["pattern"], p["value"]) for p in w5["patterns"]
-    ]
-    assert w5["findings"] == 3
+    assert "transfers_arrive_short" not in [p["pattern"] for p in w5["patterns"]]
+    assert w5["findings"] == 2
     w2 = client.get("/summary", params={"warehouse_id": "W2"}).json()
     assert "transfers_arrive_short" in [p["pattern"] for p in w2["patterns"]]
 

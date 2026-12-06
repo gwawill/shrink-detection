@@ -56,43 +56,68 @@ test("when loss falls, where names the biggest fall", () => {
   assert.match(text(insight), /^W2 drove most of the fall: −\$400/);
 });
 
-test("why picks the biggest pattern at that warehouse, and ignores product rows", () => {
+test("why picks the biggest cause of the loss counted at that warehouse", () => {
   const findings = [
     { level: "warehouse", pattern: "many_small_losses", warehouse_id: "W2", value: 300 },
     { level: "dock", pattern: "one_dock", warehouse_id: "W2", value: 100 },
     { level: "dock", pattern: "one_dock", warehouse_id: "W1", value: 900 },
+    // Product rows a pattern explains are already inside that pattern: not counted twice.
     { level: "product", pattern: "one_dock", warehouse_id: "W2", value: 5000 },
   ];
   const insight = whyInsight(findings, "W2", () => "Reno");
   assert.equal(
     text(insight),
-    "At Reno, the pattern behind most loss is many small losses at one warehouse: $300, 75% of its pattern losses.",
+    "At Reno, the pattern behind most loss is many small losses at one warehouse: $300, 75% of its counted loss.",
   );
+  assert.equal(insight.href, "#patterns");
 });
 
-test("a transfer route counts at both of its ends", () => {
+test("when most counted loss is unexplained, why says so (G3b)", () => {
   const findings = [
-    {
-      level: "route",
-      pattern: "transfer_mismatch",
-      warehouse_id: "W1",
-      to_warehouse_id: "W4",
-      value: 500,
-    },
+    { level: "product", pattern: "unexplained", warehouse_id: "W4", value: 600 },
+    { level: "product", pattern: "unexplained", warehouse_id: "W4", value: 300 },
+    { level: "employee", pattern: "employee_writeoffs", warehouse_id: "W4", value: 100 },
+  ];
+  const insight = whyInsight(findings, "W4", () => "Allentown");
+  assert.equal(
+    text(insight),
+    "At Allentown, most loss has no detected pattern yet: $900 in unexplained shortfalls, 90% of its counted loss.",
+  );
+  assert.equal(insight.href, "#losses");
+});
+
+test("a transfer route is road loss: a separate sentence at either end, never the cause", () => {
+  const route = {
+    level: "route",
+    pattern: "transfer_mismatch",
+    warehouse_id: "W1",
+    to_warehouse_id: "W4",
+    value: 13431,
+  };
+  const findings = [
+    route,
+    { level: "product", pattern: "unexplained", warehouse_id: "W4", value: 23206 },
   ];
   const name = (id) => ({ W1: "Memphis", W4: "Allentown" })[id];
+  const allentown = whyInsight(findings, "W4", name);
   assert.equal(
-    text(whyInsight(findings, "W4", name)),
-    "At Allentown, the pattern behind most loss is transfers arriving short (from Memphis): $500.",
+    text(allentown),
+    "At Allentown, most loss has no detected pattern yet: $23,206 in unexplained shortfalls. " +
+      "Separately, transfers from Memphis lost $13,431 on the road.",
   );
-  assert.match(text(whyInsight(findings, "W1", name)), /\(to Allentown\): \$500\.$/);
+  assert.match(allentown.basis, /Road losses are not in its counts/);
+  assert.equal(
+    text(whyInsight(findings, "W1", name)),
+    "No loss has been found in Memphis's stock counts yet. " +
+      "Separately, transfers to Allentown lost $13,431 on the road.",
+  );
 });
 
-test("with no pattern at the warehouse, why says so before naming the biggest", () => {
+test("with nothing at the warehouse there is no why; without one, the biggest overall", () => {
   const findings = [{ level: "dock", pattern: "one_dock", warehouse_id: "W5", value: 900 }];
   assert.equal(
-    text(whyInsight(findings, "W3", () => "Reno")),
-    "No detected pattern explains Reno's loss yet. The biggest pattern overall is short deliveries at one dock: $900.",
+    whyInsight(findings, "W3", () => "Reno"),
+    null,
   );
   assert.match(text(whyInsight(findings, null)), /^The biggest pattern is short deliveries/);
 });

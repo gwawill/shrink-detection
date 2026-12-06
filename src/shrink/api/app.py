@@ -237,10 +237,11 @@ def create_app(
     def summary(warehouse_id: str | None = None):
         """Headline numbers for the top of the dashboard; one warehouse's only, if given (G1).
 
-        A finding belongs to the warehouse in its `warehouse_id`. A transfer route also belongs
-        to the warehouse it arrives at (`to_warehouse_id`), because stock that arrives short is
-        that warehouse's problem too; the overview's "Why" insight (F4) counts routes the same
-        way. With no warehouse, every finding counts once, as before."""
+        A finding belongs to the warehouse in its `warehouse_id`; for a transfer route that is
+        the sending end, as in the overview's "Loss by warehouse" chart. G3b: a route does not
+        also count where it arrives. Transfers record the units that arrived, so its loss is
+        not in that warehouse's counts, and counting it there would add it twice across
+        warehouses. With no warehouse, every finding counts once."""
         with reader().connect() as connection:  # F3: one connection for all five queries
             return _summary(connection, warehouse_id)
 
@@ -249,13 +250,6 @@ def create_app(
         def only(column):
             return column == warehouse_id if warehouse_id else true()
 
-        def at_warehouse():
-            if not warehouse_id:
-                return true()
-            return (Finding.warehouse_id == warehouse_id) | (
-                Finding.to_warehouse_id == warehouse_id
-            )
-
         patterns = rows(
             select(
                 Finding.pattern,
@@ -263,12 +257,14 @@ def create_app(
                 func.coalesce(func.sum(Finding.units), 0).label("units"),
                 func.coalesce(func.sum(Finding.value), 0.0).label("value"),
             )
-            .where(Finding.level != "product", at_warehouse())
+            .where(Finding.level != "product", only(Finding.warehouse_id))
             .group_by(Finding.pattern)
             .order_by(func.sum(Finding.value).desc().nulls_last()),
             connection,
         )
-        total = connection.scalar(select(func.count()).select_from(Finding).where(at_warehouse()))
+        total = connection.scalar(
+            select(func.count()).select_from(Finding).where(only(Finding.warehouse_id))
+        )
         alert_count = connection.scalar(
             select(func.count()).select_from(Alert).where(only(Alert.warehouse_id))
         )
