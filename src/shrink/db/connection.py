@@ -41,10 +41,15 @@ def warm_up(engine: Engine, count: int) -> int:
     find them ready (G2). Opening one to Supabase takes about 2 seconds (5 to 7 for the very
     first), while reusing one takes 0.3. They are opened side by side, in threads, so warming
     8 takes about as long as warming 1. Returns how many opened; a failure is only logged,
-    because the API still works without a warm pool, just more slowly at first."""
+    because the API still works without a warm pool, just more slowly at first.
+
+    G2b: the check runs in autocommit mode, so no transaction stays open while the
+    connections are held. Through Supabase's transaction pooler an open transaction keeps one
+    of its few real database connections busy, and holding ten would starve everyone else."""
+    reader = engine.execution_options(isolation_level="AUTOCOMMIT")
 
     def one(_):
-        connection = engine.connect()
+        connection = reader.connect()
         connection.execute(text("select 1"))
         return connection
 

@@ -940,6 +940,7 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
 |---|---|
 | G1 | a warehouse filter on the overview: every card, insight, chart and list narrows to one warehouse |
 | G2 | loading placeholders shaped like the cards and charts, and a database connection opened when the API starts |
+| G2b | the API on Supabase's transaction pooler, so it can keep more connections open and load faster |
 | G3 | the same filter on the Risks, Losses, Alerts, Patterns and Map pages |
 | G4 | drill-down: clicking a warehouse in a chart or on the map sets the filter |
 
@@ -974,3 +975,19 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
 - **You do:** restart the API, wait a few seconds, open the overview in a fresh browser tab.
 - **Done when:** the tests pass; `npm run build` succeeds; the overview's requests finish in
   about 5 seconds after a restart, not about 15.
+
+### G2b — The API on Supabase's transaction pooler
+- **Purpose:** make every overview load fast, not only the first one. With 5 connections kept
+  open, the overview's ten or so requests at once still waited about 2 seconds for each extra
+  connection; more could not be kept open, because the session pooler allows 15 in all.
+- **Builds:** an optional `SUPABASE_API_DB_URL` that only the API reads: the same URI as
+  `SUPABASE_DB_URL` with port 6543, Supabase's transaction pooler, which lends a real database
+  connection only while one statement or transaction runs, so it allows far more clients.
+  Through it the API keeps 10 connections open (plus 5 for busy moments); without it nothing
+  changes. psycopg's prepared statements are switched off for the API, because the next
+  query may get a different database connection. The start-up warm-up now checks each
+  connection in autocommit mode, so it never holds a transaction open.
+- **You do:** add `SUPABASE_API_DB_URL` to `.env` (copy `SUPABASE_DB_URL`, change `:5432` to
+  `:6543`), restart the API, and open the overview.
+- **Done when:** the tests pass; the overview's requests finish in about 3 seconds, after a
+  restart and on later loads.

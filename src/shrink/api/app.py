@@ -7,6 +7,7 @@ bottom) creates each on first use: the database connection is quick, but the ans
 starter load the embedding model, so that only happens when someone first needs it.
 """
 
+import os
 import threading
 from collections.abc import Callable
 from contextlib import asynccontextmanager
@@ -15,7 +16,7 @@ from functools import cache
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import Engine, case, func, select, true
+from sqlalchemy import Engine, case, func, make_url, select, true
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from shrink.api.map_data import map_routes, map_warehouses
@@ -68,12 +69,19 @@ LEVEL_ORDER = case(
 # address call an API on another when the API allows it (CORS).
 DASHBOARD_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
-# G2: the API keeps this many database connections open, which is SQLAlchemy's usual number,
-# and may open a few more for a moment when busy. Supabase's session pooler refuses a 16th
-# connection from all our programs together ("max clients reached"), and the alert consumer,
-# the agents and the Databricks publish need some too, so the API stays at 10 at most.
+# G2: how many database connections the API keeps open, and how many more it may open for a
+# moment when busy. Through Supabase's session pooler (port 5432, SUPABASE_DB_URL) all our
+# programs together get 15 connections ("max clients reached" after that), and the alert
+# consumer, the agents and the Databricks publish need some too, so the API stays at 10.
 POOL_SIZE = 5
 POOL_OVERFLOW = 5
+# G2b: Supabase's transaction pooler (port 6543) allows far more connections, because it
+# lends a real database connection only while one statement or transaction runs. When
+# SUPABASE_API_DB_URL points there, the API keeps more open, so the overview's ten or so
+# requests at once each find one ready.
+TRANSACTION_POOL_SIZE = 10
+TRANSACTION_POOL_OVERFLOW = 5
+TRANSACTION_POOLER_PORT = 6543
 CONNECT_TIMEOUT_S = 10
 
 
@@ -83,23 +91,23 @@ def create_app(
     get_investigations: Callable[[], object] | None = None,
     get_discoveries: Callable[[], object] | None = None,
     get_brand: Callable[[], Brand] = load_brand,
-    warm_connections: int = 0,
+    warm_pool: bool = False,
 ) -> FastAPI:
     """`get_engine()` returns the database engine; `get_answerer()` returns a function that
     turns a question into an `Answer`; `get_investigations()` returns a ManualInvestigations
     (T34) and `get_discoveries()` a ManualDiscoveries (T39); `get_brand()` returns the brand
     (T42). All are called when needed, not at start-up.
 
-    G2: with `warm_connections`, the API opens that many database connections in the
-    background as it starts, so the dashboard's first page load does not wait for them. It
-    does not delay the start: requests are answered straight away, as before."""
+    G2: with `warm_pool`, the API fills its connection pool in the background as it starts, so
+    the dashboard's first page load does not wait for connections. It does not delay the
+    start: requests are answered straight away, as before."""
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # A "lifespan" runs code when the API starts (before `yield`) and stops (after it).
-        if warm_connections:
+        if warm_pool:
             app.state.warm_up = threading.Thread(
-                target=lambda: warm_up(get_engine(), warm_connections),
+                target=lambda: warm_up(get_engine(), get_engine().pool.size()),
                 name="warm-up",
                 daemon=True,  # never keeps the API from shutting down
             )
@@ -514,15 +522,27 @@ def create_app(
 def _engine() -> Engine:
     from dotenv import load_dotenv
 
-    from shrink.db.connection import make_engine
+    from shrink.db.connection import database_url, make_engine, normalise_url
 
     load_dotenv()
-    # G2: give up on a new connection after 10 seconds. Without a limit, a request waits
-    # forever when Supabase is full, and enough waiting requests freeze the whole API.
+    # G2b: the API may use its own address (the transaction pooler); other programs keep
+    # SUPABASE_DB_URL. Without SUPABASE_API_DB_URL, nothing changes.
+    own = os.environ.get("SUPABASE_API_DB_URL", "").strip()
+    url = normalise_url(own) if own else database_url()
+    transaction_mode = make_url(url).port == TRANSACTION_POOLER_PORT
     return make_engine(
-        pool_size=POOL_SIZE,
-        max_overflow=POOL_OVERFLOW,
-        connect_args={"connect_timeout": CONNECT_TIMEOUT_S},
+        url,
+        pool_size=TRANSACTION_POOL_SIZE if transaction_mode else POOL_SIZE,
+        max_overflow=TRANSACTION_POOL_OVERFLOW if transaction_mode else POOL_OVERFLOW,
+        connect_args={
+            # G2: give up on a new connection after 10 seconds. Without a limit, a request
+            # waits forever when Supabase is full, and enough waiting requests freeze the API.
+            "connect_timeout": CONNECT_TIMEOUT_S,
+            # G2b: psycopg turns a query it sees often into a "prepared statement" kept on the
+            # database connection. The transaction pooler may hand the next query a different
+            # connection, where it does not exist, so this is switched off.
+            "prepare_threshold": None,
+        },
     )
 
 
@@ -552,4 +572,4 @@ def _discoveries():
     return ManualDiscoveries(_engine(), DatabricksToolChat, SqlRunner)
 
 
-app = create_app(_engine, _answerer, _investigations, _discoveries, warm_connections=POOL_SIZE)
+app = create_app(_engine, _answerer, _investigations, _discoveries, warm_pool=True)
