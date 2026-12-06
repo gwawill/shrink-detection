@@ -14,7 +14,12 @@
 // Since G1 every card follows the overview's warehouse filter: /summary is asked for that
 // warehouse's numbers, the trend is that warehouse's, and only its case files are counted.
 //
-// The numbers come from /summary, and the case count from /cases. They count up once when they
+// Since H2 (midnight glass) each card's label has a small coloured icon, and every card ends
+// in a small chart: the trend's sparkline, the split by pattern, the top risk as a meter, the
+// alerts per warehouse as tiny bars, and the case files split into named and unknown.
+//
+// The numbers come from /summary, the case count from /cases, and alerts per warehouse from
+// /map (the same request the "Loss by warehouse" chart makes, so it is shared). They count up once when they
 // first appear (unless the computer asks for less motion).
 import { useContext, useEffect, useRef, useState } from "react";
 import { useApi } from "../api";
@@ -34,6 +39,7 @@ import { useNames } from "../names";
 import { withWarehouse } from "../scope.js";
 import { PERIOD_WEEKS, useTrend } from "../trend";
 import { Delta, Sparkline } from "./TrendChart";
+import Icon from "../icons";
 
 const COUNT_UP_MS = 900;
 const RECENT_ALERT_MINUTES = 60; // an alert newer than this makes the card's dot pulse
@@ -41,6 +47,7 @@ const RECENT_ALERT_MINUTES = 60; // an alert newer than this makes the card's do
 export default function SummaryCards() {
   const { warehouse: chosen } = useFilter(); // G1: one warehouse, or null for all
   const { data, error } = useApi(withWarehouse("/summary", chosen), 15000);
+  const { data: map } = useApi("/map", 30000); // H2: alerts per warehouse, for the tiny bars
   const { product, warehouse } = useNames(); // before any early return: hooks always run
   const { cases: allCases } = useContext(CaseContext); // E2: the agents' case files
   const trend = useTrend(chosen); // F2: losses week by week
@@ -64,6 +71,7 @@ export default function SummaryCards() {
 
       <Card
         kind="loss"
+        icon="layers"
         href="#patterns"
         cta="See the patterns"
         label="Explained by patterns"
@@ -75,6 +83,7 @@ export default function SummaryCards() {
 
       <Card
         kind="risk"
+        icon="warning"
         href="#risks"
         cta="See all risks"
         label="Highest risk now"
@@ -85,19 +94,25 @@ export default function SummaryCards() {
             ? `${city(top.warehouse_id)} · ${formatPercent(top.risk_score)} chance of loss in 30 days`
             : "No risk scores yet"
         }
-      />
+      >
+        {top && <RiskMeter score={top.risk_score} />}
+      </Card>
 
       <Card
         kind="alerts"
+        icon="bell"
         href="#alerts"
         cta="See the alerts"
         label="Live alerts"
         value={<CountUp value={data.alerts} format={formatNumber} />}
         note={<LastAlert at={data.latest_alert_at} />}
-      />
+      >
+        <AlertBars warehouses={map?.warehouses ?? []} chosen={chosen} city={city} />
+      </Card>
 
       <Card
         kind="agents"
+        icon="spark"
         href="#agents"
         cta="See agent activity"
         label="Agent cases"
@@ -107,17 +122,26 @@ export default function SummaryCards() {
             ? `${formatNumber(named)} named a pattern · ${formatNumber(cases.length - named)} unknown`
             : "Nothing investigated yet"
         }
-      />
+      >
+        <CaseBar named={named} total={cases.length} />
+      </Card>
     </div>
   );
 }
 
 // One card: the whole card is a link to its page. Since F3 the call to action is a small arrow
 // in the top corner that shows on hover (screen readers still hear the words).
-function Card({ kind, href, cta, label, value, valueIsText, note, children }) {
+function Card({ kind, icon, href, cta, label, value, valueIsText, note, children }) {
   return (
     <a className={`card card-${kind}`} href={href}>
-      <span className="card-label">{label}</span>
+      <span className="card-label">
+        {icon && (
+          <span className="card-icon">
+            <Icon name={icon} />
+          </span>
+        )}
+        {label}
+      </span>
       <span
         className={`card-value${valueIsText ? " card-value-text" : ""}`}
         title={valueIsText && typeof value === "string" ? value : undefined}
@@ -141,6 +165,7 @@ function TrendCard({ trend }) {
     return (
       <Card
         kind="trend"
+        icon="trend"
         href="#losses"
         cta="See the products"
         label={`Lost, last ${PERIOD_WEEKS} weeks`}
@@ -152,6 +177,7 @@ function TrendCard({ trend }) {
   return (
     <Card
       kind="trend"
+      icon="trend"
       href="#losses"
       cta="See the products"
       label={`Lost, last ${PERIOD_WEEKS} weeks`}
@@ -185,6 +211,57 @@ function ShareBar({ patterns, total }) {
           title={`${patternLabel(p.pattern)}: ${formatMoney(p.value)} (${formatPercent(p.value / total)})`}
         />
       ))}
+    </span>
+  );
+}
+
+// H2: the top product's chance of loss as a short meter, filled to that share.
+function RiskMeter({ score }) {
+  return (
+    <span className="card-meter" role="img" aria-label={`${formatPercent(score)} chance of loss`}>
+      <span className="card-meter-fill" style={{ width: `${Math.min(1, score) * 100}%` }} />
+    </span>
+  );
+}
+
+// H2: one tiny bar per warehouse, its height that warehouse's live alerts. With a warehouse
+// chosen in the filter, the others fade, as in "Loss by warehouse". Hover a bar for its count.
+function AlertBars({ warehouses, chosen, city }) {
+  const max = Math.max(0, ...warehouses.map((w) => w.alerts));
+  if (!max) return null;
+  return (
+    <span className="mini-bars" role="img" aria-label="Live alerts by warehouse">
+      {warehouses.map((w) => (
+        <span
+          key={w.warehouse_id}
+          className={`mini-bar${chosen && chosen !== w.warehouse_id ? " is-faded" : ""}`}
+          style={{ height: `${Math.max(8, (w.alerts / max) * 100)}%` }}
+          title={`${city(w.warehouse_id)}: ${formatNumber(w.alerts)} alert${w.alerts === 1 ? "" : "s"}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+// H2: the case files split into those that named a pattern and those that did not.
+function CaseBar({ named, total }) {
+  if (!total) return null;
+  return (
+    <span className="share-bar" role="img" aria-label={`${named} of ${total} named a pattern`}>
+      {named > 0 && (
+        <span
+          className="share-seg case-named"
+          style={{ flexGrow: named }}
+          title={`Named a pattern: ${formatNumber(named)}`}
+        />
+      )}
+      {total - named > 0 && (
+        <span
+          className="share-seg case-unknown"
+          style={{ flexGrow: total - named }}
+          title={`No known pattern: ${formatNumber(total - named)}`}
+        />
+      )}
     </span>
   );
 }
