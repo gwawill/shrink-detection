@@ -1025,3 +1025,16 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
 - **You do:** `npm run dev` in `dashboard`, filter the overview to Allentown, then Memphis.
 - **Done when:** the tests pass; filtered to Allentown, "Explained by patterns" shows $0 and
   the Why insight names the unexplained $23,206 and the road loss separately.
+
+### G4 — Drill-down
+- **Purpose:** let a manager go from "which warehouse looks bad?" to "show me only that one" in
+  one click, the way leading dashboards do, instead of finding it in the filter's list.
+- **Builds:** in the overview's "Loss by warehouse" chart, clicking a warehouse's name or bar
+  sets the warehouse filter, and clicking it again shows all warehouses; the names are
+  buttons, so the keyboard can do the same, and the tooltip says what a click will do. On the
+  map a pin click still only opens the warehouse's panel (people click pins to look around);
+  the panel gets a "Show only Dallas" button, which becomes "Show all warehouses" once set.
+- **You do:** `npm run dev` in `dashboard`, click a warehouse in "Loss by warehouse", then
+  click it again; on the map, use the panel's button.
+- **Done when:** `npm test` passes; `npm run build` succeeds; one click narrows the overview
+  to that warehouse and a second click undoes it.

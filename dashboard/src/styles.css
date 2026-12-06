@@ -1663,6 +1663,59 @@ a.card:focus-visible .card-arrow {
   color: var(--text);
 }
 
+/* G4: drill-down. In "Loss by warehouse" a warehouse's name and its bar set the filter. */
+button.hbar-label {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+button.hbar-label:hover,
+button.hbar-label[aria-pressed="true"] {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hbar-seg {
+  cursor: pointer;
+}
+
+.chart-tip-hint {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* On the map's warehouse panel: "Show only Allentown". */
+.summary-filter {
+  justify-self: start; /* the panel is a grid; keep the button its own width */
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.summary-filter:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.summary-filter.is-set {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
 /* G3: in the top bar the filter sits with the Live badge and the theme switch. */
 .topbar .filter {
   height: 28px;

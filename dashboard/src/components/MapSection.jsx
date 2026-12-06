@@ -444,6 +444,7 @@ function AreaContext({ crime, reading }) {
 // any transfer routes arriving short.
 function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
   const { product } = useNames();
+  const { warehouse: chosen, setWarehouse } = useFilter();
   const id = warehouse.warehouse_id;
   const { data: risks } = useApi(`/risk-scores?warehouse_id=${id}&limit=3`);
   const { data: findings } = useApi(`/findings?warehouse_id=${id}&limit=500`);
@@ -487,6 +488,16 @@ function WarehouseSummary({ warehouse, routes, byId, order, onSelect }) {
             </div>
           )}
         </div>
+        {/* G4: drill down from the map. A pin click only opens this panel, because people
+            click pins to look around; this button narrows every page to the warehouse. */}
+        <button
+          type="button"
+          className={`summary-filter${chosen === id ? " is-set" : ""}`}
+          aria-pressed={chosen === id}
+          onClick={() => setWarehouse(chosen === id ? null : id)}
+        >
+          {chosen === id ? "Show all warehouses" : `Show only ${warehouse.city ?? id}`}
+        </button>
 
         {warehouse.loss_rate_rank === 1 && (
           <span className="summary-flag">Loses the most for how busy it is</span>

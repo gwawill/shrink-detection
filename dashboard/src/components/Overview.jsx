@@ -3,7 +3,8 @@
 //
 // Since G1 the warehouse filter (in the top bar since G3) narrows the whole page to one
 // warehouse. Every panel reads the choice from useFilter(); "Loss by warehouse" keeps all its
-// bars, to compare against, and fades the others.
+// bars, to compare against, and fades the others. Since G4 clicking a warehouse there sets the
+// filter ("drill-down"), and clicking it again shows all warehouses.
 //
 //   Insights (F4: what changed, where, why, and the next step, full width)
 //   Loss over time (F2: weekly bars and a four-week average, full width)
@@ -61,7 +62,9 @@ function LossChart() {
   const { data: map, error: mapError } = useApi("/map", 30000);
   const { data: findings, error, loading } = useApi("/findings?limit=1000");
   const [view, setView] = useState("chart");
-  const { warehouse: chosen } = useFilter();
+  const { warehouse: chosen, setWarehouse } = useFilter();
+  // G4: a click narrows the page to that warehouse; a second click undoes it.
+  const pick = (id) => setWarehouse(chosen === id ? null : id);
 
   const rows = useMemo(() => {
     const list = (map?.warehouses ?? []).map((w) => {
@@ -106,7 +109,7 @@ function LossChart() {
       }
     >
       {view === "chart" ? (
-        <StackedBars rows={rows} present={present} chosen={chosen} />
+        <StackedBars rows={rows} present={present} chosen={chosen} onPick={pick} />
       ) : (
         <LossTable rows={rows} present={present} />
       )}
@@ -114,7 +117,7 @@ function LossChart() {
   );
 }
 
-function StackedBars({ rows, present, chosen }) {
+function StackedBars({ rows, present, chosen, onPick }) {
   const frame = useRef(null);
   const [tip, setTip] = useState(null); // { x, y, value, label, share } while a part is hovered
   const biggest = Math.max(0, ...rows.map((r) => r.total));
@@ -132,6 +135,7 @@ function StackedBars({ rows, present, chosen }) {
       value: formatMoney(part.value),
       label: `${patternLabel(part.pattern)} · ${row.city}`,
       share: `${formatPercent(part.value / row.total)} of ${row.city}'s loss`,
+      hint: chosen === row.id ? "Click to show all warehouses" : `Click to show only ${row.city}`,
     });
   }
 
@@ -147,9 +151,16 @@ function StackedBars({ rows, present, chosen }) {
       <ul className="hbars">
         {rows.map((row) => (
           <li key={row.id} className={`hbar-row${chosen && row.id !== chosen ? " is-dim" : ""}`}>
-            <span className="hbar-label" title={row.name}>
+            {/* G4: the name is a button, so the keyboard can drill down too. */}
+            <button
+              type="button"
+              className="hbar-label"
+              title={chosen === row.id ? "Show all warehouses" : `Show only ${row.city}`}
+              aria-pressed={chosen === row.id}
+              onClick={() => onPick(row.id)}
+            >
               {row.city}
-            </span>
+            </button>
             <span className="hbar-track">
               <span
                 className="hbar"
@@ -165,6 +176,7 @@ function StackedBars({ rows, present, chosen }) {
                     style={{ flexGrow: part.value }}
                     tabIndex={0}
                     aria-label={`${patternLabel(part.pattern)}: ${formatMoney(part.value)}`}
+                    onClick={() => onPick(row.id)}
                     onPointerMove={(event) => show(event, row, part)}
                     onFocus={(event) => show(event, row, part)}
                     onBlur={() => setTip(null)}
@@ -181,6 +193,7 @@ function StackedBars({ rows, present, chosen }) {
           <strong>{tip.value}</strong>
           <span>{tip.label}</span>
           <span>{tip.share}</span>
+          <span className="chart-tip-hint">{tip.hint}</span>
         </div>
       )}
     </div>
