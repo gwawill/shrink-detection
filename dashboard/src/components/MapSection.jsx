@@ -23,6 +23,7 @@ import {
   useMap,
 } from "react-leaflet";
 import { useApi } from "../api";
+import { useFilter } from "../filter";
 import {
   formatMoney,
   formatMoneyShort,
@@ -95,7 +96,14 @@ function pinIcon(warehouse, selected) {
 
 export default function MapSection() {
   const { data, error, loading } = useApi("/map", REFRESH_MS);
-  const [selectedId, setSelectedId] = useState(null);
+  // G3: with the warehouse filter set, the map opens on that warehouse and fades the other
+  // pins, but keeps them, because the routes between warehouses only make sense together.
+  const { warehouse: chosen } = useFilter();
+  const [selectedId, setSelectedId] = useState(chosen);
+  useEffect(() => {
+    if (chosen) setSelectedId(chosen);
+  }, [chosen]);
+  const faded = (w) => Boolean(chosen) && w.warehouse_id !== chosen;
 
   const warehouses = useMemo(
     () => (data?.warehouses ?? []).filter((w) => w.latitude != null && w.longitude != null),
@@ -159,7 +167,7 @@ export default function MapSection() {
                   pathOptions={{
                     stroke: false,
                     fillColor: riskColour(w.top_risk),
-                    fillOpacity: 0.18,
+                    fillOpacity: faded(w) ? 0.06 : 0.18,
                   }}
                 />
               ))}
@@ -170,6 +178,7 @@ export default function MapSection() {
                   position={[w.latitude, w.longitude]}
                   icon={pinIcon(w, shown?.warehouse_id === w.warehouse_id)}
                   zIndexOffset={shown?.warehouse_id === w.warehouse_id ? 1000 : 0}
+                  opacity={faded(w) ? 0.45 : 1}
                   eventHandlers={{ click: () => setSelectedId(w.warehouse_id) }}
                 >
                   {/* D5: a preview on hover, before you click. */}

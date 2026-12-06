@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useApi } from "../api";
+import { useFilter } from "../filter";
+import { NoneAtWarehouse } from "./FilterBar";
 import { AgentResult, AgentVerdict } from "../cases";
 import { formatAgo, formatDateTime, formatPercent } from "../format";
 import { useNames } from "../names";
 import Drawer, { DrawerSection, Facts, rowProps } from "./Drawer";
 import { Status } from "./Panel";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
+import { withWarehouse } from "../scope.js";
 
 const REFRESH_MS = 10000;
 
@@ -20,7 +23,8 @@ export function whatHappened(alert) {
 // search by place, filter by kind of event, sort by place, time or risk. Since E3 each alert
 // is one line; clicking it opens a side panel with the details and the agent's result (T33).
 export default function AlertsTable() {
-  const { data, error, loading } = useApi("/alerts?limit=50", REFRESH_MS);
+  const { warehouse: chosen } = useFilter(); // G3: one warehouse, or all
+  const { data, error, loading } = useApi(withWarehouse("/alerts?limit=50", chosen), REFRESH_MS);
   const { product, warehouse } = useNames();
   const [selected, setSelected] = useState(null); // the open alert's id
   const table = useTable(data, {
@@ -43,7 +47,11 @@ export default function AlertsTable() {
     <>
       <Status loading={loading} error={error} shape="table">
         {table.total === 0 ? (
-          <p className="muted">No alerts yet. Run the live consumer to score new events.</p>
+          chosen ? (
+            <NoneAtWarehouse noun="alerts" />
+          ) : (
+            <p className="muted">No alerts yet. Run the live consumer to score new events.</p>
+          )
         ) : (
           <>
             <Toolbar table={table} placeholder="Search products or warehouses" noun="alerts" />

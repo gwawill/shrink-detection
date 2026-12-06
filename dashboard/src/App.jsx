@@ -5,6 +5,7 @@ import AgentsTab from "./components/AgentsTab";
 import AlertsTable from "./components/AlertsTable";
 import AskBox from "./components/AskBox";
 import BrandHeader from "./components/BrandHeader";
+import FilterBar from "./components/FilterBar";
 import MapSection from "./components/MapSection";
 import Overview from "./components/Overview";
 import PatternFindings from "./components/PatternFindings";
@@ -21,11 +22,15 @@ import { useTheme } from "./theme";
 // rows, and NamesProvider (T45) lets every part show names instead of ids. FilterProvider (G1)
 // holds the overview's warehouse filter, so it survives a visit to another page.
 //
+// G3: pages marked `filtered` show the warehouse filter in the top bar. The others (agent
+// activity and Ask) cover every warehouse, so it would do nothing there.
+//
 // The page lives in the address after the "#" (for example "#risks"), so each page has its own
 // link, and the browser's back button moves between pages.
 const PAGES = [
   {
     id: "overview",
+    filtered: true, // G3: the warehouse filter applies here
     group: "Monitor",
     label: "Overview",
     title: "Overview",
@@ -35,6 +40,7 @@ const PAGES = [
   },
   {
     id: "map",
+    filtered: true, // G3: the warehouse filter applies here
     group: "Monitor",
     label: "Map",
     title: "Map",
@@ -44,6 +50,7 @@ const PAGES = [
   },
   {
     id: "alerts",
+    filtered: true, // G3: the warehouse filter applies here
     group: "Monitor",
     label: "Live alerts",
     title: "Live alerts",
@@ -54,6 +61,7 @@ const PAGES = [
   },
   {
     id: "risks",
+    filtered: true, // G3: the warehouse filter applies here
     group: "Analyse",
     label: "Risks",
     title: "Top risks, next 30 days",
@@ -63,6 +71,7 @@ const PAGES = [
   },
   {
     id: "patterns",
+    filtered: true, // G3: the warehouse filter applies here
     group: "Analyse",
     label: "Patterns",
     title: "How stock is being lost",
@@ -72,6 +81,7 @@ const PAGES = [
   },
   {
     id: "losses",
+    filtered: true, // G3: the warehouse filter applies here
     group: "Analyse",
     label: "Losses",
     title: "Where stock is lost",
@@ -139,6 +149,7 @@ export default function App() {
                   <p className="page-desc">{page.description}</p>
                 </div>
                 <div className="topbar-actions">
+                  {page.filtered && <FilterBar />}
                   <span className="live" title="Alerts and agent results refresh on their own">
                     <span className="live-dot" aria-hidden="true" />
                     Live

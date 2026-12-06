@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useApi } from "../api";
+import { useFilter } from "../filter";
+import { NoneAtWarehouse } from "./FilterBar";
 import { AgentResult, AgentVerdict } from "../cases";
 import { formatMoney, formatNumber, patternLabel, patternShort } from "../format";
 import { useNames, useNameText } from "../names";
@@ -7,13 +9,17 @@ import Drawer, { DrawerSection, Facts, rowProps } from "./Drawer";
 import { Status } from "./Panel";
 import { PatternChip } from "./RunDetail";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
+import { withWarehouse } from "../scope.js";
 
 // Where stock is lost: the products whose counts keep coming up short (T09), with the pattern
 // that explains each one (T10). Since D3: search by place, one filter chip per pattern, and
 // sorting by product or money. Since E3 each product is one line; clicking it opens a side
 // panel with the details and the agent's result or an Investigate button (T35).
 export default function ProductFindings() {
-  const { data, error, loading } = useApi("/findings?level=product&limit=100");
+  const { warehouse: chosen } = useFilter(); // G3: one warehouse, or all
+  const { data, error, loading } = useApi(
+    withWarehouse("/findings?level=product&limit=100", chosen),
+  );
   const { product, warehouse } = useNames();
   const nameText = useNameText();
   const [selected, setSelected] = useState(null); // the open finding's id
@@ -53,7 +59,11 @@ export default function ProductFindings() {
           noun="products"
         />
         {table.rows.length === 0 ? (
-          <NoMatches table={table} />
+          table.total === 0 && chosen ? (
+            <NoneAtWarehouse noun="short products" />
+          ) : (
+            <NoMatches table={table} />
+          )
         ) : (
           <div className="table-scroll">
             <table className="data-table">

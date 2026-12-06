@@ -1592,7 +1592,7 @@ a.card:focus-visible .card-arrow {
   }
 }
 
-/* ---- 5e. The overview's filter bar (G1) ---------------------------------------------------- */
+/* ---- 5e. The warehouse filter (G1, in the top bar since G3) ------------------------------- */
 
 /* One row above the cards. The control looks like a quiet pill: its label, then the browser's
    own drop-down with the chevron drawn in. With a warehouse chosen it turns to the accent, so
@@ -1661,6 +1661,12 @@ a.card:focus-visible .card-arrow {
 .filter-clear:hover {
   background: var(--surface-sunken);
   color: var(--text);
+}
+
+/* G3: in the top bar the filter sits with the Live badge and the theme switch. */
+.topbar .filter {
+  height: 28px;
+  box-shadow: none;
 }
 
 /* Loss by warehouse keeps every bar to compare against, and fades the ones not chosen. */
@@ -3713,7 +3719,25 @@ tr.is-selected td:first-child {
   }
 
   .topbar {
+    flex-wrap: wrap;
+    row-gap: var(--s-3);
     padding: var(--s-3) var(--s-4);
+  }
+
+  /* G3: the warehouse filter drops to its own row under the title. "display: contents" lets
+     the filter, the Live badge and the theme switch act as the top bar's own items, so the
+     filter alone can wrap. */
+  .topbar-actions {
+    display: contents;
+  }
+
+  .topbar .live {
+    margin-left: auto;
+  }
+
+  .topbar .filter-bar {
+    order: 3;
+    flex-basis: 100%;
   }
 
   .page {

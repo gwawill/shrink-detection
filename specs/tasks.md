@@ -991,3 +991,20 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
   `:6543`), restart the API, and open the overview.
 - **Done when:** the tests pass; the overview's requests finish in about 3 seconds, after a
   restart and on later loads.
+
+### G3 — The warehouse filter on every page it fits
+- **Purpose:** keep the manager's question ("how is Allentown doing?") as they move between
+  pages, instead of only on the overview.
+- **Builds:** the filter moves into the top bar, on the overview, map, alerts, risks, patterns
+  and losses pages (agent activity and Ask cover every warehouse, so they do not show it). On
+  narrow screens it wraps onto its own row. The table pages ask the API for that warehouse's
+  rows; `GET /findings?warehouse_id=` now also lists a transfer route at the warehouse it
+  arrives at, as `/summary` does, so the Patterns page shows the route into Allentown. The map
+  opens on the chosen warehouse and fades the other pins, keeping them for the routes. A page
+  with nothing at that warehouse says so ("No alerts at Allentown") with a "Show all
+  warehouses" button.
+- **Not changed:** the overview's "Loss by warehouse" chart. Its grey Allentown bar is right:
+  that loss is the hidden insider scenario (S5), which no pattern explains by design.
+- **You do:** `npm run dev` in `dashboard`, choose a warehouse, and visit each page.
+- **Done when:** the tests pass; `npm run build` succeeds; filtered to Allentown, every row on
+  the risks, alerts and losses pages is at Allentown.

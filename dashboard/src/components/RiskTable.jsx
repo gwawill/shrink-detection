@@ -1,18 +1,22 @@
 import { useContext, useState } from "react";
 import { useApi } from "../api";
+import { useFilter } from "../filter";
+import { NoneAtWarehouse } from "./FilterBar";
 import { AgentResult, AgentVerdict, CaseContext } from "../cases";
 import { formatPercent } from "../format";
 import { useNames } from "../names";
 import Drawer, { DrawerSection, Facts, rowProps } from "./Drawer";
 import { Status } from "./Panel";
 import { NoMatches, SortHeader, Toolbar, useTable } from "./TableControls";
+import { withWarehouse } from "../scope.js";
 
 // Where stock will be lost next: the risk model's top 20 (T11). Since D3: search by product or
 // warehouse, filter by whether the agent has investigated it, and sort any column. Since E3
 // each product is one line; clicking it opens a side panel with the details and the agent's
 // result (T33), where "Investigate with AI" lives too.
 export default function RiskTable() {
-  const { data, error, loading } = useApi("/risk-scores?limit=20");
+  const { warehouse: chosen } = useFilter(); // G3: one warehouse, or all
+  const { data, error, loading } = useApi(withWarehouse("/risk-scores?limit=20", chosen));
   const { product, warehouse } = useNames();
   const { caseFor } = useContext(CaseContext);
   const [selected, setSelected] = useState(null); // "W3:P153" while its panel is open
@@ -40,7 +44,11 @@ export default function RiskTable() {
       <Status loading={loading} error={error} shape="table">
         <Toolbar table={table} placeholder="Search products or warehouses" noun="products" />
         {table.rows.length === 0 ? (
-          <NoMatches table={table} />
+          table.total === 0 && chosen ? (
+            <NoneAtWarehouse noun="risk scores" />
+          ) : (
+            <NoMatches table={table} />
+          )
         ) : (
           <div className="table-scroll">
             <table className="data-table">

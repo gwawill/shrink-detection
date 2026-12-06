@@ -1,9 +1,9 @@
 // The overview page (E2): the headline numbers, then a grid that answers "where should I look
 // first?" on one screen. Each panel is a short preview with a link to its full page.
 //
-// Since G1 a filter bar on top narrows the whole page to one warehouse. Every panel reads the
-// choice from useFilter(); "Loss by warehouse" keeps all its bars, to compare against, and
-// fades the others.
+// Since G1 the warehouse filter (in the top bar since G3) narrows the whole page to one
+// warehouse. Every panel reads the choice from useFilter(); "Loss by warehouse" keeps all its
+// bars, to compare against, and fades the others.
 //
 //   Insights (F4: what changed, where, why, and the next step, full width)
 //   Loss over time (F2: weekly bars and a four-week average, full width)
@@ -39,7 +39,6 @@ const FEED_ROWS = 5;
 export default function Overview() {
   return (
     <>
-      <FilterBar />
       <SummaryCards />
       <div className="overview-grid">
         <Insights className="span-12" />
@@ -50,39 +49,6 @@ export default function Overview() {
         <LatestCases />
       </div>
     </>
-  );
-}
-
-// ---- Filter bar (G1) ---------------------------------------------------------------------
-
-// "Warehouse: All warehouses" above the cards. A plain <select> (the browser's own drop-down),
-// because it already works with the keyboard, screen readers and phones.
-function FilterBar() {
-  const { warehouse: chosen, setWarehouse } = useFilter();
-  const { warehouse, warehouseIds } = useNames();
-  const city = (id) => cityName(warehouse(id)) ?? id;
-  const options = [...warehouseIds].sort((a, b) => city(a).localeCompare(city(b)));
-  return (
-    <div className="filter-bar" role="group" aria-label="Filters">
-      <label className={`filter${chosen ? " is-set" : ""}`}>
-        <span className="filter-label">Warehouse</span>
-        <select value={chosen ?? ""} onChange={(event) => setWarehouse(event.target.value)}>
-          <option value="">All warehouses</option>
-          {/* A remembered choice shows even before the names arrive. */}
-          {chosen && !options.includes(chosen) && <option value={chosen}>{chosen}</option>}
-          {options.map((id) => (
-            <option key={id} value={id}>
-              {city(id)}
-            </option>
-          ))}
-        </select>
-      </label>
-      {chosen && (
-        <button type="button" className="filter-clear" onClick={() => setWarehouse(null)}>
-          Clear filter
-        </button>
-      )}
-    </div>
   );
 }
 

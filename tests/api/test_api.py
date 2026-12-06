@@ -306,6 +306,28 @@ def test_a_transfer_route_counts_at_the_warehouse_it_arrives_at(engine, client):
     assert "transfers_arrive_short" in [p["pattern"] for p in w2["patterns"]]
 
 
+def test_findings_for_one_warehouse_include_routes_arriving_there(engine, client):
+    """G3: the Patterns page filtered to W5 lists the route from W2 that arrives at W5."""
+    with engine.begin() as connection:
+        connection.execute(
+            insert(Finding),
+            [
+                finding(
+                    "P-W2-W5-route",
+                    "route",
+                    "transfer_mismatch",
+                    5000.0,
+                    warehouse_id="W2",
+                    to_warehouse_id="W5",
+                )
+            ],
+        )
+    ids = [f["finding_id"] for f in client.get("/findings?warehouse_id=W5").json()]
+    assert ids == ["P-W2-W5-route", "P-W5-D2-receiving", "F-W5-P051"]
+    w2 = [f["finding_id"] for f in client.get("/findings?warehouse_id=W2").json()]
+    assert w2 == ["P-EMP010-writeoffs", "P-W2-W5-route"]
+
+
 def test_alerts_for_one_warehouse(client):
     assert len(client.get("/alerts", params={"warehouse_id": "W3"}).json()) == 3
     assert client.get("/alerts", params={"warehouse_id": "W5"}).json() == []

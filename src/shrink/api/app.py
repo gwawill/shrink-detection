@@ -194,15 +194,18 @@ def create_app(
         warehouse_id: str | None = None,
         limit: int = Query(100, ge=1, le=1000),
     ):
-        """Where and how stock is lost: pattern findings first, then products by value."""
+        """Where and how stock is lost: pattern findings first, then products by value.
+
+        With `warehouse_id`, only that warehouse's findings; a transfer route counts at both of
+        its ends (G3), as in /summary, so the route a warehouse's stock arrives on is listed."""
         query = select(Finding.__table__)
-        for column, value in (
-            ("level", level),
-            ("pattern", pattern),
-            ("warehouse_id", warehouse_id),
-        ):
+        for column, value in (("level", level), ("pattern", pattern)):
             if value:
                 query = query.where(getattr(Finding, column) == value)
+        if warehouse_id:
+            query = query.where(
+                (Finding.warehouse_id == warehouse_id) | (Finding.to_warehouse_id == warehouse_id)
+            )
         query = query.order_by(LEVEL_ORDER, Finding.value.desc().nulls_last(), Finding.finding_id)
         return rows(query.limit(limit))
 
