@@ -66,7 +66,7 @@ const RANGES = [
   { weeks: 12, label: "12W" },
   { weeks: null, label: "All" },
 ];
-const HEIGHT = 240;
+const HEIGHT = 300; // H3: taller, to stand level with the donut beside it
 const PAD = { top: 12, right: 12, bottom: 28, left: 52 };
 
 export default function LossOverTime({ className }) {
@@ -191,6 +191,14 @@ function WeekChart({ weeks, filtered }) {
       </ul>
       {width > 0 && (
         <svg width={width} height={HEIGHT} role="img" aria-label="Money lost per week">
+          {/* H3: the bars' fill in the glass look, blue at the top fading to violet. The
+              stops take their colours from styles.css, and light mode does not use it. */}
+          <defs>
+            <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" className="trend-stop-top" />
+              <stop offset="1" className="trend-stop-bottom" />
+            </linearGradient>
+          </defs>
           {ticks.map((t) => (
             <g key={t}>
               <line

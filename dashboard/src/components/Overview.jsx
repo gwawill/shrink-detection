@@ -7,7 +7,7 @@
 // filter ("drill-down"), and clicking it again shows all warehouses.
 //
 //   Insights (F4: what changed, where, why, and the next step, full width)
-//   Loss over time (F2: weekly bars and a four-week average, full width)
+//   Loss over time (F2: weekly bars and a four-week average) | Loss by pattern (H3: a donut)
 //   Loss by warehouse (a chart)      | Live alerts (the newest few)
 //   Top risks, next 30 days          | Latest agent cases
 import { useContext, useMemo, useRef, useState } from "react";
@@ -31,6 +31,7 @@ import { whatHappened } from "./AlertsTable";
 import Panel, { PanelLink } from "./Panel";
 import { ConfidencePill, PatternChip } from "./RunDetail";
 import Insights from "./Insights";
+import PatternDonut from "./PatternDonut";
 import SummaryCards from "./SummaryCards";
 import LossOverTime from "./TrendChart";
 
@@ -43,7 +44,8 @@ export default function Overview() {
       <SummaryCards />
       <div className="overview-grid">
         <Insights className="span-12" />
-        <LossOverTime className="span-12" />
+        <LossOverTime className="span-8" />
+        <PatternDonut className="span-4" />
         <LossChart />
         <AlertsFeed />
         <TopRisks />

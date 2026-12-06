@@ -404,7 +404,7 @@ details[open] > summary::before {
   display: flex;
   align-items: flex-end;
   gap: 2.5%;
-  height: 264px;
+  height: 324px;
   padding: 32px 12px 28px 52px;
   border-bottom: 1px solid var(--line);
 }
@@ -489,6 +489,22 @@ details[open] > summary::before {
 }
 
 /* The map: one block as tall as the map will be. */
+/* H3: the donut, a ring above its legend rows. */
+.sk-donut {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sk-ring {
+  align-self: center;
+  width: 180px;
+  height: 180px;
+  margin-bottom: var(--s-2);
+  border: 24px solid var(--sk-base);
+  border-radius: 50%;
+}
+
 .sk-map {
   height: var(--map-height, 520px);
   border-radius: var(--radius);
@@ -1828,6 +1844,84 @@ button.hbar-label[aria-pressed="true"] {
 
 .hbar-row.is-dim {
   opacity: 0.35;
+}
+
+/* ---- 5f. Loss by pattern (H3): the donut and its legend ----------------------------------- */
+
+.donut {
+  display: grid;
+  gap: var(--s-4);
+}
+
+.donut-ring {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.donut-slice {
+  fill: var(--pc);
+  transition: opacity var(--fast) var(--ease);
+}
+
+.donut-slice.is-dim,
+.donut-legend li.is-dim {
+  opacity: 0.35;
+}
+
+.donut-total {
+  fill: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.donut-caption {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.donut-legend {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.donut-legend li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 42px;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 4px 0;
+  font-size: var(--text-sm);
+  transition: opacity var(--fast) var(--ease);
+}
+
+.donut-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--pc);
+}
+
+.donut-name {
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donut-value {
+  font-weight: 600;
+}
+
+.donut-share {
+  color: var(--muted);
+  text-align: right;
 }
 
 /* ---- 6. Buttons --------------------------------------------------------------------------- */
@@ -4085,4 +4179,48 @@ tr.is-selected td:first-child {
     var(--tone),
     color-mix(in srgb, var(--tone) 55%, transparent)
   );
+}
+
+/* H3: the donut's slices glow softly, and the weekly bars wear the blue-to-violet gradient;
+   the last four weeks are fully lit, the older ones fainter. */
+:root[data-theme="dark"] .donut-slice {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--pc) 45%, transparent));
+}
+
+:root[data-theme="dark"] .trend-stop-top {
+  stop-color: var(--glow-1);
+}
+
+:root[data-theme="dark"] .trend-stop-bottom {
+  stop-color: var(--glow-2);
+}
+
+:root[data-theme="dark"] .trend-bar {
+  fill: url(#trend-fill);
+  opacity: 0.4;
+}
+
+:root[data-theme="dark"] .trend-bar.is-latest {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .trend-bar.is-dim {
+  opacity: 0.18;
+}
+
+:root[data-theme="dark"] .trend-legend .legend-bar::before {
+  background: linear-gradient(180deg, var(--glow-1), var(--glow-2));
+  opacity: 0.4;
+}
+
+:root[data-theme="dark"] .trend-legend .legend-bar-strong::before {
+  opacity: 1;
+}
+
+:root[data-theme="dark"] .trend-line {
+  stroke: #fff;
+}
+
+:root[data-theme="dark"] .trend-point {
+  fill: #fff;
 }

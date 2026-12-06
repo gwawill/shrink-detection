@@ -96,6 +96,14 @@ export function Skeleton({ shape = "lines" }) {
           </span>
         ))}
       {shape === "map" && <span className="sk-block sk-map" />}
+      {shape === "donut" && (
+        <>
+          <span className="sk-ring" />
+          {ROW_WIDTHS.slice(0, 4).map((width) => (
+            <span key={width} className="sk-line" style={{ width: `${width}%` }} />
+          ))}
+        </>
+      )}
       {shape === "lines" &&
         [100, 82, 64].map((width) => (
           <span key={width} className="sk-line" style={{ width: `${width}%` }} />

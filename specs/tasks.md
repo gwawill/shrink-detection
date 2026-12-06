@@ -1050,6 +1050,8 @@ loss going up stays red, and decoration-only charts are replaced by real ones in
 | Step | What it builds |
 |---|---|
 | H1 | the dark theme becomes midnight glass (colours, glass panels, Inter type) and is the default |
+| H2 | the overview's cards get a coloured icon and a small chart each |
+| H3 | a donut of loss by pattern beside "Loss over time", whose bars get the glass gradient |
 
 ### H1 — Colours, glass and type
 - **Purpose:** give every page the new look in one step, before any layout changes, so the
@@ -1064,3 +1066,28 @@ loss going up stays red, and decoration-only charts are replaced by real ones in
 - **You do:** `npm run dev` in `dashboard`, open the overview, then try the theme switch.
 - **Done when:** `npm test` passes; `npm run build` succeeds; the overview, risks and map pages
   show the glass look in dark mode, and light mode still looks as before.
+
+### H2 — Cards with icons and small charts
+- **Purpose:** make the headline cards answer "how bad, and where?" at a glance, as in the
+  chosen style, where every big number has a small chart.
+- **Builds:** each card's label gets an icon tile in the card's own colour ("tone"); the top
+  risk gets a meter filled to its chance of loss, live alerts get one tiny bar per warehouse
+  (faded except the one chosen in the filter), and agent cases a bar split into named and
+  unknown. In dark mode the trend card's line is orange-red. The icons move to
+  `src/icons.jsx` so the sidebar and the cards share them.
+- **You do:** `npm run dev` in `dashboard`, look at the cards, then choose a warehouse.
+- **Done when:** `npm test` passes; `npm run build` succeeds; every card ends in a chart.
+
+### H3 — Loss by pattern, and a glass "Loss over time"
+- **Purpose:** show how the loss happened as one picture, and give the biggest chart the
+  new look.
+- **Builds:** a "Loss by pattern" donut beside "Loss over time": all the loss found in the
+  middle, one slice per pattern plus grey for unexplained (so the ring is all loss, not only
+  the explained part), and a legend with each amount and share. It is counted like "Loss by
+  warehouse", from the same request, and follows the warehouse filter. Hovering a slice or a
+  legend row lights both. In dark mode the weekly bars use a blue-to-violet gradient (the
+  last four weeks fully lit) and the average line is white; the chart is 60 px taller so the
+  two panels stand level.
+- **You do:** `npm run dev` in `dashboard`, hover the donut, then choose Indianapolis.
+- **Done when:** `npm test` passes; `npm run build` succeeds; the donut's total matches the
+  sum of "Loss by warehouse" ($90,655 for all warehouses).
