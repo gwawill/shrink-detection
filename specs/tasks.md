@@ -1038,3 +1038,29 @@ takes 5 to 6 seconds, because opening a connection to Supabase is slow.
   click it again; on the map, use the panel's button.
 - **Done when:** `npm test` passes; `npm run build` succeeds; one click narrows the overview
   to that warehouse and a second click undoes it.
+
+## Phase 25 — Midnight glass: a redesign in the style the user chose (added after G4)
+
+The dashboard works, but its quiet grey look did not feel like an advanced analytics product.
+The user chose a "midnight glass" style from a reference screenshot: a deep navy page with
+soft coloured glows, frosted see-through panels with thin bright edges, blue, violet and green
+gradients, and big numbers each with a small chart. The redesign keeps every number honest:
+loss going up stays red, and decoration-only charts are replaced by real ones in the same look.
+
+| Step | What it builds |
+|---|---|
+| H1 | the dark theme becomes midnight glass (colours, glass panels, Inter type) and is the default |
+
+### H1 — Colours, glass and type
+- **Purpose:** give every page the new look in one step, before any layout changes, so the
+  later steps only reshape individual charts and panels.
+- **Builds:** new dark-theme colours (navy surfaces, see-through lines, a blue-to-violet
+  accent), soft background glows, frosted panels and cards with a gradient edge, glass sidebar
+  and top bar, the brand mark and chosen menu item in the blue-to-violet gradient. The pattern
+  colours stay the same and were checked again with the palette validator on the navy panel.
+  Inter replaces Geist for the interface (Geist Mono stays for numbers and ids). Dark is now
+  the default until someone picks a theme; "Follow the computer's setting" is now saved too.
+  The light theme only changes font.
+- **You do:** `npm run dev` in `dashboard`, open the overview, then try the theme switch.
+- **Done when:** `npm test` passes; `npm run build` succeeds; the overview, risks and map pages
+  show the glass look in dark mode, and light mode still looks as before.

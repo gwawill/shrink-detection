@@ -4,24 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Shrink Detection</title>
-    <!-- Design system (D1): Geist for the interface and Geist Mono for numbers and ids, both free
-         Google Fonts. Without internet the page falls back to the system fonts. -->
+    <!-- Design system (D1, H1): Inter for the interface and Geist Mono for numbers and ids, both
+         free Google Fonts. Without internet the page falls back to the system fonts. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <!-- E4: light or dark, set before the page draws so it never flashes the wrong colours.
-         The same rule as src/theme.js: a saved choice, or else the computer's setting. -->
+    <!-- E4, H1: light or dark, set before the page draws so it never flashes the wrong colours.
+         The same rule as src/theme.js: a saved choice; "system" follows the computer; with no
+         choice saved yet, dark (the midnight glass look). -->
     <script>
       (function () {
         var theme = null;
         try {
           theme = localStorage.getItem("theme");
         } catch (e) {}
-        if (theme !== "light" && theme !== "dark") {
+        if (theme === "system") {
           theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        } else if (theme !== "light") {
+          theme = "dark";
         }
         document.documentElement.dataset.theme = theme;
       })();

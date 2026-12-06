@@ -1,5 +1,6 @@
-// Light or dark (E4). The choice is "system" (follow the computer), "light" or "dark". It is
-// kept in this browser's localStorage, a small store each website gets in the browser, so it
+// Light or dark (E4). The choice is "system" (follow the computer), "light" or "dark". Until
+// someone chooses, it is "dark", the midnight glass look (H1). The choice is kept in this
+// browser's localStorage, a small store each website gets in the browser, so it
 // survives a reload. The resolved theme goes on <html> as data-theme="light" or "dark", and
 // styles.css swaps its colours on that. index.html sets it once before the page draws, so the
 // page never flashes the wrong colours; this hook keeps it up to date afterwards.
@@ -13,16 +14,16 @@ const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
 function readChoice() {
   try {
     const saved = window.localStorage.getItem(KEY);
-    return CHOICES.includes(saved) ? saved : "system";
+    return CHOICES.includes(saved) ? saved : "dark";
   } catch {
-    return "system";
+    return "dark";
   }
 }
 
 function saveChoice(choice) {
   try {
-    if (choice === "system") window.localStorage.removeItem(KEY);
-    else window.localStorage.setItem(KEY, choice);
+    // "system" is saved too, or a reload would fall back to dark.
+    window.localStorage.setItem(KEY, choice);
   } catch {
     // Not saved: the choice still holds until the page is reloaded.
   }
