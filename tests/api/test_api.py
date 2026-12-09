@@ -219,6 +219,35 @@ def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_cors_allows_local_dashboard_by_default(engine, monkeypatch):
+    monkeypatch.delenv("DASHBOARD_ORIGINS", raising=False)
+    client = TestClient(create_app(lambda: engine, lambda: fake_answerer))
+
+    response = client.options(
+        "/health",
+        headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},
+    )
+
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
+def test_cors_allows_configured_dashboard_origins(engine, monkeypatch):
+    monkeypatch.setenv(
+        "DASHBOARD_ORIGINS", "https://shrink-ui.onrender.com, https://preview.example.com/"
+    )
+    client = TestClient(create_app(lambda: engine, lambda: fake_answerer))
+
+    response = client.options(
+        "/health",
+        headers={
+            "Origin": "https://shrink-ui.onrender.com",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+
+    assert response.headers["access-control-allow-origin"] == "https://shrink-ui.onrender.com"
+
+
 def test_findings_put_patterns_first_then_products_by_value(client):
     ids = [f["finding_id"] for f in client.get("/findings").json()]
     assert ids == [

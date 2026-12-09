@@ -67,7 +67,13 @@ LEVEL_ORDER = case(
 
 # The React dashboard's development server (T18) runs here; browsers only let a page on one
 # address call an API on another when the API allows it (CORS).
-DASHBOARD_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+DEFAULT_DASHBOARD_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+def dashboard_origins() -> list[str]:
+    configured = os.environ.get("DASHBOARD_ORIGINS", "")
+    origins = [origin.strip().rstrip("/") for origin in configured.split(",") if origin.strip()]
+    return origins or DEFAULT_DASHBOARD_ORIGINS
 
 # G2: how many database connections the API keeps open, and how many more it may open for a
 # moment when busy. Through Supabase's session pooler (port 5432, SUPABASE_DB_URL) all our
@@ -122,7 +128,10 @@ def create_app(
         version="0.1.0",
     )
     app.add_middleware(
-        CORSMiddleware, allow_origins=DASHBOARD_ORIGINS, allow_methods=["*"], allow_headers=["*"]
+        CORSMiddleware,
+        allow_origins=dashboard_origins(),
+        allow_methods=["*"],
+        allow_headers=["*"],
     )
 
     # F3: reads use the engine in "autocommit" mode. Supabase is about 0.3 seconds away, and a
