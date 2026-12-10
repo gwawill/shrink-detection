@@ -10,6 +10,8 @@ questions:
 
 …and lets a manager ask questions in plain English, answered only from the data, with sources.
 
+![Shrink Detection dashboard overview](dashboard-overview.png)
+
 What it must do is in [specs/spec.md](specs/spec.md), how it is built is in
 [specs/plan.md](specs/plan.md), and the build order is in [specs/tasks.md](specs/tasks.md).
 
@@ -87,17 +89,6 @@ Free Edition does not let you create your own catalog, so we use the built-in `w
 
 Tables are then named like `workspace.shrink_poc.bronze_stock_events`, and the Volume's path is
 `/Volumes/workspace/shrink_poc/raw`.
-
-### Link the GitHub repo as a Git folder
-
-A **Git folder** is a copy of the GitHub repo inside Databricks. Code gets there by pushing to
-GitHub and then clicking **Pull**.
-
-1. If the repo is private: profile picture → **Settings** → **Linked accounts** → **Add Git
-   credential** → GitHub, and follow the sign-in.
-2. **Workspace** → your user folder → **Create** → **Git folder** → paste
-   `https://github.com/niceworkerok/shrink-detection.git` (the HTTPS address) → **Create Git
-   folder**.
 
 ## A3. Supabase
 
